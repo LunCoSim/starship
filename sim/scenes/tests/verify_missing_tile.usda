@@ -1,0 +1,27 @@
+#usda 1.0
+(
+    defaultPrim = "Return"
+    doc = "Reentry with a tile missing: the twin must report steel that is too hot."
+    metersPerUnit = 1.0
+    upAxis = "Y"
+)
+
+def Xform "Return" (
+    prepend references = @../return.usda@
+)
+{
+    def Scope "Verification"
+    {
+        def Scope "Observer" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
+        )
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @../../scripts/tests/verify_missing_tile.rhai@
+        }
+    }
+    over "HeatShield"
+    {
+        custom double parameters:thickness_m = 0.0
+    }
+}

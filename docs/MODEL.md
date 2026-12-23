@@ -7,13 +7,14 @@ Metres, origin on the ground under the Pad 2 launch mount (25.996766° N,
 its arms point south. Every body's +Y runs to its nose, with the origin at the
 landing centre of mass. USD body velocities are in the body's own axes.
 
-## The mission in five parts
+## The mission in six parts
 
 | Part | Scene | Motion |
 |---|---|---|
 | Liftoff to the booster 4 km above the pad | `launch.usda` | Two point masses |
 | Booster catch | `mission_booster_catch.usda` | Rigid body |
 | Burn to orbit, insertion | `orbit.usda` | Point mass |
+| 14 orbits | `coast.usda` | Orbit elements |
 | Deorbit and reentry | `return.usda` | Point mass |
 | Ship catch | `ship_catch.usda` | Rigid body |
 
@@ -22,7 +23,7 @@ landing centre of mass. USD body velocities are in the body's own axes.
 Each part starts from fixed values close to where the one before ended. The
 tests hold the gap: the launch must end near the booster scene's start and the
 return near the ship scene's start. The ship flies on while the booster
-lands, so the orbit part begins at T+6:49 where the launch part says the ship
+lands, so the orbit part begins at T+6:29 where the launch part says the ship
 is by then.
 
 ## What computes what
@@ -33,19 +34,56 @@ is by then.
 |---|---|
 | `LaunchFlight.mo` | Both stages to staging, then the booster: boostback, fall, steering to the pad |
 | `ShipFlight.mo` | The ship: riding on the booster, burn to orbit, insertion, deorbit burn, reentry, belly-first fall |
+| `OrbitCoast.mo` | The orbits: how the Earth's bulge turns them, the payload leaving |
+| `HeatShield.mo` | Temperature through one tile and the steel behind it, at the hottest place |
 
-Both move a point mass in one plane over a round, turning Earth with the US
-Standard Atmosphere 1976. The nose angle is set by guidance, not by torques.
+The flights move a point mass in three dimensions over a round, turning Earth with
+the pull of its bulge (J2) and the US Standard Atmosphere 1976. The nose angle is set by guidance, not by torques.
 `sim/scripts/mission.rhai` puts the vehicles where the models say; it computes
-no flight. Quiet stretches run up to 30 times faster by a longer step of
-the models.
+no flight. Quiet stretches run up to 40 times faster, and the orbits 1200 times,
+by a longer step of the models.
 
-**Launch.** The nose turns at 0.55 degrees a second after 10 s. All engines
-but five stop at 139 s, the ship lights its six and leaves at 141 s. The booster turns
-over and burns 33 engines at lowest throttle until its predicted fall ends at the pad.
+**Launch.** The stack climbs straight up for 10 s, then turns to the east-southeast
+(100 degrees). Throttle drops after the largest air load, from 58 to 76 s. The engines
+stop at 138 s and the ship leaves at 140 s. The booster turns over and burns 33, then 13
+engines until its predicted fall ends at the pad.
 
-**Return.** One engine burns for 9 s. The ship enters with its belly turned
-25 degrees from the air stream and holds its range by how much of the lift points up.
+**Orbit.** The ship steers into a plane tilted by 30.49 degrees and stops its engines
+with the lowest point still inside the air; a second burn at the top rounds the orbit.
+The plane is chosen so that the last orbit passes over the tower.
+
+**Return.** One engine burns for 9.4 s over the southern Indian Ocean. The ship glides with its
+belly at 51 degrees to the air stream. How far it goes is steered by how much of the lift points
+up, against two glides flown beforehand (`tools/openmodelica/glides.py`); the side
+it leans to steers left and right.
+
+**Heat.** Heating follows Sutton and Graves for a 4.5 m sphere. It goes into a tile
+of five layers, which radiates most of it away, and the rest warms the steel.
+
+### Picture only
+
+The shaders in `sim/shaders` draw what the models do not compute. Their colours and
+brightness are set by eye.
+
+| Shader | Draws | Follows |
+|---|---|---|
+| `entry_glow.wesl` | Glowing air on the tiled side, wake, hot tiles | Heating, in four steps |
+| `flame.wesl` | Engine flames: narrow with shock diamonds near the ground, a fan in space | Height, in four steps; engines on or off |
+| `sky.wesl`, `haze.wesl`, `air.wesl` | Sky, stars, blue rim and veil over the ground | Camera height and sun |
+| `hull_steel.wesl`, `heat_tiles.wesl` | Welded rings, hexagonal tiles | |
+
+The glow and the flames go in steps because a window of LunCoSim 0.6.0-nightly.184.1
+refuses new shader values while a scene runs
+([task](https://hyperdrive.lunco.space/r/0c5b8c67-42b9-4e20-95a2-2cf883659384), team
+access). Each step is a volume of its own, fixed to its stage on an arm of 200 km. Half a
+turn of the arm takes it out of sight; `mission.rhai` and `display.rhai` do that.
+
+**Known fault: the ground jitters at high speed.** LunCoSim smooths a scripted object
+between two steps, but not in a step that takes it into another cell of its 2 km grid
+([task](https://hyperdrive.lunco.space/r/1eb375ee-b3de-4f92-befb-145df50b4a4c), team
+access). In reentry at 20x every step does. **Real time** in the panel makes it much rarer.
+Both stages, their flames and cameras hang on one carrier (`Stack`), so they stay together;
+in the launch the carrier has a plain parent (`Rig`) and no cell.
 
 ### Landing
 
@@ -59,7 +97,6 @@ LunCoSim's rigid-body engine integrates one body with six degrees of freedom at
 | `StageAero.mo` | ISA air, axial drag over Mach number, cross-flow drag, control surfaces, rate damping, wind |
 | `CatchArms.mo` | Arm swing, sprung rails under both catch points, side bumpers, friction, caught or missed |
 | `LoadSum.mo` | Adds all loads in world axes |
-| `EngineGroups.mo`, `SeaLevelPlume.mo` | Which plumes glow. Picture only |
 
 **Booster guidance.** The burn starts when the speed meets a braking curve:
 42 m/s² down to 60 m/s, 8 m/s² to 15 m/s, 1.3 m/s² to the rails. Engines go
@@ -106,38 +143,52 @@ to [REFERENCES.md](REFERENCES.md).
 
 | Quantity | Value | Basis |
 |---|---|---|
-| Booster and ship propellant | 3650 t, 1500 t | 9 |
-| Payload | 41 t, gone before the return | Chosen; not published |
-| Throttle on the way up | 92 %, 75 % from 50 to 68 s; ship 82 % | Tuned to the times of 7 |
-| Boostback | 33 engines at 40 % | 32 of 33 burned on Flight 15 (7); throttle chosen |
-| Drag of the falling booster | 1.88 times the engines-first value of 8 | Tuned: it flies at an angle with grid fins out |
-| Ship drag area in reentry | 670 m² above Mach 3, 380 m² below 0.8 | Tuned to the entry time of 7 and the fall speed of 8 |
-| Belly turned from the air stream | 25° | Chosen |
-| Propellant at the deorbit burn | 33 t | Chosen, to leave the landing scene its 30 t |
-| Deorbit burn | 9 s, one engine at 40 % | 10 s on Flight 15 (7); one engine on Flight 16 (1) |
+| Booster propellant | 2883 t | Fitted to the published times. Below the 3650 t the tanks hold (9): with full tanks and published thrust the booster cannot reach staging so early |
+| Ship propellant at staging | 1042 t of 1500 t | Fitted, to arrive in orbit with what the return needs |
+| Payload | 40.9 t | 37.5 t for 22 satellites on Flight 15 (7), scaled to the 24 of Flight 16 (16) |
+| Throttle on the way up | 80 %, 58 % from 58 to 76 s, 65 %; ship 60 % | Fitted to the times of 16 |
+| Boostback | 33, then 13 engines at 42 % | Times of 16; the rest chosen |
+| Drag of the falling booster | 1.89 times the engines-first value of 8 | Fitted: it flies at an angle with grid fins out |
+| Ship drag area in reentry | 870 m² above Mach 3 with the belly square, 440 m² below 0.8 | Fitted to the times of 16 |
+| Belly to the air stream | 51° | Chosen: a lift to drag ratio of 0.81, against 0.70 in 16 |
+| Deorbit burn | 9.4 s, one engine at 40 % | 10 s (16); one engine (1) |
+| Tile | 40 mm of LI-900 (17) on 3.97 mm of steel (18) | Thickness chosen; SpaceX's own tile data are not published |
+| Heating at the hottest tile | That of a 4.5 m sphere, head-on | Chosen; nose tip and flap edges are hotter |
 
 ## How well it matches
 
 ### Far flight
 
-| | Flight 15 | LunCoSim | OpenModelica |
-|---|---|---|---|
-| Largest air load | 0:58 | 1:12, 29.5 kPa | 1:12 |
-| Boostback ends | 3:02 | 2:58 | 2:58 |
-| Ship engines stop | 8:09 | 8:10 | 8:10 |
-| Orbit | 278 x 276 km | 277 x 272 km | 277 x 272 km |
-| 120 km down to the landing scene | 21.5 min | 21.1 min | 21.4 min |
+| | Flight 16 (16) | LunCoSim |
+|---|---|---|
+| Largest air load | 0:58 | 0:56.9, 38 kPa |
+| Boostback ends | 3:02 | 3:02 |
+| Booster's landing burn starts | 6:04 | 6:06 |
+| Ship engines stop | 8:08 | 8:08.05 |
+| Insertion burn | 25:56 to 26:16 | 25:58 to 26:16 |
+| Orbit | 275 km, 89.59 min, 30.49° | 271 x 263 km, 89.55 min, 30.53° |
+| Orbits | 14 | 14.17 from insertion to deorbit burn |
+| Height at "entry", 22:10:01 | not given | 81.2 km |
+| Slowing through the speed of sound | 22:29:07 | 22:29:36 |
+| Landing burn starts | 22:31:51 | 22:31:58 |
+
+OpenModelica with a Runge-Kutta method flies the same models to the same place: the
+handover to the ship's landing is at 81107 s in both. Its Euler method is wrong
+by up to 600 km, because one step then covers up to 0.7 s of flight.
+
+The hottest tile reaches 1100 °C and the steel behind it 165 °C. Without a tile the steel
+reaches 1104 °C, far above what it can bear, and the test must report it. NASA reused LI-900
+up to 1317 °C (17); the steel is said to stand 820 to 870 °C (19).
+
+With 4 t more or less mass, or 30 m² more or less drag area, the ship still reaches the start of its landing.
 
 Known differences from the real flight:
 
-- **The largest air load comes 14 s late.**
-- **Deorbit burn to reentry takes 27.5 min** instead of 35.
-- **Too much propellant is left in orbit.** The ship arrives with 127 t and the
-  return starts with 33 t. The ship's real dry mass is not
-  published and is probably higher than the 126 t used here.
-- **The path is flat and runs due east.** The real orbit is tilted by 30.5°, so
-  the ground below differs, and the ship reaches the landing scene from the
-  west while that scene brings it in from the south.
+- **The booster starts with 770 t less propellant than its tanks hold.** Either it
+  was not full, or it is heavier or throttled differently than assumed here.
+- **The ship turns subsonic half a minute late** and its landing burn starts a few seconds late.
+- **The approach.** The reentry comes from the west over Mexico; the landing scene brings the
+  ship in from the south over its last 1.7 km.
 
 ### Landing
 
@@ -166,10 +217,9 @@ These are limits of this guidance, not of the real vehicle.
 
 ## Left out
 
-- The 14 orbits between insertion and deorbit burn: the clock jumps over them.
 - Attitude control, engine start-up and propellant settling in the far flight.
-- Heat shield and glow in reentry. Heating is computed (215 kW/m² at most, on a
-  4.5 m sphere) but changes nothing.
+- Heat flowing sideways between tiles, gaps, melting, and heating of flaps and nose tip.
+- Air drag in orbit, and the pull of the Moon and the Sun.
 - Propellant slosh, bending of the hull, arms and tower.
 - Engine exhaust hitting the ground, the mount or the tower; ground effect.
 - Gusts and wind that changes with height; the wind is steady and starts calm.
@@ -178,10 +228,14 @@ These are limits of this guidance, not of the real vehicle.
   costs thrust but gives no sideways torque.
 - Sensors and navigation errors: guidance knows the exact state.
 
-## Stand-ins for LunCoSim faults
+## Changing the flight
 
-In a window, LunCoSim 0.6.0-nightly.184.1 refuses to change shader values
-([task](https://hyperdrive.lunco.space/r/0c5b8c67-42b9-4e20-95a2-2cf883659384),
-team access). Until that is fixed `tools/build_scenes.py` adds a black sphere for the sky in
-space (`Space`) and plain flames (`Glow`). They are picture only. Recordings
-made offscreen show the better flames.
+Each part starts from numbers in `tools/build_scenes.py`, because LunCoSim cannot yet
+hand values to the next scene
+([task](https://hyperdrive.lunco.space/r/5e3cf031-dbea-4f47-ad5d-df176d30c2ac), team access).
+After a change in `LaunchFlight.mo` or `ShipFlight.mo`:
+
+1. Run `tools/test.sh launch`. Its log prints where the ship is at the booster's catch; put that into `CLIMB`.
+2. Rebuild (`tools/build.sh`), run `tools/test.sh orbit`, and put its end into `COAST`.
+3. The same with `coast` and `ENTRY`, then run `return`.
+4. If the drag, mass or lift of the ship changed, run `tools/openmodelica/glides.py` for new reference glides.

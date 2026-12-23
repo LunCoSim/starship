@@ -42,10 +42,13 @@ package Starship {
     constraint def ClearOfTower { in metres : Real; metres >= 5.0; }
 
     constraint def ArrivesWhereLandingStarts { in metres : Real; in speedMps : Real; metres >= 0.0 and metres <= 100.0 and speedMps >= 0.0 and speedMps <= 20.0; }
-    constraint def CloseToFlight15 { in firstErrorS : Real; in secondErrorS : Real; firstErrorS >= 0.0 and firstErrorS <= 30.0 and secondErrorS >= 0.0 and secondErrorS <= 30.0; }
-    constraint def SameClimb { in metres : Real; in shipKm : Real; metres >= 0.0 and metres <= 2000.0 and shipKm >= 100.0; }
-    constraint def OrbitOfFlight15 { in highErrorKm : Real; in lowErrorKm : Real; highErrorKm >= 0.0 and highErrorKm <= 15.0 and lowErrorKm >= 0.0 and lowErrorKm <= 15.0; }
-    constraint def ReentryLikeFlight15 { in errorS : Real; in loadG : Real; errorS >= 0.0 and errorS <= 120.0 and loadG > 0.5 and loadG <= 4.0; }
+    constraint def CloseToFlight16 { in firstErrorS : Real; in secondErrorS : Real; firstErrorS >= 0.0 and firstErrorS <= 15.0 and secondErrorS >= 0.0 and secondErrorS <= 15.0; }
+    constraint def SameClimb { in metres : Real; in speedMps : Real; in shipKm : Real; metres >= 0.0 and metres <= 2000.0 and speedMps >= 0.0 and speedMps <= 20.0 and shipKm >= 100.0; }
+    constraint def OrbitOfFlight16 { in highErrorKm : Real; in lowErrorKm : Real; in tiltErrorDeg : Real; highErrorKm >= 0.0 and highErrorKm <= 20.0 and lowErrorKm >= 0.0 and lowErrorKm <= 20.0 and tiltErrorDeg >= 0.0 and tiltErrorDeg <= 0.2; }
+    constraint def ReentryLikeFlight16 { in heightErrorKm : Real; in slowErrorS : Real; in landErrorS : Real; in loadG : Real; heightErrorKm >= 0.0 and heightErrorKm <= 3.0 and slowErrorS >= 0.0 and slowErrorS <= 60.0 and landErrorS >= 0.0 and landErrorS <= 60.0 and loadG > 0.5 and loadG <= 3.0; }
+    constraint def AirLoadLikeFlight16 { in errorS : Real; in kpa : Real; errorS >= 0.0 and errorS <= 5.0 and kpa >= 20.0 and kpa <= 45.0; }
+    constraint def TurnLikeFlight16 { in errorMin : Real; in turns : Real; errorMin >= 0.0 and errorMin <= 0.1 and turns >= 14.0 and turns <= 15.0; }
+    constraint def ShieldHolds { in tileK : Real; in steelK : Real; tileK >= 1000.0 and tileK <= 1590.0 and steelK >= 250.0 and steelK <= 1090.0; }
     constraint def SamePropellant { in tonnes : Real; tonnes >= 0.0 and tonnes <= 5.0; }
 
     requirement def BoosterBurn {
@@ -94,24 +97,40 @@ package Starship {
         require ArrivesWhereLandingStarts;
     }
     requirement def BoosterTimes {
-        doc /* The boostback burn shall end and the landing shall start within 30 s of the times of Flight 15, 182 s and 370 s. Rationale: Flight 16 has no published timeline; Flight 15 flew the same vehicles from the same pad. Verification: test. */
-        require CloseToFlight15;
+        doc /* The boostback burn shall end and the landing shall start within 15 s of the times of Flight 16, 182 s and 361 s. Rationale: SpaceX published the burn at 2:25 to 3:02 and the catch at 6:29; the landing scene takes 28 s. Verification: test. */
+        require CloseToFlight16;
     }
     requirement def StagingHandover {
-        doc /* After staging the two stages shall fly apart, each under its own model. When the tower catches the booster, 409 s after liftoff, the ship shall be above 100 km, still on its way to orbit, and the next part shall take it over within 2 km, 20 m/s and 10 t. Rationale: on every flight the ship burned until about 8 minutes after liftoff, long after the booster's landing began. Verification: test. */
+        doc /* After staging the two stages shall fly apart, each under its own model. When the tower catches the booster, 389 s after liftoff, the ship shall be above 100 km, still on its way to orbit. Every part of the ship's flight shall start within 2 km and 20 m/s of where the part before it ended. Rationale: the ship burned until 8:08, long after the booster's catch at 6:29; the parts must make one flight. Verification: test. */
         require SameClimb;
     }
     requirement def Orbit {
-        doc /* The ship shall reach the orbit of Flight 15, 278 by 276 km, within 15 km. Rationale: Flight 16 was reported at about 275 km. Verification: test. */
-        require OrbitOfFlight15;
+        doc /* The ship shall reach a 275 km orbit within 20 km, tilted 30.49 degrees within 0.2 degrees. Rationale: the reported height of Flight 16 and the plane tracked on Flight 15; the bulge of the Earth alone moves the highest and lowest point by 15 km. Verification: test. */
+        require OrbitOfFlight16;
     }
     requirement def ShipTimes {
-        doc /* Engine cutoff and the end of the insertion burn shall be within 30 s of Flight 15, 489 s and 1590 s. Verification: test. */
-        require CloseToFlight15;
+        doc /* Engine cutoff and the end of the insertion burn shall be within 15 s of the published times of Flight 16, 488 s and 1576 s. Verification: test. */
+        require CloseToFlight16;
     }
     requirement def Reentry {
-        doc /* The time from 120 km to the start of the landing shall be within 120 s of the 1290 s of Flight 15, with no more than 4 g. Rationale: Flight 15 for the time; study limit for the load. Verification: test. */
-        require ReentryLikeFlight15;
+        doc /* At the published "Starship entry", 22:10:01, the ship shall be within 3 km of 81 km; it shall become transonic within 60 s of 22:29:07 and start its landing within 60 s of 22:31:41, with no more than 3 g. Rationale: the timeline of Flight 16, with the height an independent model gives for it; study limit for the load. Verification: test. */
+        require ReentryLikeFlight16;
+    }
+    requirement def LargestAirLoad {
+        doc /* The largest air load of the climb shall come within 5 s of 58 s after liftoff, at 20 to 45 kPa. Rationale: the timeline of Flight 16; the range covers what large rockets see. Verification: test. */
+        require AirLoadLikeFlight16;
+    }
+    requirement def TimeRoundTheEarth {
+        doc /* The ship shall go round the Earth between 14 and 15 times before its deorbit burn, each turn within 0.1 min of 89.59 min. Rationale: the 275 km orbit of Flight 16. Verification: test. */
+        require TurnLikeFlight16;
+    }
+    requirement def HeatShield {
+        doc /* Through the reentry the hottest tile face shall stay below 1590 K and the steel behind it below 1090 K. Rationale: the reuse limit of the comparable NASA tile, and the temperature SpaceX gave for its steel. Verification: test. */
+        require ShieldHolds;
+    }
+    requirement def OverheatingReported {
+        doc /* With a tile missing at the hottest place, the twin shall report steel above 1090 K. Rationale: a heat shield check that cannot fail shows nothing. Verification: test. */
+        require NoFailedChecks;
     }
     requirement def PropellantHandover {
         doc /* The far flight shall end with the propellant its landing scene starts with, within 5 t. Rationale: the parts must make one flight. Verification: test. */
@@ -135,6 +154,10 @@ package Starship {
     requirement <'SS-015'> shipTimes : ShipTimes { subject design : Recovery; }
     requirement <'SS-016'> reentry : Reentry { subject design : Recovery; }
     requirement <'SS-017'> propellantHandover : PropellantHandover { subject design : Recovery; }
+    requirement <'SS-018'> largestAirLoad : LargestAirLoad { subject design : Recovery; }
+    requirement <'SS-019'> timeRoundTheEarth : TimeRoundTheEarth { subject design : Recovery; }
+    requirement <'SS-020'> heatShield : HeatShield { subject design : Recovery; }
+    requirement <'SS-021'> overheatingReported : OverheatingReported { subject design : Recovery; }
     satisfy boosterBurn by recovery;
     satisfy shipBurn by recovery;
     satisfy softCatch by recovery;
@@ -153,6 +176,10 @@ package Starship {
     satisfy shipTimes by recovery;
     satisfy reentry by recovery;
     satisfy propellantHandover by recovery;
+    satisfy largestAirLoad by recovery;
+    satisfy timeRoundTheEarth by recovery;
+    satisfy heatShield by recovery;
+    satisfy overheatingReported by recovery;
 
     verification def BoosterCaught {
         subject design : Recovery;
@@ -246,13 +273,22 @@ package Starship {
             verify boosterTimes;
             verify stagingHandover;
             verify propellantHandover;
+            verify largestAirLoad;
         }
     }
     verification def OrbitReached {
         subject design : Recovery;
         objective {
+            verify stagingHandover;
             verify orbit;
             verify shipTimes;
+        }
+    }
+    verification def OrbitKept {
+        subject design : Recovery;
+        objective {
+            verify stagingHandover;
+            verify timeRoundTheEarth;
         }
     }
     verification def ShipReturned {
@@ -261,6 +297,13 @@ package Starship {
             verify boosterReturn;
             verify reentry;
             verify propellantHandover;
+            verify heatShield;
+        }
+    }
+    verification def MissingTileIsReported {
+        subject design : Recovery;
+        objective {
+            verify overheatingReported;
         }
     }
 
@@ -269,16 +312,21 @@ package Starship {
     part flight7 : EvidenceSource { attribute redefines role = EvidenceSourceRole::Reference; attribute redefines locator = "https://en.wikipedia.org/wiki/Starship_flight_test_7"; }
     part flight15 : EvidenceSource { attribute redefines role = EvidenceSourceRole::Reference; attribute redefines locator = "https://en.wikipedia.org/wiki/Starship_flight_test_15"; }
     part dlr : EvidenceSource { attribute redefines role = EvidenceSourceRole::Reference; attribute redefines locator = "https://doi.org/10.1007/s12567-025-00625-8"; }
+    part flight16Model : EvidenceSource { attribute redefines role = EvidenceSourceRole::Reference; attribute redefines locator = "https://github.com/exoplanet5/Starship-FLT16"; }
+    part tiles : EvidenceSource { attribute redefines role = EvidenceSourceRole::Reference; attribute redefines locator = "https://tpsx.arc.nasa.gov/Material?id=1"; }
     part study : EvidenceSource { attribute redefines role = EvidenceSourceRole::StudyAssumption; attribute redefines locator = "docs/MODEL.md"; }
     part boosterBurnEvidence : RequirementEvidence { ref redefines targetRequirement = boosterBurn; ref part redefines sources = (flight5, flight7); }
     part shipBurnEvidence : RequirementEvidence { ref redefines targetRequirement = shipBurn; ref part redefines sources = (flight15); }
-    part boosterTimesEvidence : RequirementEvidence { ref redefines targetRequirement = boosterTimes; ref part redefines sources = (flight15); }
-    part orbitEvidence : RequirementEvidence { ref redefines targetRequirement = orbit; ref part redefines sources = (flight15, spaceflightNow); }
-    part shipTimesEvidence : RequirementEvidence { ref redefines targetRequirement = shipTimes; ref part redefines sources = (flight15); }
-    part reentryEvidence : RequirementEvidence { ref redefines targetRequirement = reentry; ref part redefines sources = (flight15, study); }
+    part boosterTimesEvidence : RequirementEvidence { ref redefines targetRequirement = boosterTimes; ref part redefines sources = (flight16Model); }
+    part orbitEvidence : RequirementEvidence { ref redefines targetRequirement = orbit; ref part redefines sources = (flight16Model, flight15, spaceflightNow); }
+    part shipTimesEvidence : RequirementEvidence { ref redefines targetRequirement = shipTimes; ref part redefines sources = (flight16Model); }
+    part reentryEvidence : RequirementEvidence { ref redefines targetRequirement = reentry; ref part redefines sources = (flight16Model, study); }
     part boosterReturnEvidence : RequirementEvidence { ref redefines targetRequirement = boosterReturn; ref part redefines sources = (study); }
     part stagingHandoverEvidence : RequirementEvidence { ref redefines targetRequirement = stagingHandover; ref part redefines sources = (study); }
     part propellantHandoverEvidence : RequirementEvidence { ref redefines targetRequirement = propellantHandover; ref part redefines sources = (study); }
+    part largestAirLoadEvidence : RequirementEvidence { ref redefines targetRequirement = largestAirLoad; ref part redefines sources = (flight16Model); }
+    part timeRoundTheEarthEvidence : RequirementEvidence { ref redefines targetRequirement = timeRoundTheEarth; ref part redefines sources = (flight16Model); }
+    part heatShieldEvidence : RequirementEvidence { ref redefines targetRequirement = heatShield; ref part redefines sources = (tiles, study); }
     part softCatchEvidence : RequirementEvidence { ref redefines targetRequirement = softCatch; ref part redefines sources = (study); }
     part onTheRailsEvidence : RequirementEvidence { ref redefines targetRequirement = onTheRails; ref part redefines sources = (spaceflightNow); }
     part railLoadEvidence : RequirementEvidence { ref redefines targetRequirement = railLoad; ref part redefines sources = (study); }

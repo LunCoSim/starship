@@ -1,0 +1,23 @@
+#usda 1.0
+(
+    defaultPrim = "Coast"
+    doc = "The 14 orbits between insertion and the deorbit burn."
+    metersPerUnit = 1.0
+    upAxis = "Y"
+)
+
+def Xform "Coast" (
+    prepend references = @../coast.usda@
+)
+{
+    def Scope "Verification"
+    {
+        def Scope "Observer" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
+        )
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @../../scripts/tests/verify_coast.rhai@
+        }
+    }
+}

@@ -2,17 +2,22 @@
 
 model Launch "Liftoff to the booster's handover, the ship riding along and then flying on"
   LaunchFlight booster;
-  ShipFlight ship(start_phase = 0, start_clock_s = -3, start_height_m = 112.8, start_climb_mps = 0, start_ground_mps = 0, start_range_m = 0,
-    released = booster.released, warp = booster.pace, carrier_clock_s = booster.clock_s, carrier_height_m = booster.height_m,
-    carrier_range_m = booster.range_m, carrier_climb_mps = booster.climb_mps, carrier_ground_mps = booster.downrange_mps, carrier_pitch_deg = booster.pitch_deg);
+  ShipFlight ship(start_clock_s = -3, start_x_m = 0, start_y_m = 112.8, start_z_m = 0, start_vx_mps = 0, start_vy_mps = 0, start_vz_mps = 0, start_phase = 0,
+    released = booster.released, warp = booster.pace, carrier_clock_s = booster.clock_s,
+    carrier_x_m = booster.place_x_m, carrier_vx_mps = booster.velocity_x_mps, carrier_nose_x = booster.nose_x, carrier_heading_x = booster.heading_x,
+    carrier_y_m = booster.place_y_m, carrier_vy_mps = booster.velocity_y_mps, carrier_nose_y = booster.nose_y, carrier_heading_y = booster.heading_y,
+    carrier_z_m = booster.place_z_m, carrier_vz_mps = booster.velocity_z_mps, carrier_nose_z = booster.nose_z, carrier_heading_z = booster.heading_z);
 end Launch;
 
 model Orbit "The ship from the booster's catch to its orbit"
-  ShipFlight ship(start_phase = 1, start_clock_s = 409, start_height_m = 136658, start_climb_mps = 119.6, start_ground_mps = 4857.2,
-    start_range_m = 842754, propellant_start_kg = 451191);
+  ShipFlight ship(start_clock_s = 389.008, start_x_m = 682473.4, start_y_m = 97791.1, start_z_m = 204823.3, start_vx_mps = 4092.886, start_vy_mps = -400.562, start_vz_mps = 1380.072, start_phase = 1, propellant_start_kg = 323988);
 end Orbit;
 
-model Return "The ship from orbit to its landing scene"
-  ShipFlight ship(start_phase = 4, start_clock_s = 77740, start_height_m = 276000, start_climb_mps = 0, start_ground_mps = 7304,
-    start_range_m = -18.3e6, payload_kg = 0, propellant_start_kg = 33000);
+model Coast "The orbits between insertion and the deorbit burn"
+  OrbitCoast ship(start_clock_s = 1576.4, start_momentum = 51466306369.38073, start_ex = 0.0003142746259328363, start_ey = 0.0005331254016132047, start_inclination_rad = 0.5327684225460806, start_node_rad = -2.140583315005358, start_angle_rad = -2.7117310124614367, propellant_start_kg = 32893);
+end Coast;
+
+model Return "The ship from orbit to its landing scene, and the tile at its hottest place"
+  ShipFlight ship(start_clock_s = 77706.503, start_x_m = 946642.8, start_y_m = -12930047.2, start_z_m = 541875.3, start_vx_mps = -7246.307, start_vy_mps = -1050.844, start_vz_mps = -149.029, start_phase = 4, payload_kg = 0, propellant_start_kg = 32893);
+  HeatShield shield(heating_w_m2 = ship.heating_w_m2, pace = ship.pace);
 end Return;

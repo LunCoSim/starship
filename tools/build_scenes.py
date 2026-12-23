@@ -8,7 +8,7 @@ Start LunCoSim first: luncosim --no-ui --api 4100. All numbers are in metres,
 kilograms and seconds, in the frame of docs/MODEL.md: origin on the ground under
 the Pad 2 launch mount, X east, Y up, Z south.
 """
-import argparse, json, math, sys, time, urllib.error, urllib.request
+import argparse, json, math, re, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -126,6 +126,12 @@ def truss(m, corners, y0, y1, step, leg, brace):
                 m.beam((p[0], y, p[1]), (q[0], y+h, q[1]), brace)
 
 # ---------------------------------------------------------------- materials
+def shader(L, name, file, **inputs):
+    """A material drawn by one of the twin's own shaders; a triple is a colour."""
+    values = "".join(f"color3f inputs:{k} = {vec(v)}\n" if isinstance(v, tuple) else f"float inputs:{k} = {num(v)}\n" for k, v in inputs.items())
+    return prim("Material", name, f"token outputs:surface.connect = <{L}/{name}/Shader.outputs:surface>\n" + prim("Shader", "Shader",
+        f'uniform token info:implementationSource = "sourceAsset"\nasset info:wesl:sourceAsset = @../shaders/{file}.wesl@\n{values}token outputs:surface\n'))
+
 def surface(name, color, metallic=0.0, rough=0.8):
     return prim("Material", name, f"token outputs:surface.connect = <{{looks}}/{name}/Shader.outputs:surface>\n" + prim("Shader", "Shader",
         f'uniform token info:id = "UsdPreviewSurface"\ncolor3f inputs:diffuseColor = {vec(color)}\nfloat inputs:metallic = {metallic}\nfloat inputs:roughness = {rough}\ntoken outputs:surface\n'))
@@ -235,14 +241,13 @@ def ring(n, r, phase=0.0):
 
 def booster():
     P = "/SuperHeavy"; L = P + "/Looks"; b, top = -26.0, 46.3          # 72.3 m
-    body = looks(P, surface("Stainless", (0.78, 0.79, 0.81), 0.35, 0.36), surface("Dark", (0.1, 0.1, 0.11), 0.4, 0.55), surface("Nozzle", (0.2, 0.18, 0.17), 0.8, 0.4), surface("Fin", (0.3, 0.31, 0.33), 0.6, 0.45))
+    body = looks(P, shader(L, "Stainless", "hull_steel"), surface("Dark", (0.1, 0.1, 0.11), 0.4, 0.55), surface("Nozzle", (0.2, 0.18, 0.17), 0.8, 0.4), surface("Fin", (0.3, 0.31, 0.33), 0.6, 0.45))
     hull = Mesh(); hull.lathe([(0.1, b+1.5), (4.4, b+1.5), (4.5, b), (4.5, top-4.5), (4.2, top-4.5), (0.1, top-3.2)], 64)
-    body += hull.usd("Hull", L + "/Stainless", extra="")
+    body += hull.usd("Hull", L + "/Stainless")
     seams = Mesh()
-    for i in range(1, 36): seams.lathe([(4.512, b+i*1.83), (4.512, b+i*1.83+0.05)], 48)
     for i in range(4):      # chines over the pressure vessels
         a = math.pi/4 + i*math.pi/2; seams.beam((4.7*math.cos(a), b+3, 4.7*math.sin(a)), (4.7*math.cos(a), b+27, 4.7*math.sin(a)), 0.8)
-    body += seams.usd("SeamsAndChines", L + "/Fin")
+    body += seams.usd("Chines", L + "/Fin")
     hot = Mesh()            # open truss of the hot-staging section
     for i in range(18):
         a, a2 = 2*math.pi*i/18, 2*math.pi*(i+1)/18; q = lambda w, y: (4.35*math.cos(w), y, 4.35*math.sin(w))
@@ -266,12 +271,12 @@ def booster():
 
 def ship():
     P = "/Ship"; L = P + "/Looks"; b, top = -21.0, 31.1               # 52.1 m
-    body = looks(P, surface("Stainless", (0.78, 0.79, 0.81), 0.35, 0.36), surface("Tiles", (0.035, 0.035, 0.04), 0, 0.75), surface("Nozzle", (0.2, 0.18, 0.17), 0.8, 0.4), surface("Dark", (0.1, 0.1, 0.11), 0.4, 0.55))
+    body = looks(P, shader(L, "Stainless", "hull_steel"), shader(L, "Tiles", "heat_tiles"), shader(L, "FlapTiles", "heat_tiles", flat=1), surface("Nozzle", (0.2, 0.18, 0.17), 0.8, 0.4), surface("Dark", (0.1, 0.1, 0.11), 0.4, 0.55))
     base = 17.5; n = 16; nose = [(4.5*math.sqrt(max(0.0004, 1-((i/n)**2.2))), base+(top-base)*i/n) for i in range(n+1)]
-    hull = Mesh(); hull.lathe([(4.5, b), (4.5, base)] + nose[1:], 48, 0, math.pi)
+    hull = Mesh(); hull.lathe([(4.5, b), (4.5, base)] + nose[1:], 48, -0.05, math.pi+0.05)
     tiles = Mesh(); tiles.lathe([(4.53, b), (4.53, base)] + [(r+0.03, y) for r, y in nose[1:]], 48, math.pi, 2*math.pi)
     inside = Mesh(); inside.lathe([(4.45, b), (4.45, b+3), (0.1, b+3)], 32)
-    body += hull.usd("LeewardHull", L + "/Stainless") + tiles.usd("HeatShield", L + "/Tiles") + inside.usd("Skirt", L + "/Dark")
+    body += hull.usd("LeewardHull", L + "/Stainless", smooth=True) + tiles.usd("HeatShield", L + "/Tiles", smooth=True) + inside.usd("Skirt", L + "/Dark")
     pins = Mesh()
     for s in (1, -1): pins.beam((s*4.0, 20.25, 0), (s*5.8, 20.25, 0), 0.5)
     body += pins.usd("CatchPins", L + "/Dark")
@@ -281,7 +286,7 @@ def ship():
         m = Mesh(); k = len(out); y0 = out[0][1]
         pts = [(s*x, y-y0, e) for e in (-0.22, 0.22) for x, y in out]
         m.add(pts, [list(range(k)), list(range(k, 2*k))[::-1]] + [[i, (i+1) % k, (i+1) % k+k, i+k] for i in range(k)])
-        body += prim("Xform", name, 'custom token starship:part = "flap: hinge along +Y"\n' + xform((s*r, y0, z)) + m.usd("Flap", L + "/Tiles"))
+        body += prim("Xform", name, 'custom token starship:part = "flap: hinge along +Y"\n' + xform((s*r, y0, z)) + m.usd("Flap", L + "/FlapTiles"))
     vac = Mesh()
     for x, z in ring(3, 2.75, math.pi/2+math.pi/3): vac.lathe([(0.3, b+2.4), (0.7, b+1.6), (1.05, b+0.6), (1.2, b-0.2)], 18, at=(x, z))
     body += vac.usd("VacuumEngines", L + "/Nozzle")
@@ -291,34 +296,11 @@ def ship():
 # ---------------------------------------------------------------- scenes
 def program(name, asset, parameters=None, inputs=None, outputs=(), wires=None):
     b = 'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @%s@\n' % asset
-    for k, v in (parameters or {}).items(): b += f"custom double parameters:{k} = {num(v)}\n"
+    for k, v in (parameters or {}).items(): b += f"custom double parameters:{k} = {float(v)!r}\n"
     for k, v in (inputs or {}).items(): b += f"double inputs:{k} = {num(v)}\n"
     for k, v in (wires or {}).items(): b += f"double inputs:{k}.connect = <{v}>\n"
     for k in outputs: b += f"double outputs:{k}\n"
     return prim("Scope", name, b, ["LunCoProgramAPI"])
-
-RENDER = ["color_b", "color_g", "color_r", "envelope_center_y_m", "envelope_length_m", "envelope_radius_m", "intensity", "radius", "render_throttle", "visual_length_fraction", "luminous_efficacy_out_lm_w", "flow_phase_sin", "flow_phase_cos"] \
-    + [f"profile_{k}_{i}" for k in ("radius_m", "temperature_k", "emission_w_m3") for i in range(5)]
-FLAME = {"throttle": "render_throttle", "plume_length_fraction": "visual_length_fraction", "fuel_color_r": "color_r", "fuel_color_g": "color_g", "fuel_color_b": "color_b",
-    "scale_x": "envelope_radius_m", "scale_z": "envelope_radius_m", "scale_y": "envelope_length_m", "translation_y": "envelope_center_y_m", "bound_radius_m": "envelope_radius_m",
-    "profile_length_m": "envelope_length_m", "luminous_efficacy_lm_w": "luminous_efficacy_out_lm_w", "flow_phase_sin": "flow_phase_sin", "flow_phase_cos": "flow_phase_cos"}
-for _i in range(5):
-    FLAME[f"radius_m_{_i}"] = f"profile_radius_m_{_i}"; FLAME[f"temperature_k_{_i}"] = f"profile_temperature_k_{_i}"; FLAME[f"emission_w_m3_{_i}"] = f"profile_emission_w_m3_{_i}"
-
-def photometry(world, k):
-    b = 'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../models/SeaLevelPlume.mo@\n'
-    b += "".join(f"double inputs:{n}.connect = <{world}/Vehicle/EngineGroups.outputs:{o}_{k}>\n" for n, o in (("thrust_n", "thrust"), ("flow_kgs", "flow")))
-    for n in RENDER: b += f"float outputs:{n} = 0.0\n"
-    return prim("Scope", f"Plume{k}", b, ["LunCoProgramAPI"])
-
-def flame(world, name, k, x, y, z, light):
-    src = f"{world}/Vehicle/Plume{k}"
-    fl = "".join(f"float inputs:{a}.connect = <{src}.outputs:{b}>\n" for a, b in FLAME.items())
-    lt = "".join(f"float inputs:light_{a}.connect = <{src}.outputs:{b}>\n" for a, b in (("intensity", "intensity"), ("radius", "radius"), ("color_r", "color_r"), ("color_g", "color_g"), ("color_b", "color_b"))) + "float lunco:light:range = 220.0\n"
-    ex = prim("", "Flame", fl, over=True) + (prim("", "PlumeLight", lt, over=True) if light else prim("", "PlumeLight", "active = false", over=True).replace('over "PlumeLight"\n{\n    active = false\n}', 'over "PlumeLight" (\n    active = false\n)\n{\n}'))
-    ex += prim('', 'Looks', prim('', 'Flame_Mat', prim('', 'Surface', 'float inputs:steps = 40.0\n', over=True), over=True), over=True)
-    hide = 'over "Bell" (\n    active = false\n)\n{\n}\n'
-    return prim("Xform", name, xform((x, y, z)) + prim("", "Exhaust", ex, over=True) + hide, refs="@lunco://components/propulsion/rocket_engine_visual.usda@</Engine>")
 
 STATE = ["position_x", "position_y", "position_z", "velocity_x", "velocity_y", "velocity_z", "quat_w", "quat_x", "quat_y", "quat_z"]
 AXES = "xyz"
@@ -351,10 +333,8 @@ def vehicle(world, c):
     for a in AXES:
         w |= {f"engine_f{a}": e+f"force_{a}_n", f"engine_t{a}": e+f"torque_{a}_nm", f"aero_f{a}": ae+f"force_{a}_n", f"aero_t{a}": ae+f"torque_{a}_nm", f"rail_f{a}": ar+f"force_{a}_n", f"rail_t{a}": ar+f"torque_{a}_nm"}
     body += program("Loads", "../models/LoadSum.mo", None, None, SUM_OUT, w)
-    body += program("EngineGroups", "../models/EngineGroups.mo", c["groups"], {"failed_engines": c["failed"]}, [f"{k}_{i}" for i in range(1, 6) for k in ("thrust", "flow")], {"engines_lit": e+"engines_lit", "thrust_per_engine_n": e+"thrust_per_engine_n"})
-    used = sorted({k for k, *_ in c["flames"]})
-    for k in used: body += photometry(world, k)
-    body += prim("Xform", "Exhausts", xform((0, c["gimbal_y"], 0)) + "".join(flame(world, f"Flame{i+1}", k, x, -2.0, z, i == 0) for i, (k, x, z) in enumerate(c["flames"])))
+    flames = "".join(exhaust(f"{V}/Exhausts", f"Glow{n}", *size, y=-2) for n, size in enumerate(c["flames"], 1))
+    body += prim("Xform", "Exhausts", xform((0, c["gimbal_y"], 0), (0, 0, 0)) + flames)
     body += camera("Onboard", c["onboard"][0], c["onboard"][1], 14)
     return prim("Xform", "Vehicle", body, ["PhysicsRigidBodyAPI", "PhysicsMassAPI"])
 
@@ -367,102 +347,124 @@ def scene(name, c, doc):
     W = "/" + name
     b = prim("PhysicsScene", "Physics", f"vector3f physics:gravityDirection = (0, -1, 0)\nfloat physics:gravityMagnitude = {G0}\n")
     b += prim("DistantLight", "Sun", f"double3 xformOp:rotateXYZ = {vec(c['sun'])}\ncolor3f inputs:color = (1, 0.93, 0.84)\nfloat inputs:shadow:distance = 1500\nfloat lunco:shadow:firstCascadeFarBound = 120\n", refs="@lunco://lighting/sun.usda@</Sun>")
-    b += prim("DomeLight", "Sky", "float inputs:intensity = 15000\ncolor3f inputs:color = (0.62, 0.74, 1)\n")
-    b += sky(W)
+    b += prim("DomeLight", "SkyLight", "float inputs:intensity = 15000\ncolor3f inputs:color = (0.62, 0.74, 1)\n")
+    b += air(W)
     b += prim("Xform", "Starbase", "", refs="@../components/starbase_pad2.usda@</Starbase>")
-    b += vehicle(W, c) + glow(W, "Glow", *c["glow"])
+    b += vehicle(W, c)
     b += prim("Scope", "Display", 'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../scripts/display.rhai@\nuniform bool lunco:program:realtimeSafe = false\n', ["LunCoProgramAPI"])
-    b += camera("Track", (215, 14, 175), None, 22, (0, 220, 0)) + camera("Catch", (95, 128, 95), None, 26, (0, 104, -4)) + camera("Beach", (900, 6, 330), None, 40, (0, 160, 0)) + camera("Above", (45, 210, 60), None, 24, (0, 112, -6))
+    # LunCoSim draws an object that enters another grid cell a step ahead (Hyperdrive task in docs/MODEL.md);
+    # under a plain parent the moving camera has no cell.
+    b += prim("Xform", "Rig", xform((0, 0, 0)) + camera("Track", (215, 14, 175), None, 22, (0, 220, 0))) + camera("Catch", (95, 128, 95), None, 26, (0, 104, -4)) + camera("Beach", (900, 6, 330), None, 40, (0, 160, 0)) + camera("Above", (45, 210, 60), None, 24, (0, 112, -6))
     b += prim("Camera", "Avatar", "uniform bool lunco:avatar = true\ndouble3 lunco:cameraLookAt = (0, 90, 0)\nfloat focalLength = 24\n" + xform((260, 60, 260)), ["LunCoCameraAPI", "LunCoAvatarAPI"], refs="@lunco://components/cameras/lunar_surface_camera.usda@</LunarSurfaceCamera>")
     head = 'int lunco:anchor:body = 399\ndouble lunco:anchor:lat = 25.996766\ndouble lunco:anchor:lon = -97.158042\ndouble lunco:anchor:height = 2.5\n'
     return layer(name, prim("Xform", name, b), doc)
 
-BOOSTER = dict(mass=375000, ky=21, kr=4, position=(25, 4000, 110), velocity=(-2, -390, -5), sun=(-25, -44, 0), shape="@../components/super_heavy.usda@</SuperHeavy>", length=72.3, centre=10.15, failed=1,
-    guidance={}, engines={}, aero={}, arms={}, groups=dict(n1=2, n2=1, n3=2, n4=1, n5=7), gimbal_y=-25.0, onboard=((7.5, 33, 7.5), (-78, 40, 0)))
-_c = ring(3, 0.85, math.pi/2); _r = ring(10, 2.45, math.pi/10)
-BOOSTER["glow"] = (1.9, 55)
-BOOSTER["flames"] = [(1, *_c[1]), (1, *_c[2]), (2, *_c[0]), (3, *_r[0]), (3, *_r[5]), (4, *_r[2])] + [(5, *_r[i]) for i in (1, 3, 4, 6, 7, 8, 9)]
-_s = ring(3, 1.05, math.pi/2)
+BOOSTER = dict(mass=375000, ky=21, kr=4, position=(25, 4000, 110), velocity=(-2, -390, -5), sun=(-25, -44, 0), shape="@../components/super_heavy.usda@</SuperHeavy>", length=72.3, centre=10.15, failed=1, gimbal_y=-25, flames=((1.1, 45), (2.3, 75)),
+    guidance={}, engines={}, aero={}, arms={}, onboard=((7.5, 33, 7.5), (-78, 40, 0)))
 # USD body velocities are in the body's own axes: world (0, -90, 15), belly down.
 SHIP = dict(mass=156000, ky=14.5, kr=4, position=(6, 1700, -90), velocity=(0, -15, -90), rotation=(-90, 0, 0), sun=(-37, -23, 0), shape="@../components/ship.usda@</Ship>", length=52.1, centre=5.05, failed=0,
     guidance=dict(belly_first=1, pin_height_m=20, engine_arm_m=20, engines_a=3, engines_b=2, engines_c=1, decel_a=14, decel_b=9, decel_c=4, speed_b=55, speed_c=12, ignition_height_m=560,
         lateral_frequency=0.5, lateral_decel=3, percussion_m=10.5, belly_drift_mps=15, max_tilt_rad=0.6, attitude_frequency=2.5, close_height_m=45),
     engines=dict(dry_mass_kg=126000, initial_propellant_kg=30000, engine_arm_m=20, gyration_long_m=14.5, gyration_roll_m=4, roll_arm_m=1.0),
     aero=dict(length_m=52.1, surface_area_m2=90, axial_scale=0.5, pressure_centre_m=0, control_area_m2=40, control_arm_m=18, control_axial=0),
-    arms=dict(base_below_m=21, pin_height_m=20, pin_reach_m=5.3, rail_stiffness=3e6, rail_damping=6e5), groups=dict(n1=1, n2=1, n3=1, n4=1, n5=1),
-    glow=(1.0, 40), flames=[(1, *_s[0]), (2, *_s[1]), (3, *_s[2])], gimbal_y=-19.0, onboard=((0, 14, 9), (-80, 0, 0)))
+    arms=dict(base_below_m=21, pin_height_m=20, pin_reach_m=5.3, rail_stiffness=3e6, rail_damping=6e5),
+    gimbal_y=-19, flames=((0.6, 34), (1.25, 48)), onboard=((0, 14, 9), (-80, 0, 0)))
 
-LAUNCH_OUT = ["clock_s", "pace", "released", "height_m", "range_m", "climb_mps", "downrange_mps", "speed_mps", "mach", "dynamic_pressure_pa", "thrust_n", "throttle_out", "engines_lit", "mass_kg", "propellant_kg", "load_factor", "pitch_deg", "phase_out", "predicted_miss_m",
-    "largest_q_pa", "largest_q_time_s", "staging_height_m", "staging_climb_mps", "staging_downrange_mps", "staging_range_m", "boostback_end_s", "highest_m", "handover_time_s"]
-SHIP_OUT = ["clock_s", "pace", "height_m", "range_m", "climb_mps", "downrange_mps", "speed_mps", "inertial_speed_mps", "mach", "dynamic_pressure_pa", "thrust_n", "throttle_out", "engines_lit", "mass_kg", "propellant_kg", "load_factor", "pitch_deg", "bank_fraction", "heating_w_m2",
-    "apogee_now_m", "perigee_now_m", "phase_out", "cutoff_time_s", "entry_time_s", "transonic_time_s", "handover_time_s", "largest_load", "largest_heating_w_m2"]
+def outputs(model):
+    """Every output that a flight model declares."""
+    return re.findall(r"^  output Real (\w+)", (ROOT / f"sim/models/{model}.mo").read_text(), re.M)
 
-def sky(W):
-    return prim("Xform", "SkyBackdrop", bind(f"{W}/SkyBackdrop/Looks/Daylight") + prim("Scope", "Looks", prim("Material", "Daylight",
-        f"token outputs:surface.connect = <{W}/SkyBackdrop/Looks/Daylight/Shader.outputs:surface>\n" + prim("Shader", "Shader", 'uniform token info:implementationSource = "sourceAsset"\nasset info:wesl:sourceAsset = @../shaders/earth_sky.wesl@\nfloat inputs:air = 1.0\ntoken outputs:surface\n'))), ["LunCoProceduralSkyAPI", "MaterialBindingAPI"])
+def air(W):
+    """The Earth's air and the stars: a sky sphere round the Earth and a haze between the camera and the ground."""
+    ball = lambda r: [(r*math.sin(math.pi*i/12) + 1, r*math.cos(math.pi*i/12)) for i in range(12, -1, -1)]
+    m = Mesh(); m.lathe(ball(3.0e7), 24); haze = Mesh(); haze.lathe(ball(2.9e7), 24)
+    return prim("Xform", "Sky", xform((0, -6373900, 0)) + prim("Scope", "Looks", shader(f"{W}/Sky/Looks", "Air", "sky")) + m.usd("Far", f"{W}/Sky/Looks/Air", extra="bool primvars:doNotCastShadows = true\n")) \
+        + prim("Xform", "Veil", xform((0, -6373900, 0)) + volume(f"{W}/Veil", "Haze", "haze", haze, shown=True))
 
-def glow(W, name, radius, length):
-    """A plain flame along -Y, parked far away until a script puts it behind the engines. Only for
-    windows, where LunCoSim refuses to update the plume shader (Hyperdrive task in docs/MODEL.md)."""
-    L = f"{W}/{name}/Looks"; mats, body = "", ""
-    for n, color, r, end in (("Core", (16000, 11000, 5500), 0.7, 0.5), ("Edge", (7000, 2300, 450), 1.0, 1.0)):
-        mats += prim("Material", n, f"token outputs:surface.connect = <{L}/{n}/Shader.outputs:surface>\n" + prim("Shader", "Shader",
-            f'uniform token info:id = "UsdPreviewSurface"\ncolor3f inputs:diffuseColor = (0, 0, 0)\ncolor3f inputs:emissiveColor = {vec(color)}\nfloat inputs:opacity = {1.0 if n == "Core" else 0.45}\ntoken outputs:surface\n'))
-        m = Mesh(); m.lathe([(0.9*r*radius, 0), (1.1*r*radius, -0.15*end*length), (0.8*r*radius, -0.55*end*length), (0.02, -end*length)], 24)
-        body += m.usd(n, f"{L}/{n}", smooth=True)
-    return prim("Xform", name, xform((0, -1.0e9, 0)) + prim("Scope", "Looks", mats) + body)
+ARM = 200000        # m; short enough that single precision places the gas to 2 cm
+def volume(W, name, file, mesh, more="", y=0, shown=False, **inputs):
+    """A glowing gas inside a closed mesh, fixed to the prim at `W` so that both always move together.
+    It hangs on a long arm: half a turn of the arm takes it out of sight, which a script can do in a
+    window too, where LunCoSim refuses new shader values (Hyperdrive task in docs/MODEL.md). So each
+    level of brightness is a volume of its own."""
+    L = f"{W}/{name}/Looks"
+    see = 'bool lunco:surface:additive = true\nuniform token purpose = "render"\nbool primvars:doNotCastShadows = true\n'
+    return prim("Xform", name, xform((0, y - ARM, 0), (0 if shown else 180, 0, 0)) + prim("Scope", "Looks", shader(L, "Gas", file, **inputs))
+        + prim("Xform", "End", xform((0, ARM, 0)) + mesh.usd("Bounds", f"{L}/Gas", extra=see) + more))
 
-def plume(source, k, radius, length, full, glow=0.0003):
-    """One glowing jet for all engines of a stage, from the flight model's thrust."""
-    b = 'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../models/SeaLevelPlume.mo@\n'
-    for n, v in (("nozzle_radius_m", radius), ("full_length_m", length), ("full_thrust_n", full), ("radiated_fraction", glow)): b += f"custom double parameters:{n} = {num(v)}\n"
-    b += f"double inputs:thrust_n.connect = <{source}.outputs:thrust_n>\ndouble inputs:flow_kgs = 20000.0\n"
-    for n in RENDER: b += f"float outputs:{n} = 0.0\n"
-    return prim("Scope", f"Plume{k}", b, ["LunCoProgramAPI"])
+FLAME_LIGHT = 2.0e7             # light on the surroundings, for each square metre of (radius)^2; set by eye
+AIR = (1.0, 0.65, 0.3, 0.0)          # flames from the ground to space; mission.rhai chooses by height
+def exhaust(W, name, radius, length, air=1.0, y=0):
+    """The flame of a stage's engines at height `y` of the prim at `W`: narrow in air, a wide fan in space."""
+    bound = radius*(2.6 + 9*(1 - air)); m = Mesh(); m.lathe([(0.001, 0), (bound*1.01, 0), (bound*1.01, -length), (0.001, -length)], 24)
+    light = prim("SphereLight", "Light", f"color3f inputs:color = (1, 0.55, 0.22)\nfloat inputs:intensity = {num(FLAME_LIGHT*radius**2)}\nfloat inputs:radius = {num(radius)}\nbool inputs:shadow:enable = false\nfloat lunco:light:range = 400\n" + xform((0, -4*radius, 0)), ["ShadowAPI", "LunCoLightAPI"])
+    return volume(W, name, "flame", m, light, y, radius_m=radius, length_m=length, bound_m=bound, air=air)
 
-def far_vehicle(W, name, shape, turn, jet, k, distance, up, height):
-    """A stage that its flight model moves: shape, one plume, and cameras that travel with it."""
+REENTRY_HEAT = (0.4, 0.62, 0.82, 1.0)       # share of the largest heating; mission.rhai has the limits between them
+def entry_glow(W):
+    """Hot air round the tiled side and behind the ship. Picture only."""
+    # 51 degrees: 90 less entry_tilt_deg of ShipFlight.mo.
+    m = Mesh(); m.box((0, -16, 33), (32, 108, 90))      # the box that entry_glow.wesl marches through
+    return "".join(volume(f"{W}/Stack/Ship/Body", f"Reentry{k}", "entry_glow", m, heat=h, attack_deg=51) for k, h in enumerate(REENTRY_HEAT, 1))
+
+def far_vehicle(name, shape, turn, distance, up, height, more):
+    """A stage that its flight model moves: shape, flames, and cameras that travel with it."""
     body = prim("Xform", "Shape", xform(None, (0, turn, 0)), refs=shape)
-    body += prim("Xform", "Exhausts", xform((0, jet[3], 0)) + flame(W, f"Flame{k}", k, 0, 0, 0, True)) + camera("Onboard", (9, 30, 9), (-78, 40, 0), 14)
-    return prim("Xform", name, xform((0, height, 0)) + prim("Xform", "Body", xform(None, (0, 0, 0)) + body.replace('"Onboard"', f'"{name}Onboard"')) + camera(f"{name}Track", (0, 0.12*distance + up, distance), (-7, 0, 0), 30).replace("(0.5, 200000)", "(0.5, 100000000)"))
+    body += camera("Onboard", (9, 30, 9), (-78, 40, 0), 14) + more
+    return prim("Xform", name, xform((0, height, 0)) + prim("Xform", "Body", xform(None, (0, 0, 0)) + body.replace('"Onboard"', f'"{name}Onboard"')) + prim("Xform", "Compass", xform(None, (0, 0, 0))) + camera(f"{name}Track", (0, 0.12*distance + up, distance), (-7, 0, 0), 30).replace("(0.5, 200000)", "(0.5, 100000000)"))
 
-def far_scene(name, flights, sun, epoch, doc):
+def far_scene(name, flights, sun, epoch, doc, extra=lambda W: ""):
     """The far flight: a point-mass model places the vehicle over LunCoSim's own Earth."""
     W = "/" + name; V = W + "/Vehicle"
     b = prim("DistantLight", "Sun", f"double3 xformOp:rotateXYZ = {vec(sun)}\ncolor3f inputs:color = (1, 0.95, 0.88)\nfloat inputs:shadow:distance = 1500\nfloat lunco:shadow:firstCascadeFarBound = 120\n", refs="@lunco://lighting/sun.usda@</Sun>")
-    b += prim("DomeLight", "Sky", "float inputs:intensity = 15000\ncolor3f inputs:color = (0.62, 0.74, 1)\n") + sky(W)
+    b += prim("DomeLight", "SkyLight", "float inputs:intensity = 15000\ncolor3f inputs:color = (0.62, 0.74, 1)\n") + air(W)
     b += prim("", "SolarSystem", "", refs="@lunco://celestial/solar_system.usda@</SolarSystem>")
     b += prim("Xform", "Starbase", "", refs="@../components/starbase_pad2.usda@</Starbase>")
-    plumes = ""
-    for k, (stage, model, outputs, parameters, inputs, wires, *look) in enumerate(flights, 1):
+    stages = ""; carrier = W + ("/Rig/Stack" if name == "Launch" else "/Stack")
+    for stage, model, outputs, parameters, inputs, wires, *look in flights:
         b += program(stage + "Flight", f"../models/{model}.mo", parameters, inputs, outputs, {n: f"{W}/{v}" for n, v in wires.items()})
         shape, turn, jet, distance, up, height = look
-        plumes += plume(f"{W}/{stage}Flight", k, *jet[:3])
-        b += glow(W, stage + "Glow", *jet[:2])
-        b += far_vehicle(W, stage, shape, turn, jet, k, distance, up, height)
-    b += prim("Scope", "Vehicle", plumes)       # where flame() looks for the plumes
+        flames = "".join(exhaust(f"{carrier}/{stage}/Body", f"Glow{n}", *jet, a, -22 if stage == "Ship" else -27) for n, a in enumerate(AIR, 1))
+        stages += far_vehicle(stage, shape, turn, distance, up, height, flames + (entry_glow(W) if name == "Return" else ""))
+    # LunCoSim draws an object that enters another grid cell a step ahead (Hyperdrive task in
+    # docs/MODEL.md). One carrier for both stages makes them do that together. In the launch, near
+    # enough for single precision, a plain parent keeps the carrier out of the grid.
+    b += prim("Xform", "Rig", xform((0, 0, 0)) + prim("Xform", "Stack", xform((0, 0, 0)) + stages)) if name == "Launch" else prim("Xform", "Stack", xform((0, 0, 0)) + stages)
+    b += extra(W)
     b += prim("Xform", "Above", xform((0, 0, 0)) + camera("Globe", (0, 9.0e6, 0), (-90, 0, 0), 24).replace("(0.5, 200000)", "(1000, 100000000)"))
-    # Black space, parked far away until the script brings it in: in a window LunCoSim refuses to
-    # change the sky shader's `air` (Hyperdrive task in docs/MODEL.md). Remove it once that works.
-    b += prim("Scope", "Looks", prim("Material", "Black", f"token outputs:surface.connect = <{W}/Looks/Black/Shader.outputs:surface>\n" + prim("Shader", "Shader", 'uniform token info:id = "UsdPreviewSurface"\ncolor3f inputs:diffuseColor = (0, 0, 0)\nfloat inputs:roughness = 1.0\nfloat inputs:specular = 0.0\ntoken outputs:surface\n')))
-    b += prim("Sphere", "Space", "double radius = 30000000\nbool primvars:doNotCastShadows = true\nuniform bool doubleSided = true\n" + bind(f"{W}/Looks/Black") + xform((0, 1.0e9, 0)), ["MaterialBindingAPI"])
     b += prim("Sphere", "Marker", 'double radius = 90000\ncolor3f[] primvars:displayColor = [(1, 0.35, 0.1)]\n' + xform((0, -6373900, 0)))
     b += prim("Scope", "Display", 'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../scripts/mission.rhai@\nuniform bool lunco:program:realtimeSafe = false\n', ["LunCoProgramAPI"])
     b += camera("Pad", (620, 9, 520), None, 30, (0, 90, 0))
-    b += prim("Camera", "Avatar", "uniform bool lunco:avatar = true\ndouble3 lunco:cameraLookAt = (0, 90, 0)\nfloat focalLength = 24\n" + xform((260, 60, 260)), ["LunCoCameraAPI", "LunCoAvatarAPI"], refs="@lunco://components/cameras/lunar_surface_camera.usda@</LunarSurfaceCamera>")
+    b += prim("Camera", "Avatar", "uniform bool lunco:avatar = true\ndouble3 lunco:cameraLookAt = (0, 90, 0)\nfloat focalLength = 24\n" + "float2 clippingRange = (0.5, 100000000)\n" + xform((260, 60, 260)), ["LunCoCameraAPI", "LunCoAvatarAPI"], refs="@lunco://components/cameras/lunar_surface_camera.usda@</LunarSurfaceCamera>")
     head = f"int lunco:anchor:body = 399\ndouble lunco:anchor:lat = 25.996766\ndouble lunco:anchor:lon = -97.158042\ndouble lunco:anchor:height = 2.5\ndouble lunco:time:epochJd = {epoch}\n"
     return layer(name, prim("Xform", name, head + b, ["LunCoAnchorAPI", "LunCoEpochAPI"]), doc)
 
 SUPER_HEAVY, STARSHIP = "@../components/super_heavy.usda@</SuperHeavy>", "@../components/ship.usda@</Ship>"
-BOOSTER_JET, SHIP_JET = (3.6, 190, 33*2.45e6, -27), (2.4, 60, 6*2.45e6, -22)
-RIDE = {"released": "BoosterFlight.outputs:released", "warp": "BoosterFlight.outputs:pace"} | {f"carrier_{a}": f"BoosterFlight.outputs:{b}" for a, b in
-    (("clock_s", "clock_s"), ("height_m", "height_m"), ("range_m", "range_m"), ("climb_mps", "climb_mps"), ("ground_mps", "downrange_mps"), ("pitch_deg", "pitch_deg"))}
-def booster_flight(): return ("Booster", "LaunchFlight", LAUNCH_OUT, None, {"warp": 0}, {}, SUPER_HEAVY, 0, BOOSTER_JET, 400, 32, 45.5)
-def ship_flight(parameters, wires={}, jet=SHIP_JET): return ("Ship", "ShipFlight", SHIP_OUT, parameters, {} if wires else {"warp": 0}, wires, STARSHIP, -90, jet, 130, 0, 112.8)
-RIDING = dict(start_phase=0, start_clock_s=-3, start_height_m=112.8, start_climb_mps=0, start_ground_mps=0, start_range_m=0)
-# Where the ship is when the booster hangs in the arms, from the launch scene.
-CLIMB = dict(start_phase=1, start_clock_s=409, start_height_m=136658, start_climb_mps=119.6, start_ground_mps=4857.2, start_range_m=842754, propellant_start_kg=451191)
-ENTRY = dict(start_phase=4, start_clock_s=77740, start_height_m=276000, start_climb_mps=0, start_ground_mps=7304, start_range_m=-18.3e6, payload_kg=0, propellant_start_kg=33000)
+BOOSTER_JET, SHIP_JET = (3.8, 190), (2.3, 110)
+RIDE = {"released": "BoosterFlight.outputs:released", "warp": "BoosterFlight.outputs:pace", "carrier_clock_s": "BoosterFlight.outputs:clock_s"}
+for _a in "xyz": RIDE |= {f"carrier_{c}": f"BoosterFlight.outputs:{o}" for c, o in ((f"{_a}_m", f"place_{_a}_m"), (f"v{_a}_mps", f"velocity_{_a}_mps"), (f"nose_{_a}", f"nose_{_a}"), (f"heading_{_a}", f"heading_{_a}"))}
+def booster_flight(): return ("Booster", "LaunchFlight", outputs("LaunchFlight"), None, {"warp": 0}, {}, SUPER_HEAVY, 0, BOOSTER_JET, 400, 32, 45.5)
+def ship_flight(parameters, wires={}, jet=SHIP_JET, model="ShipFlight"): return ("Ship", model, outputs(model), parameters, {} if wires else {"warp": 0}, wires, STARSHIP, 0, jet, 130, 0, 112.8)
+def start(clock, place, velocity, **more): return dict(start_clock_s=clock, **{f"start_{a}_m": v for a, v in zip(AXES, place)}, **{f"start_v{a}_mps": v for a, v in zip(AXES, velocity)}, **more)
+RIDING = start(-3, (0, 112.8, 0), (0, 0, 0), start_phase=0)
+def orbit_elements(clock, place, velocity):
+    """The numbers OrbitCoast.mo follows, from a place and a velocity in the scene."""
+    dot = lambda a, b: sum(x*y for x, y in zip(a, b)); cross = lambda a, b: (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
+    sl, cl, spin, mu = 0.438321, 0.898819, 7.292115e-5, 3.986004418e14; c, s = math.cos(spin*clock), math.sin(spin*clock)
+    def still(v):       # the pad's turning axes to axes that do not turn: pad's meridian at liftoff, east, north
+        x, y, z = cl*v[1] + sl*v[2], v[0], sl*v[1] - cl*v[2]
+        return (c*x - s*y, s*x + c*y, z)
+    p = still((place[0], place[1] + 6373900, place[2])); v = still(velocity); v = (v[0] - spin*p[1], v[1] + spin*p[0], v[2])
+    r = math.sqrt(dot(p, p)); h3 = cross(p, v); h = math.sqrt(dot(h3, h3)); node = math.atan2(h3[0], -h3[1])
+    n = (math.cos(node), math.sin(node), 0); q = cross([a/h for a in h3], n); e = [a/mu - b/r for a, b in zip(cross(v, h3), p)]
+    return dict(start_clock_s=clock, start_momentum=h, start_ex=dot(e, n), start_ey=dot(e, q), start_inclination_rad=math.acos(h3[2]/h), start_node_rad=node, start_angle_rad=math.atan2(dot(p, q), dot(p, n)))
+# Each part starts where the tests print that the part before it ended (docs/MODEL.md, "Changing the flight").
+CLIMB = start(389.008, (682473.4, 97791.1, 204823.3), (4092.886, -400.562, 1380.072), start_phase=1, propellant_start_kg=323988)
+COAST = orbit_elements(1576.4, (6190911.0, -5216724.0, 2130062.0), (1193.507, -7214.293, 458.92)) | dict(propellant_start_kg=32893)
+ENTRY = start(77706.503, (946642.8, -12930047.2, 541875.3), (-7246.307, -1050.844, -149.029), start_phase=4, payload_kg=0, propellant_start_kg=32893)
+def heat_shield(W):
+    """The tile at the hottest place, fed by the ship's flight."""
+    return program("HeatShield", "../models/HeatShield.mo", None, None, outputs("HeatShield"), {"heating_w_m2": f"{W}/ShipFlight.outputs:heating_w_m2", "pace": f"{W}/ShipFlight.outputs:pace"})
 
 def test_scene(root, base, script):
     body = prim("Scope", "Verification", prim("Scope", "Observer", f'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../../scripts/tests/{script}.rhai@\n', ["LunCoProgramAPI"]))
@@ -470,8 +472,11 @@ def test_scene(root, base, script):
 
 def verify(root, base, script, changes, doc):
     body, _ = test_scene(root, base, script)
+    over = lambda n, d: prim("", n, "".join(f"custom double {k} = {num(v)}\n" if k.startswith("param") else f"double {k} = {num(v)}\n" for k, v in d.items()), over=True)
+    body += "".join(over(n[1:], d) for n, d in changes.items() if n[0] == "/")
+    changes = {n: d for n, d in changes.items() if n[0] != "/"}
     if changes:
-        inner = "".join(prim("", n, "".join(f"custom double {k} = {num(v)}\n" if k.startswith("param") else f"double {k} = {num(v)}\n" for k, v in d.items()), over=True) for n, d in changes.items() if n != "body")
+        inner = "".join(over(n, d) for n, d in changes.items() if n != "body")
         body += prim("", "Vehicle", "".join(changes.get("body", [])) + inner, over=True)
     return layer(root, prim("Xform", root, body, refs=f"@../{base}.usda@"), doc)
 
@@ -480,11 +485,14 @@ LAYERS = {
     "sim/scenes/booster_catch.usda": lambda: scene("BoosterCatch", BOOSTER, "Flight 16: Booster 23 returns to the Pad 2 arms with one centre engine out."),
     "sim/scenes/ship_catch.usda": lambda: scene("ShipCatch", SHIP, "Flight 16: Ship 43 flips and lands in the Pad 2 arms."),
     "sim/scenes/launch.usda": lambda: far_scene("Launch", [booster_flight(), ship_flight(RIDING, RIDE)], (-27, -44, 0), 2461396.384028, "Flight 16 from liftoff to the start of the booster's landing."),
-    "sim/scenes/orbit.usda": lambda: far_scene("Orbit", [ship_flight(CLIMB)], (-27, -44, 0), 2461396.388762, "Flight 16's ship, still burning when the booster is caught, reaches orbit."),
-    "sim/scenes/return.usda": lambda: far_scene("Return", [ship_flight(ENTRY, {}, (0.8, 30, 2.45e6, -22))], (-37, -23, 0), 2461397.283796, "Flight 16's ship from its last orbit to the start of its landing."),
+    "sim/scenes/orbit.usda": lambda: far_scene("Orbit", [ship_flight(CLIMB)], (-27, -44, 0), 2461396.388530, "Flight 16's ship, still burning when the booster is caught, reaches orbit."),
+    "sim/scenes/coast.usda": lambda: far_scene("Coast", [ship_flight(COAST, model="OrbitCoast")], (-23, -47, 0), 2461396.402248, "Flight 16's ship goes round the Earth 14 times, in time-lapse."),
+    "sim/scenes/return.usda": lambda: far_scene("Return", [ship_flight(ENTRY, {}, (0.9, 60))], (-37, -23, 0), 2461397.283414, "Flight 16's ship from its last orbit to the start of its landing.", heat_shield),
     "sim/scenes/mission_booster_catch.usda": lambda: layer("BoosterCatch", prim("Xform", "BoosterCatch", prim("", "Display", "custom double lunco:param:go_on = 1.0\n", over=True), refs="@booster_catch.usda@"), "The booster's landing as part of the whole mission: the ship's flight to orbit follows."),
     "sim/scenes/tests/verify_launch.usda": lambda: verify("Launch", "launch", "verify_launch", {}, "Liftoff, staging and both stages' flights until the booster lands."),
     "sim/scenes/tests/verify_orbit.usda": lambda: verify("Orbit", "orbit", "verify_orbit", {}, "The ship's climb to orbit."),
+    "sim/scenes/tests/verify_coast.usda": lambda: verify("Coast", "coast", "verify_coast", {}, "The 14 orbits between insertion and the deorbit burn."),
+    "sim/scenes/tests/verify_missing_tile.usda": lambda: verify("Return", "return", "verify_missing_tile", {"/HeatShield": {"parameters:thickness_m": 0}}, "Reentry with a tile missing: the twin must report steel that is too hot."),
     "sim/scenes/tests/verify_return.usda": lambda: verify("Return", "return", "verify_return", {}, "Orbit to the ship's landing."),
     "sim/scenes/tests/verify_booster.usda": lambda: verify("BoosterCatch", "booster_catch", "verify_booster", {}, "Booster catch as flown."),
     "sim/scenes/tests/verify_ship.usda": lambda: verify("ShipCatch", "ship_catch", "verify_ship", {}, "Ship catch as flown."),

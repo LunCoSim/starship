@@ -3,6 +3,7 @@
 // say how high and how far the vehicle is and where its nose points; this
 // script puts it there over LunCoSim's Earth, fades the sky, runs the panel and
 // opens the next part of the mission. Nothing here changes the flight.
+const RIDE = 67.3;           // m, between the two stages' reference points while they fly together
 const RADIUS = 6373900.0;     // the models' Earth radius at the pad
 
 fn known(id) { id != () && id > 0 }
@@ -42,12 +43,14 @@ fn clock_text(t) {
 }
 
 fn on_start(me, ctx) {
-    this.world = if known(find_path("/Launch")) { "/Launch" } else if known(find_path("/Orbit")) { "/Orbit" } else { "/Return" };
+    this.world = "/Return";
+    for w in ["/Launch", "/Orbit", "/Coast"] { if known(find_path(w)) { this.world = w; } }
     this.both = this.world == "/Launch";
+    this.stack = this.world + (if this.both { "/Rig/Stack" } else { "/Stack" });
     this.stage = if this.both { "Booster" } else { "Ship" };       // the one the camera and the panel follow
-    this.view = if this.both { "Pad" } else { "Track" };
+    this.view = if this.both { "Pad" } else { this.chase() };
     this.opened = false; this.left = false; this.sea = true;
-    this.shown_at = -1.0; this.air = -1.0; this.refused = 0; this.space = false; this.done_at = -1.0;
+    this.shown_at = -1.0; this.done_at = -1.0; this.sun_at = -1.0e9;
     subscribe("runtime.ui.action");
 }
 
@@ -61,6 +64,7 @@ fn phase_text(f, booster) {
             4 => if f.climb_mps > 0.0 { "Booster: coasting up" } else { "Booster: falling back" }, _ => "Booster: landing next" };
     }
     switch p {
+        4 | 5 if this.world == "/Coast" => if f.clock_s > 2087.0 && f.clock_s < 4510.0 { "In orbit: releasing 24 satellites" } else { "In orbit" },
         0 => "On the booster", 1 => "Ship: burn to orbit", 2 => "Ship: coasting up", 3 => "Ship: insertion burn", 4 => "In orbit",
         5 => "Deorbit burn", 6 => if f.height_m > 120000.0 { "Falling out of orbit" } else if f.mach > 1.2 { "Reentry" } else { "Belly-first fall" },
         _ => "Ship: landing next"
@@ -69,7 +73,7 @@ fn phase_text(f, booster) {
 
 /// What the stage that is not followed does meanwhile.
 fn other_text(booster, ship) {
-    if !this.both { return "Booster 23: caught at T+00:06:49"; }
+    if !this.both { return if this.world == "/Coast" { "Orbit " + (ship.orbits.floor().to_int() + 1) + " of 15" } else { "Booster 23: caught at T+00:06:29" }; }
     if booster.phase_out < 1.5 { return "Booster 23 and Ship 43 fly together"; }
     let o = if this.stage == "Booster" { ship } else { booster };
     let name = if this.stage == "Booster" { "Ship 43" } else { "Booster 23" };
@@ -103,18 +107,27 @@ fn show(f, booster, ship) {
         left_button: #{ Text: "Real time" }, right_button: #{ Text: "Time-lapse" },
         view_two: #{ Text: "Pad" }, view_three: #{ Text: "Globe" }
     };
+    if this.world == "/Return" && f.phase_out > 5.5 {
+        let heat = ports(find_path("/Return/HeatShield"), ["surface_k", "steel_k"]);
+        if heat.steel_k != () {
+            values.arms_label = #{ Text: "Tile face" }; values.arms = #{ Text: fixed(heat.surface_k - 273.15, 0) + " C" };
+            values.rails_label = #{ Text: "Steel behind it" }; values.rails = #{ Text: fixed(heat.steel_k - 273.15, 0) + " C" };
+        }
+    }
     check("Panel", cmd("SetRuntimeUiValues", #{ namespace: "starship", values: values }));
 }
 
 fn next_part() {
     if this.world == "/Launch" { this.open("sim/scenes/mission_booster_catch.usda"); }
-    else if this.world == "/Orbit" { this.open("sim/scenes/return.usda"); }
+    else if this.world == "/Orbit" { this.open("sim/scenes/coast.usda"); }
+    else if this.world == "/Coast" { this.open("sim/scenes/return.usda"); }
     else { this.open("sim/scenes/ship_catch.usda"); }
 }
 
 fn flight(stage) {
-    let names = ["clock_s", "pace", "height_m", "range_m", "climb_mps", "downrange_mps", "speed_mps", "mach", "dynamic_pressure_pa", "thrust_n", "throttle_out", "engines_lit", "propellant_kg", "load_factor", "pitch_deg", "phase_out"];
-    if stage == "Ship" { names += ["apogee_now_m", "perigee_now_m"]; }
+    let names = ["clock_s", "pace", "height_m", "range_m", "climb_mps", "downrange_mps", "speed_mps", "mach", "dynamic_pressure_pa", "thrust_n", "throttle_out", "engines_lit", "propellant_kg", "load_factor", "pitch_deg", "phase_out",
+        "place_x_m", "place_y_m", "place_z_m", "nose_x", "nose_y", "nose_z", "back_x", "back_y", "back_z", "heading_x", "heading_y", "heading_z"];
+    if stage == "Ship" { names += ["apogee_now_m", "perigee_now_m", if this.world == "/Coast" { "orbits" } else { "heating_w_m2" }]; }
     let f = ports(find_path(this.world + "/" + stage + "Flight"), names);
     if f.phase_out == () || f.height_m == () || f.height_m < 1.0 { return (); }
     f
@@ -125,14 +138,50 @@ fn move_to(path, at, rotation) {
     if known(id) { check(path, cmd("TransformEntity", #{ entity_id: id, translation: at, rotation: rotation })); }
 }
 
-/// Put a stage over the round Earth, in the pad's own axes; returns its place.
+fn dot(a, b) { a[0]*b[0] + a[1]*b[1] + a[2]*b[2] }
+fn cross(a, b) { [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]] }
+fn unit(a) { let n = sqrt(dot(a, a)); if n < 1.0e-9 { [1.0, 0.0, 0.0] } else { [a[0] / n, a[1] / n, a[2] / n] } }
+
+/// The turn whose +Y runs along `y` and whose +Z comes closest to `z`.
+fn facing(y, z) {
+    let b = unit(y);
+    let a = unit(cross(b, z));
+    let c = cross(a, b);
+    let t = a[0] + b[1] + c[2];
+    if t > 0.0 { let s = 2.0 * sqrt(1.0 + t); return [(b[2] - c[1]) / s, (c[0] - a[2]) / s, (a[1] - b[0]) / s, s / 4.0]; }
+    if a[0] > b[1] && a[0] > c[2] { let s = 2.0 * sqrt(1.0 + a[0] - b[1] - c[2]); return [s / 4.0, (b[0] + a[1]) / s, (c[0] + a[2]) / s, (b[2] - c[1]) / s]; }
+    if b[1] > c[2] { let s = 2.0 * sqrt(1.0 + b[1] - a[0] - c[2]); return [(b[0] + a[1]) / s, s / 4.0, (c[1] + b[2]) / s, (c[0] - a[2]) / s]; }
+    let s = 2.0 * sqrt(1.0 + c[2] - a[0] - b[1]);
+    [(c[0] + a[2]) / s, (c[1] + b[2]) / s, s / 4.0, (a[1] - b[0]) / s]
+}
+
+/// Along the Earth's axis to the south, seen from 25.997 degrees north where +Z is south.
+fn south_pole() { [0.0, -0.438324, 0.898817] }
+
+/// Put a stage where its model says; the cameras that travel with it stay level and look across its path.
 fn place(stage, f) {
-    let a = f.range_m / RADIUS;
-    let r = RADIUS + f.height_m;
-    let at = [r * sin(a), r * cos(a) - RADIUS, 0.0];
-    move_to(this.world + "/" + stage, at, about_z(-a));
-    turn(this.world + "/" + stage + "/Body", about_z(-f.pitch_deg / 57.29578));
-    at
+    let at = [f.place_x_m, f.place_y_m, f.place_z_m];
+    let up = unit([at[0], at[1] + RADIUS, at[2]]);
+    let level = facing(up, cross([f.heading_x, f.heading_y, f.heading_z], up));
+    let hull = facing([f.nose_x, f.nose_y, f.nose_z], [f.back_x, f.back_y, f.back_z]);
+    let path = this.stack + "/" + stage;
+    move_to(path, at, level);
+    turn(path + "/Body", quat_mul([-level[0], -level[1], -level[2], level[3]], hull));
+    let compass = facing(up, south_pole());
+    turn(path + "/Compass", quat_mul([-level[0], -level[1], -level[2], level[3]], compass));
+    // Where the side camera stands, counted from south towards east.
+    let south = unit(cross(cross(up, south_pole()), up));
+    let aside = cross([f.heading_x, f.heading_y, f.heading_z], up);
+    #{ at: at, level: level, hull: hull, side: atan(dot(aside, cross(up, south)), dot(aside, south)) }
+}
+
+/// The sun over the pad, from the date and the time of day of the flight (21 December, liftoff 21:13 UTC).
+fn sun(clock) {
+    let h = (41.6 + clock * 15.0 / 3600.0) / 57.29578;
+    let across = 0.91746;  let north = -0.39783;       // cosine and sine of the sun's 23.44 degrees south
+    let x = across * cos(h);
+    let s = [-across * sin(h), 0.898819 * x + 0.438321 * north, 0.438321 * x - 0.898819 * north];
+    turn(this.world + "/Sun", quat_mul(about_y(atan(s[0], s[2])), about_x(-asin(s[1]))));
 }
 
 fn on_tick(me, ctx) {
@@ -142,74 +191,97 @@ fn on_tick(me, ctx) {
     let booster = if this.both { this.flight("Booster") } else { () };
     if ship == () || (this.both && booster == ()) { return; }
     let f = if this.stage == "Ship" { ship } else { booster };
+    let lead = if this.both { booster } else { ship };
 
-    let ship_at = this.place("Ship", ship);
+    // The carrier of all stages goes first; see tools/build_scenes.py.
+    move_to(this.stack, [lead.place_x_m, lead.place_y_m, lead.place_z_m], [0.0, 0.0, 0.0, 1.0]);
     let booster_at = if this.both { this.place("Booster", booster) } else { () };
-    let at = if this.stage == "Ship" { ship_at } else { booster_at };
-    let falling = ship.phase_out > 5.5;
+    // Until staging the ship stands on the booster; its own model follows one step, up to 50 m, behind.
+    if this.both && booster.phase_out < 1.5 {
+        for a in ["x", "y", "z"] {
+            for n in ["nose_", "heading_"] { ship[n + a] = booster[n + a]; }
+            ship["place_" + a + "_m"] = booster["place_" + a + "_m"] + RIDE * booster["nose_" + a];
+        }
+    }
+    let ship_at = this.place("Ship", ship);
+    let here = if this.stage == "Ship" { ship_at } else { booster_at };
+    let at = here.at;
+    this.side = here.side;
+    if (f.clock_s - this.sun_at).abs() > 20.0 { this.sun_at = f.clock_s; this.sun(f.clock_s); }
+    let falling = w == "/Return" && ship.phase_out > 5.5;
     let aft = if falling { 0.35 } else { 1.2 };
-    for flap in [["AftEast", -aft], ["AftWest", aft], ["ForwardEast", -aft], ["ForwardWest", aft]] { turn(w + "/Ship/Body/Shape/" + flap[0], about_y(flap[1])); }
+    for flap in [["AftEast", -aft], ["AftWest", aft], ["ForwardEast", -aft], ["ForwardWest", aft]] { turn(this.stack + "/Ship/Body/Shape/" + flap[0], about_y(flap[1])); }
 
     // From space: a camera straight above and a marker large enough to see.
     if this.view == "Globe" {
-        let a = f.range_m / RADIUS;
-        move_to(w + "/Above", at, about_z(-a));
-        move_to(w + "/Marker", at, about_z(-a));
+        move_to(w + "/Above", at, here.level);
+        move_to(w + "/Marker", at, here.level);
     }
 
-    // Less air overhead, darker sky.
-    let air = if this.view == "Globe" { 0.0 } else { exp(-f.height_m / 14000.0) };
-    if this.refused < 20 && (air - this.air).abs() > 0.01 {
-        let id = find_path(w + "/SkyBackdrop");
-        // Refused while the shader still loads, and in a window always.
-        if known(id) && cmd("SetObjectProperty", #{ entity_id: id, property: "air", value: "" + air }).ok == true { this.air = air; }
-        else { this.refused += 1; }
-    }
-    let space = air < 0.12;
-    // Sent again in the first second: the scene may still be loading.
-    if space != this.space || clock_snapshot().world_sim_s < 1.0 { this.space = space; move_to(w + "/Space", [0.0, if space { -RADIUS } else { 1.0e9 }, 0.0], [0.0, 0.0, 0.0, 1.0]); }
     // The flat sea around the pad would hide the round Earth.
     let sea = f.height_m < 2500.0 && this.view != "Globe";
     if sea != this.sea { this.sea = sea; move_to(w + "/Starbase/Horizon", [0.0, if sea { 0.0 } else { -200000.0 }, 0.0], [0.0, 0.0, 0.0, 1.0]); }
 
     // The pad camera follows the vehicle from the ground.
-    let dx = at[0] - 620.0; let dy = at[1] + 20.0 - 9.0; let dz = -520.0;
+    let dx = at[0] - 620.0; let dy = at[1] + 20.0 - 9.0; let dz = at[2] - 520.0;
     turn(w + "/Pad", quat_mul(about_y(atan(-dx, -dz)), about_x(atan(dy, sqrt(dx * dx + dz * dz)))));
     // From the pad the vehicle is soon too small to see.
-    if this.view == "Pad" && this.both && f.height_m > 2200.0 { this.look("Track"); }
+    if this.view == "Pad" && this.both && f.height_m > 2200.0 { this.look(this.chase()); }
+
+    this.flames("Ship", ship);
+    if this.both { this.flames("Booster", booster); }
+    if w == "/Return" { this.reentry(ship); }
 
     if !this.opened { this.opened = true; this.look(this.view); }
     if is_unattended() { return; }
     let now = clock_snapshot().world_sim_s;
     // A window picks its own first camera while the scene loads.
     if now < 1.0 { this.look(this.view); }
-    glow(w + "/ShipGlow", ship_at, about_z(-ship.range_m / RADIUS - ship.pitch_deg / 57.29578), 22.0, ship.engines_lit);
-    if this.both { glow(w + "/BoosterGlow", booster_at, about_z(-booster.range_m / RADIUS - booster.pitch_deg / 57.29578), 27.0, booster.engines_lit); }
-    // Each part ends by opening the next one: the booster's landing, the ship's climb, its reentry, its landing.
-    let over = if w == "/Orbit" { ship.phase_out > 3.5 } else if this.both { booster.phase_out > 4.5 } else { ship.phase_out > 6.5 };
+    // Each part ends by opening the next one: the booster's landing, the ship's climb, its orbits, its reentry, its landing.
+    let over = if w == "/Orbit" { ship.phase_out > 3.5 } else if w == "/Coast" { ship.phase_out > 4.5 } else if this.both { booster.phase_out > 4.5 } else { ship.phase_out > 6.5 };
     if over {
         if this.done_at < 0.0 { this.done_at = now; }
-        if now - this.done_at > (if w == "/Orbit" { 20.0 } else { 0.1 }) { this.left = true; this.next_part(); return; }
+        if now - this.done_at > (if w == "/Orbit" { 10.0 } else { 0.1 }) { this.left = true; this.next_part(); return; }
     }
     if now >= this.shown_at && now < this.shown_at + 0.1 { return; }
     this.shown_at = now;
     this.show(f, booster, ship);
 }
 
-/// The plain flame that windows show, put `down` metres below the reference point `at`.
-fn glow(path, at, q, down, lit) {
-    let id = find_path(path);
-    if !known(id) { return; }
-    let n = [2.0 * (q[0]*q[1] - q[3]*q[2]), 1.0 - 2.0 * (q[0]*q[0] + q[2]*q[2]), 2.0 * (q[1]*q[2] + q[3]*q[0])];
-    let place = if lit > 0.5 { [at[0] - down * n[0], at[1] - down * n[1], at[2] - down * n[2]] } else { [0.0, -1.0e9, 0.0] };
-    check("Flame", cmd("TransformEntity", #{ entity_id: id, translation: place, rotation: q }));
+/// Show a flame or glow, or swing it out of sight on its arm of 200 km.
+fn show_gas(path, on) { turn(path, if on { [0.0, 0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0, 0.0] }); }
+
+/// A narrow flame in the lower air, wider ones in thin air, a fan in space.
+fn flames(stage, f) {
+    let kind = 1;
+    for top in [10000.0, 22000.0, 38000.0] { if f.height_m > top { kind += 1; } }
+    for k in 1..=4 { show_gas(this.stack + "/" + stage + "/Body/Glow" + k, f.engines_lit > 0.5 && k == kind); }
 }
+
+/// The glow of the hot air: the brightest one that the heating reaches.
+fn reentry(ship) {
+    let level = 0;
+    for from in [40000.0, 80000.0, 120000.0, 155000.0] { if ship.phase_out > 5.5 && ship.heating_w_m2 > from { level += 1; } }
+    for k in 1..=4 { show_gas(this.stack + "/Ship/Body/Reentry" + k, k == level); }
+}
+
+/// A window follows with the avatar, which the mouse turns; a recording uses the fixed camera.
+fn chase() { if is_unattended() { "Track" } else { "Follow" } }
 
 fn look(name) {
     this.view = name;
     if name != "Globe" { move_to(this.world + "/Marker", [0.0, -RADIUS, 0.0], [0.0, 0.0, 0.0, 1.0]); }
+    // Follow keeps its directions on the Earth: level, north stays north. Ride turns with the stage.
+    if name == "Follow" || name == "Ride" {
+        let id = find_path(this.stack + "/" + this.stage + (if name == "Ride" { "/Body" } else { "/Compass" }));
+        if !known(id) { return; }
+        check("Camera", cmd("ObserveAvatar", #{}));
+        check("Camera", cmd("FollowTarget", #{ target: id }));
+        check("Camera", cmd("SetCameraFollow", #{ distance_m: if this.both { 330.0 } else { 130.0 }, height_m: 0.0, yaw_rad: if name == "Ride" { 0.0 } else { this.side }, pitch_rad: -0.12, mode: "body", damping: 0.0 }));
+        return;
+    }
     let camera = if name == "Track" || name == "Onboard" { this.stage + name } else { name };
-    check("Camera", cmd("SetActiveCamera", #{ name: camera }));
+    check("Camera", cmd(if is_unattended() { "SetActiveCamera" } else { "SetUserCamera" }, #{ name: camera }));
 }
 
 fn open(path) {
@@ -231,10 +303,11 @@ fn on_event(me, evt, ctx) {
         "starship.above" => this.look("Globe"),
         "starship.onboard" => this.look("Onboard"),
         "starship.other" => {
-            if this.both { this.stage = if this.stage == "Ship" { "Booster" } else { "Ship" }; this.look("Track"); }
+            if this.both { this.stage = if this.stage == "Ship" { "Booster" } else { "Ship" }; this.look(this.chase()); }
             else { notify("The booster is already back on the tower."); }
         },
-        "starship.free" => this.look("Avatar"),
+        "starship.free" => this.look("Follow"),
+        "starship.ride" => this.look("Ride"),
         "starship.calm" => { write_ports(find_path(this.world + (if this.both { "/BoosterFlight" } else { "/ShipFlight" })), [["warp", 1.0]]); },
         "starship.windy" => { write_ports(find_path(this.world + (if this.both { "/BoosterFlight" } else { "/ShipFlight" })), [["warp", 0.0]]); },
         _ => {}

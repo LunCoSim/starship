@@ -1,5 +1,5 @@
 name = "Starship Flight 16"
-version = "0.2.0"
+version = "0.3.0"
 description = "Starship Flight 16 from liftoff to both catches: ascent, staging, orbit, reentry, and both stages landing in the arms of the Pad 2 tower at Starbase."
 
 [documents]
@@ -74,3 +74,15 @@ name = "Starship::ShipReturned"
 scene = "sim/scenes/tests/verify_return.usda"
 script = "sim/scripts/tests/verify_return.rhai"
 verdict_channel = "STARSHIP_RETURN"
+
+[[verification.cases]]
+name = "Starship::OrbitKept"
+scene = "sim/scenes/tests/verify_coast.usda"
+script = "sim/scripts/tests/verify_coast.rhai"
+verdict_channel = "STARSHIP_COAST"
+
+[[verification.cases]]
+name = "Starship::MissingTileIsReported"
+scene = "sim/scenes/tests/verify_missing_tile.usda"
+script = "sim/scripts/tests/verify_missing_tile.rhai"
+verdict_channel = "STARSHIP_TILE"

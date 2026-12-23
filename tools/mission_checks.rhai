@@ -1,5 +1,5 @@
 // Shared by the mission's verification cases: fly a point-mass model to its end
-// and compare it with Flight 15 and with the start of the landing scene that follows.
+// and compare it with the flight and with the start of the landing scene that follows.
 
 fn dependencies(world, flights) {
     let ids = [];
@@ -15,8 +15,12 @@ fn read(world, names) {
     f
 }
 
-/// How far apart two arrivals are: (metres, metres per second), each the largest of two axes.
-fn gap(height, along, down_speed, along_speed, f) {
-    let worst = |a, b| if a.abs() > b.abs() { a.abs() } else { b.abs() };
-    #{ metres: worst.call(f.height_m - height, f.range_m - along), mps: worst.call(f.climb_mps + down_speed, f.downrange_mps - along_speed) }
+/// The outputs `gap` needs.
+fn state() { ["place_x_m", "place_y_m", "place_z_m", "velocity_x_mps", "velocity_y_mps", "velocity_z_mps"] }
+
+/// How far apart a flight and a wanted place and velocity are, in metres and metres per second.
+fn gap(f, place, velocity) {
+    let far = |a, b, c| sqrt(a * a + b * b + c * c);
+    #{ metres: far.call(f.place_x_m - place[0], f.place_y_m - place[1], f.place_z_m - place[2]),
+       mps: far.call(f.velocity_x_mps - velocity[0], f.velocity_y_mps - velocity[1], f.velocity_z_mps - velocity[2]) }
 }
