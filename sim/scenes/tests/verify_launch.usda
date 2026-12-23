@@ -1,0 +1,23 @@
+#usda 1.0
+(
+    defaultPrim = "Launch"
+    doc = "Liftoff, staging and both stages' flights until the booster lands."
+    metersPerUnit = 1.0
+    upAxis = "Y"
+)
+
+def Xform "Launch" (
+    prepend references = @../launch.usda@
+)
+{
+    def Scope "Verification"
+    {
+        def Scope "Observer" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
+        )
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @../../scripts/tests/verify_launch.rhai@
+        }
+    }
+}

@@ -1,12 +1,12 @@
-name = "Starship Catch"
-version = "0.1.0"
-description = "Starship Flight 16: both stages land in the arms of the Pad 2 tower at Starbase."
+name = "Starship Flight 16"
+version = "0.2.0"
+description = "Starship Flight 16 from liftoff to both catches: ascent, staging, orbit, reentry, and both stages landing in the arms of the Pad 2 tower at Starbase."
 
 [documents]
 runtime_ui = "ui/runtime_surfaces.json"
 
 [usd]
-default_scene = "sim/scenes/booster_catch.usda"
+default_scene = "sim/scenes/launch.usda"
 scenes = ["sim/scenes/*.usda", "sim/scenes/tests/*.usda"]
 
 [sysml]
@@ -56,3 +56,21 @@ name = "Starship::MissIsReported"
 scene = "sim/scenes/tests/verify_ship_engine_out.usda"
 script = "sim/scripts/tests/verify_miss.rhai"
 verdict_channel = "STARSHIP_MISS"
+
+[[verification.cases]]
+name = "Starship::LaunchFlown"
+scene = "sim/scenes/tests/verify_launch.usda"
+script = "sim/scripts/tests/verify_launch.rhai"
+verdict_channel = "STARSHIP_LAUNCH"
+
+[[verification.cases]]
+name = "Starship::OrbitReached"
+scene = "sim/scenes/tests/verify_orbit.usda"
+script = "sim/scripts/tests/verify_orbit.rhai"
+verdict_channel = "STARSHIP_ORBIT"
+
+[[verification.cases]]
+name = "Starship::ShipReturned"
+scene = "sim/scenes/tests/verify_return.usda"
+script = "sim/scripts/tests/verify_return.rhai"
+verdict_channel = "STARSHIP_RETURN"

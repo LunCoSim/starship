@@ -1,4 +1,4 @@
-Starship Catch twin
+Starship Flight 16 twin
 Copyright 2026 LunCo and contributors
 
 Licensed under the Apache License, Version 2.0 (see LICENSE), except:
@@ -9,6 +9,8 @@ Licensed under the Apache License, Version 2.0 (see LICENSE), except:
 - sim/textures/*.jpg: USDA NAIP aerial imagery served by the U.S. Geological
   Survey (The National Map, NAIPPlus). U.S. Government work, public domain.
   Resampled; the sea beyond the picture's edge is painted.
+- Earth picture named in Assets.toml: NASA Blue Marble, public domain. It is
+  downloaded by LunCoSim and not part of this repository.
 - sim/shaders/earth_sky.wesl: from LunCo's farm twin, Apache-2.0.
 
 This is an independent study by LunCo. It is not affiliated with or endorsed by

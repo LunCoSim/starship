@@ -1,0 +1,17 @@
+#usda 1.0
+(
+    defaultPrim = "BoosterCatch"
+    doc = "The booster's landing as part of the whole mission: the ship's flight to orbit follows."
+    metersPerUnit = 1.0
+    upAxis = "Y"
+)
+
+def Xform "BoosterCatch" (
+    prepend references = @booster_catch.usda@
+)
+{
+    over "Display"
+    {
+        custom double lunco:param:go_on = 1.0
+    }
+}

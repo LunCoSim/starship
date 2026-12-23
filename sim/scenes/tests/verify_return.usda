@@ -1,0 +1,23 @@
+#usda 1.0
+(
+    defaultPrim = "Return"
+    doc = "Orbit to the ship's landing."
+    metersPerUnit = 1.0
+    upAxis = "Y"
+)
+
+def Xform "Return" (
+    prepend references = @../return.usda@
+)
+{
+    def Scope "Verification"
+    {
+        def Scope "Observer" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
+        )
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @../../scripts/tests/verify_return.rhai@
+        }
+    }
+}

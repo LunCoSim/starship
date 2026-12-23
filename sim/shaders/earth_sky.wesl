@@ -32,6 +32,8 @@ import bevy_render::view::View;
 //!@default glow_color      1.0,0.86,0.66
 //!@ui      dusk_color      color "Low-Sun horizon colour"
 //!@default dusk_color      0.96,0.58,0.34
+//!@ui      air             0 1   "Air above the viewer: 1 on the ground, 0 in space"
+//!@default air             1.0
 //!@engine  sun_dir_world
 //!@default sun_dir_world   0,1,0
 //!@engine  sun_tan_radius
@@ -45,6 +47,7 @@ struct Material {
     glow_strength:  f32,
     glow_color:     vec3<f32>,
     dusk_color:     vec3<f32>,
+    air:            f32,
     sun_dir_world:  vec3<f32>,
     sun_tan_radius: f32,
 }
@@ -94,6 +97,9 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let mu = max(dot(d, sun), 0.0);
     let glow = (0.18 * pow(mu, 6.0) + 0.55 * pow(mu, 90.0)) * mat.glow_strength;
     color += mat.glow_color * glow * smoothstep(-0.05, 0.05, h) * mix(0.25, 1.0, day);
+
+    // Higher up the sky turns black from the zenith down; the haze band goes last.
+    color *= mat.air * mix(1.0, mat.air, smoothstep(0.0, 0.5, h));
 
     if (mat.sun_tan_radius > 0.0) {
         let angle = atan2(length(cross(d, sun)), dot(d, sun));

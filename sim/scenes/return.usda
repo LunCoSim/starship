@@ -1,0 +1,413 @@
+#usda 1.0
+(
+    defaultPrim = "Return"
+    doc = "Flight 16's ship from its last orbit to the start of its landing."
+    metersPerUnit = 1.0
+    upAxis = "Y"
+)
+
+def Xform "Return" (
+    prepend apiSchemas = ["LunCoAnchorAPI", "LunCoEpochAPI"]
+)
+{
+    int lunco:anchor:body = 399
+    double lunco:anchor:lat = 25.996766
+    double lunco:anchor:lon = -97.158042
+    double lunco:anchor:height = 2.5
+    double lunco:time:epochJd = 2461397.283796
+    def DistantLight "Sun" (
+        prepend references = @lunco://lighting/sun.usda@</Sun>
+    )
+    {
+        double3 xformOp:rotateXYZ = (-37.0, -23.0, 0.0)
+        color3f inputs:color = (1, 0.95, 0.88)
+        float inputs:shadow:distance = 1500
+        float lunco:shadow:firstCascadeFarBound = 120
+    }
+    def DomeLight "Sky"
+    {
+        float inputs:intensity = 15000
+        color3f inputs:color = (0.62, 0.74, 1)
+    }
+    def Xform "SkyBackdrop" (
+        prepend apiSchemas = ["LunCoProceduralSkyAPI", "MaterialBindingAPI"]
+    )
+    {
+        rel material:binding = </Return/SkyBackdrop/Looks/Daylight>
+        def Scope "Looks"
+        {
+            def Material "Daylight"
+            {
+                token outputs:surface.connect = </Return/SkyBackdrop/Looks/Daylight/Shader.outputs:surface>
+                def Shader "Shader"
+                {
+                    uniform token info:implementationSource = "sourceAsset"
+                    asset info:wesl:sourceAsset = @../shaders/earth_sky.wesl@
+                    float inputs:air = 1.0
+                    token outputs:surface
+                }
+            }
+        }
+    }
+    def "SolarSystem" (
+        prepend references = @lunco://celestial/solar_system.usda@</SolarSystem>
+    )
+    {
+    }
+    def Xform "Starbase" (
+        prepend references = @../components/starbase_pad2.usda@</Starbase>
+    )
+    {
+    }
+    def Scope "ShipFlight" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @../models/ShipFlight.mo@
+        custom double parameters:start_phase = 4.0
+        custom double parameters:start_clock_s = 77740.0
+        custom double parameters:start_height_m = 276000.0
+        custom double parameters:start_climb_mps = 0.0
+        custom double parameters:start_ground_mps = 7304.0
+        custom double parameters:start_range_m = -18300000.0
+        custom double parameters:payload_kg = 0.0
+        custom double parameters:propellant_start_kg = 33000.0
+        double inputs:warp = 0.0
+        double outputs:clock_s
+        double outputs:pace
+        double outputs:height_m
+        double outputs:range_m
+        double outputs:climb_mps
+        double outputs:downrange_mps
+        double outputs:speed_mps
+        double outputs:inertial_speed_mps
+        double outputs:mach
+        double outputs:dynamic_pressure_pa
+        double outputs:thrust_n
+        double outputs:throttle_out
+        double outputs:engines_lit
+        double outputs:mass_kg
+        double outputs:propellant_kg
+        double outputs:load_factor
+        double outputs:pitch_deg
+        double outputs:bank_fraction
+        double outputs:heating_w_m2
+        double outputs:apogee_now_m
+        double outputs:perigee_now_m
+        double outputs:phase_out
+        double outputs:cutoff_time_s
+        double outputs:entry_time_s
+        double outputs:transonic_time_s
+        double outputs:handover_time_s
+        double outputs:largest_load
+        double outputs:largest_heating_w_m2
+    }
+    def Xform "ShipGlow"
+    {
+        double3 xformOp:translate = (0.0, -1000000000.0, 0.0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def Scope "Looks"
+        {
+            def Material "Core"
+            {
+                token outputs:surface.connect = </Return/ShipGlow/Looks/Core/Shader.outputs:surface>
+                def Shader "Shader"
+                {
+                    uniform token info:id = "UsdPreviewSurface"
+                    color3f inputs:diffuseColor = (0, 0, 0)
+                    color3f inputs:emissiveColor = (16000.0, 11000.0, 5500.0)
+                    float inputs:opacity = 1.0
+                    token outputs:surface
+                }
+            }
+            def Material "Edge"
+            {
+                token outputs:surface.connect = </Return/ShipGlow/Looks/Edge/Shader.outputs:surface>
+                def Shader "Shader"
+                {
+                    uniform token info:id = "UsdPreviewSurface"
+                    color3f inputs:diffuseColor = (0, 0, 0)
+                    color3f inputs:emissiveColor = (7000.0, 2300.0, 450.0)
+                    float inputs:opacity = 0.45
+                    token outputs:surface
+                }
+            }
+        }
+        def Mesh "Core" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            point3f[] points = [(0.504, 0.0, 0.0), (0.48683, 0.0, 0.13044), (0.43648, 0.0, 0.252), (0.35638, 0.0, 0.35638), (0.252, 0.0, 0.43648), (0.13044, 0.0, 0.48683), (0.0, 0.0, 0.504), (-0.13044, 0.0, 0.48683), (-0.252, 0.0, 0.43648), (-0.35638, 0.0, 0.35638), (-0.43648, 0.0, 0.252), (-0.48683, 0.0, 0.13044), (-0.504, 0.0, 0.0), (-0.48683, 0.0, -0.13044), (-0.43648, 0.0, -0.252), (-0.35638, 0.0, -0.35638), (-0.252, 0.0, -0.43648), (-0.13044, 0.0, -0.48683), (-0.0, 0.0, -0.504), (0.13044, 0.0, -0.48683), (0.252, 0.0, -0.43648), (0.35638, 0.0, -0.35638), (0.43648, 0.0, -0.252), (0.48683, 0.0, -0.13044), (0.616, -2.25, 0.0), (0.59501, -2.25, 0.15943), (0.53347, -2.25, 0.308), (0.43558, -2.25, 0.43558), (0.308, -2.25, 0.53347), (0.15943, -2.25, 0.59501), (0.0, -2.25, 0.616), (-0.15943, -2.25, 0.59501), (-0.308, -2.25, 0.53347), (-0.43558, -2.25, 0.43558), (-0.53347, -2.25, 0.308), (-0.59501, -2.25, 0.15943), (-0.616, -2.25, 0.0), (-0.59501, -2.25, -0.15943), (-0.53347, -2.25, -0.308), (-0.43558, -2.25, -0.43558), (-0.308, -2.25, -0.53347), (-0.15943, -2.25, -0.59501), (-0.0, -2.25, -0.616), (0.15943, -2.25, -0.59501), (0.308, -2.25, -0.53347), (0.43558, -2.25, -0.43558), (0.53347, -2.25, -0.308), (0.59501, -2.25, -0.15943), (0.448, -8.25, 0.0), (0.43273, -8.25, 0.11595), (0.38798, -8.25, 0.224), (0.31678, -8.25, 0.31678), (0.224, -8.25, 0.38798), (0.11595, -8.25, 0.43273), (0.0, -8.25, 0.448), (-0.11595, -8.25, 0.43273), (-0.224, -8.25, 0.38798), (-0.31678, -8.25, 0.31678), (-0.38798, -8.25, 0.224), (-0.43273, -8.25, 0.11595), (-0.448, -8.25, 0.0), (-0.43273, -8.25, -0.11595), (-0.38798, -8.25, -0.224), (-0.31678, -8.25, -0.31678), (-0.224, -8.25, -0.38798), (-0.11595, -8.25, -0.43273), (-0.0, -8.25, -0.448), (0.11595, -8.25, -0.43273), (0.224, -8.25, -0.38798), (0.31678, -8.25, -0.31678), (0.38798, -8.25, -0.224), (0.43273, -8.25, -0.11595), (0.02, -15.0, 0.0), (0.01932, -15.0, 0.00518), (0.01732, -15.0, 0.01), (0.01414, -15.0, 0.01414), (0.01, -15.0, 0.01732), (0.00518, -15.0, 0.01932), (0.0, -15.0, 0.02), (-0.00518, -15.0, 0.01932), (-0.01, -15.0, 0.01732), (-0.01414, -15.0, 0.01414), (-0.01732, -15.0, 0.01), (-0.01932, -15.0, 0.00518), (-0.02, -15.0, 0.0), (-0.01932, -15.0, -0.00518), (-0.01732, -15.0, -0.01), (-0.01414, -15.0, -0.01414), (-0.01, -15.0, -0.01732), (-0.00518, -15.0, -0.01932), (-0.0, -15.0, -0.02), (0.00518, -15.0, -0.01932), (0.01, -15.0, -0.01732), (0.01414, -15.0, -0.01414), (0.01732, -15.0, -0.01), (0.01932, -15.0, -0.00518)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 24, 25, 1, 1, 25, 26, 2, 2, 26, 27, 3, 3, 27, 28, 4, 4, 28, 29, 5, 5, 29, 30, 6, 6, 30, 31, 7, 7, 31, 32, 8, 8, 32, 33, 9, 9, 33, 34, 10, 10, 34, 35, 11, 11, 35, 36, 12, 12, 36, 37, 13, 13, 37, 38, 14, 14, 38, 39, 15, 15, 39, 40, 16, 16, 40, 41, 17, 17, 41, 42, 18, 18, 42, 43, 19, 19, 43, 44, 20, 20, 44, 45, 21, 21, 45, 46, 22, 22, 46, 47, 23, 23, 47, 24, 0, 24, 48, 49, 25, 25, 49, 50, 26, 26, 50, 51, 27, 27, 51, 52, 28, 28, 52, 53, 29, 29, 53, 54, 30, 30, 54, 55, 31, 31, 55, 56, 32, 32, 56, 57, 33, 33, 57, 58, 34, 34, 58, 59, 35, 35, 59, 60, 36, 36, 60, 61, 37, 37, 61, 62, 38, 38, 62, 63, 39, 39, 63, 64, 40, 40, 64, 65, 41, 41, 65, 66, 42, 42, 66, 67, 43, 43, 67, 68, 44, 44, 68, 69, 45, 45, 69, 70, 46, 46, 70, 71, 47, 47, 71, 48, 24, 48, 72, 73, 49, 49, 73, 74, 50, 50, 74, 75, 51, 51, 75, 76, 52, 52, 76, 77, 53, 53, 77, 78, 54, 54, 78, 79, 55, 55, 79, 80, 56, 56, 80, 81, 57, 57, 81, 82, 58, 58, 82, 83, 59, 59, 83, 84, 60, 60, 84, 85, 61, 61, 85, 86, 62, 62, 86, 87, 63, 63, 87, 88, 64, 64, 88, 89, 65, 65, 89, 90, 66, 66, 90, 91, 67, 67, 91, 92, 68, 68, 92, 93, 69, 69, 93, 94, 70, 70, 94, 95, 71, 71, 95, 72, 48]
+            float3[] extent = [(-0.616, -15.0, -0.616), (0.616, 0.0, 0.616)]
+            uniform token subdivisionScheme = "none"
+            uniform bool doubleSided = true
+            normal3f[] normals = [(-0.99876, -0.04972, 0.0), (-0.96473, -0.04972, -0.2585), (-0.86495, -0.04972, -0.49938), (-0.70623, -0.04972, -0.70623), (-0.49938, -0.04972, -0.86495), (-0.2585, -0.04972, -0.96473), (0.0, -0.04972, -0.99876), (0.2585, -0.04972, -0.96473), (0.49938, -0.04972, -0.86495), (0.70623, -0.04972, -0.70623), (0.86495, -0.04972, -0.49938), (0.96473, -0.04972, -0.2585), (0.99876, -0.04972, 0.0), (0.96473, -0.04972, 0.2585), (0.86495, -0.04972, 0.49938), (0.70623, -0.04972, 0.70623), (0.49938, -0.04972, 0.86495), (0.2585, -0.04972, 0.96473), (0.0, -0.04972, 0.99876), (-0.2585, -0.04972, 0.96473), (-0.49938, -0.04972, 0.86495), (-0.70623, -0.04972, 0.70623), (-0.86495, -0.04972, 0.49938), (-0.96473, -0.04972, 0.2585), (-1.0, 0.00154, 0.0), (-0.96592, 0.00154, -0.25882), (-0.86602, 0.00154, -0.5), (-0.70711, 0.00154, -0.70711), (-0.5, 0.00154, -0.86602), (-0.25882, 0.00154, -0.96592), (0.0, 0.00154, -1.0), (0.25882, 0.00154, -0.96592), (0.5, 0.00154, -0.86602), (0.70711, 0.00154, -0.70711), (0.86602, 0.00154, -0.5), (0.96592, 0.00154, -0.25882), (1.0, 0.00154, -0.0), (0.96592, 0.00154, 0.25882), (0.86602, 0.00154, 0.5), (0.70711, 0.00154, 0.70711), (0.5, 0.00154, 0.86602), (0.25882, 0.00154, 0.96592), (0.0, 0.00154, 1.0), (-0.25882, 0.00154, 0.96592), (-0.5, 0.00154, 0.86602), (-0.70711, 0.00154, 0.70711), (-0.86602, 0.00154, 0.5), (-0.96592, 0.00154, 0.25882), (-0.99956, 0.02968, 0.0), (-0.9655, 0.02968, -0.25871), (-0.86564, 0.02968, -0.49978), (-0.7068, 0.02968, -0.7068), (-0.49978, 0.02968, -0.86564), (-0.25871, 0.02968, -0.9655), (0.0, 0.02968, -0.99956), (0.25871, 0.02968, -0.9655), (0.49978, 0.02968, -0.86564), (0.7068, 0.02968, -0.7068), (0.86564, 0.02968, -0.49978), (0.9655, 0.02968, -0.25871), (0.99956, 0.02968, 0.0), (0.9655, 0.02968, 0.25871), (0.86564, 0.02968, 0.49978), (0.7068, 0.02968, 0.7068), (0.49978, 0.02968, 0.86564), (0.25871, 0.02968, 0.9655), (-0.0, 0.02968, 0.99956), (-0.25871, 0.02968, 0.9655), (-0.49978, 0.02968, 0.86564), (-0.7068, 0.02968, 0.7068), (-0.86564, 0.02968, 0.49978), (-0.9655, 0.02968, 0.25871), (-0.998, 0.06328, 0.0), (-0.96399, 0.06328, -0.2583), (-0.86429, 0.06328, -0.499), (-0.70569, 0.06328, -0.70569), (-0.499, 0.06328, -0.86429), (-0.2583, 0.06328, -0.96399), (0.0, 0.06328, -0.998), (0.2583, 0.06328, -0.96399), (0.499, 0.06328, -0.86429), (0.70569, 0.06328, -0.70569), (0.86429, 0.06328, -0.499), (0.96399, 0.06328, -0.2583), (0.998, 0.06328, 0.0), (0.96399, 0.06328, 0.2583), (0.86429, 0.06328, 0.499), (0.70569, 0.06328, 0.70569), (0.499, 0.06328, 0.86429), (0.2583, 0.06328, 0.96399), (-0.0, 0.06328, 0.998), (-0.2583, 0.06328, 0.96399), (-0.499, 0.06328, 0.86429), (-0.70569, 0.06328, 0.70569), (-0.86429, 0.06328, 0.499), (-0.96399, 0.06328, 0.2583)] (
+                interpolation = "vertex"
+            )
+            rel material:binding = </Return/ShipGlow/Looks/Core>
+        }
+        def Mesh "Edge" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            point3f[] points = [(0.72, 0.0, 0.0), (0.69547, 0.0, 0.18635), (0.62354, 0.0, 0.36), (0.50912, 0.0, 0.50912), (0.36, 0.0, 0.62354), (0.18635, 0.0, 0.69547), (0.0, 0.0, 0.72), (-0.18635, 0.0, 0.69547), (-0.36, 0.0, 0.62354), (-0.50912, 0.0, 0.50912), (-0.62354, 0.0, 0.36), (-0.69547, 0.0, 0.18635), (-0.72, 0.0, 0.0), (-0.69547, 0.0, -0.18635), (-0.62354, 0.0, -0.36), (-0.50912, 0.0, -0.50912), (-0.36, 0.0, -0.62354), (-0.18635, 0.0, -0.69547), (-0.0, 0.0, -0.72), (0.18635, 0.0, -0.69547), (0.36, 0.0, -0.62354), (0.50912, 0.0, -0.50912), (0.62354, 0.0, -0.36), (0.69547, 0.0, -0.18635), (0.88, -4.5, 0.0), (0.85001, -4.5, 0.22776), (0.7621, -4.5, 0.44), (0.62225, -4.5, 0.62225), (0.44, -4.5, 0.7621), (0.22776, -4.5, 0.85001), (0.0, -4.5, 0.88), (-0.22776, -4.5, 0.85001), (-0.44, -4.5, 0.7621), (-0.62225, -4.5, 0.62225), (-0.7621, -4.5, 0.44), (-0.85001, -4.5, 0.22776), (-0.88, -4.5, 0.0), (-0.85001, -4.5, -0.22776), (-0.7621, -4.5, -0.44), (-0.62225, -4.5, -0.62225), (-0.44, -4.5, -0.7621), (-0.22776, -4.5, -0.85001), (-0.0, -4.5, -0.88), (0.22776, -4.5, -0.85001), (0.44, -4.5, -0.7621), (0.62225, -4.5, -0.62225), (0.7621, -4.5, -0.44), (0.85001, -4.5, -0.22776), (0.64, -16.5, 0.0), (0.61819, -16.5, 0.16564), (0.55426, -16.5, 0.32), (0.45255, -16.5, 0.45255), (0.32, -16.5, 0.55426), (0.16564, -16.5, 0.61819), (0.0, -16.5, 0.64), (-0.16564, -16.5, 0.61819), (-0.32, -16.5, 0.55426), (-0.45255, -16.5, 0.45255), (-0.55426, -16.5, 0.32), (-0.61819, -16.5, 0.16564), (-0.64, -16.5, 0.0), (-0.61819, -16.5, -0.16564), (-0.55426, -16.5, -0.32), (-0.45255, -16.5, -0.45255), (-0.32, -16.5, -0.55426), (-0.16564, -16.5, -0.61819), (-0.0, -16.5, -0.64), (0.16564, -16.5, -0.61819), (0.32, -16.5, -0.55426), (0.45255, -16.5, -0.45255), (0.55426, -16.5, -0.32), (0.61819, -16.5, -0.16564), (0.02, -30.0, 0.0), (0.01932, -30.0, 0.00518), (0.01732, -30.0, 0.01), (0.01414, -30.0, 0.01414), (0.01, -30.0, 0.01732), (0.00518, -30.0, 0.01932), (0.0, -30.0, 0.02), (-0.00518, -30.0, 0.01932), (-0.01, -30.0, 0.01732), (-0.01414, -30.0, 0.01414), (-0.01732, -30.0, 0.01), (-0.01932, -30.0, 0.00518), (-0.02, -30.0, 0.0), (-0.01932, -30.0, -0.00518), (-0.01732, -30.0, -0.01), (-0.01414, -30.0, -0.01414), (-0.01, -30.0, -0.01732), (-0.00518, -30.0, -0.01932), (-0.0, -30.0, -0.02), (0.00518, -30.0, -0.01932), (0.01, -30.0, -0.01732), (0.01414, -30.0, -0.01414), (0.01732, -30.0, -0.01), (0.01932, -30.0, -0.00518)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 24, 25, 1, 1, 25, 26, 2, 2, 26, 27, 3, 3, 27, 28, 4, 4, 28, 29, 5, 5, 29, 30, 6, 6, 30, 31, 7, 7, 31, 32, 8, 8, 32, 33, 9, 9, 33, 34, 10, 10, 34, 35, 11, 11, 35, 36, 12, 12, 36, 37, 13, 13, 37, 38, 14, 14, 38, 39, 15, 15, 39, 40, 16, 16, 40, 41, 17, 17, 41, 42, 18, 18, 42, 43, 19, 19, 43, 44, 20, 20, 44, 45, 21, 21, 45, 46, 22, 22, 46, 47, 23, 23, 47, 24, 0, 24, 48, 49, 25, 25, 49, 50, 26, 26, 50, 51, 27, 27, 51, 52, 28, 28, 52, 53, 29, 29, 53, 54, 30, 30, 54, 55, 31, 31, 55, 56, 32, 32, 56, 57, 33, 33, 57, 58, 34, 34, 58, 59, 35, 35, 59, 60, 36, 36, 60, 61, 37, 37, 61, 62, 38, 38, 62, 63, 39, 39, 63, 64, 40, 40, 64, 65, 41, 41, 65, 66, 42, 42, 66, 67, 43, 43, 67, 68, 44, 44, 68, 69, 45, 45, 69, 70, 46, 46, 70, 71, 47, 47, 71, 48, 24, 48, 72, 73, 49, 49, 73, 74, 50, 50, 74, 75, 51, 51, 75, 76, 52, 52, 76, 77, 53, 53, 77, 78, 54, 54, 78, 79, 55, 55, 79, 80, 56, 56, 80, 81, 57, 57, 81, 82, 58, 58, 82, 83, 59, 59, 83, 84, 60, 60, 84, 85, 61, 61, 85, 86, 62, 62, 86, 87, 63, 63, 87, 88, 64, 64, 88, 89, 65, 65, 89, 90, 66, 66, 90, 91, 67, 67, 91, 92, 68, 68, 92, 93, 69, 69, 93, 94, 70, 70, 94, 95, 71, 71, 95, 72, 48]
+            float3[] extent = [(-0.88, -30.0, -0.88), (0.88, 0.0, 0.88)]
+            uniform token subdivisionScheme = "none"
+            uniform bool doubleSided = true
+            normal3f[] normals = [(-0.99937, -0.03553, 0.0), (-0.96532, -0.03553, -0.25866), (-0.86548, -0.03553, -0.49968), (-0.70666, -0.03553, -0.70666), (-0.49968, -0.03553, -0.86548), (-0.25866, -0.03553, -0.96532), (0.0, -0.03553, -0.99937), (0.25866, -0.03553, -0.96532), (0.49968, -0.03553, -0.86548), (0.70666, -0.03553, -0.70666), (0.86548, -0.03553, -0.49968), (0.96532, -0.03553, -0.25866), (0.99937, -0.03553, -0.0), (0.96532, -0.03553, 0.25866), (0.86548, -0.03553, 0.49968), (0.70666, -0.03553, 0.70666), (0.49968, -0.03553, 0.86548), (0.25866, -0.03553, 0.96532), (0.0, -0.03553, 0.99937), (-0.25866, -0.03553, 0.96532), (-0.49968, -0.03553, 0.86548), (-0.70666, -0.03553, 0.70666), (-0.86548, -0.03553, 0.49968), (-0.96532, -0.03553, 0.25866), (-1.0, 0.0011, 0.0), (-0.96593, 0.0011, -0.25882), (-0.86602, 0.0011, -0.5), (-0.70711, 0.0011, -0.70711), (-0.5, 0.0011, -0.86602), (-0.25882, 0.0011, -0.96593), (0.0, 0.0011, -1.0), (0.25882, 0.0011, -0.96593), (0.5, 0.0011, -0.86602), (0.70711, 0.0011, -0.70711), (0.86602, 0.0011, -0.5), (0.96593, 0.0011, -0.25882), (1.0, 0.0011, -0.0), (0.96593, 0.0011, 0.25882), (0.86602, 0.0011, 0.5), (0.70711, 0.0011, 0.70711), (0.5, 0.0011, 0.86602), (0.25882, 0.0011, 0.96593), (0.0, 0.0011, 1.0), (-0.25882, 0.0011, 0.96593), (-0.5, 0.0011, 0.86602), (-0.70711, 0.0011, 0.70711), (-0.86602, 0.0011, 0.5), (-0.96593, 0.0011, 0.25882), (-0.99978, 0.02088, 0.0), (-0.96572, 0.02088, -0.25876), (-0.86584, 0.02088, -0.49989), (-0.70695, 0.02088, -0.70695), (-0.49989, 0.02088, -0.86584), (-0.25876, 0.02088, -0.96572), (0.0, 0.02088, -0.99978), (0.25876, 0.02088, -0.96572), (0.49989, 0.02088, -0.86584), (0.70695, 0.02088, -0.70695), (0.86584, 0.02088, -0.49989), (0.96572, 0.02088, -0.25876), (0.99978, 0.02088, -0.0), (0.96572, 0.02088, 0.25876), (0.86584, 0.02088, 0.49989), (0.70695, 0.02088, 0.70695), (0.49989, 0.02088, 0.86584), (0.25876, 0.02088, 0.96572), (0.0, 0.02088, 0.99978), (-0.25876, 0.02088, 0.96572), (-0.49989, 0.02088, 0.86584), (-0.70695, 0.02088, 0.70695), (-0.86584, 0.02088, 0.49989), (-0.96572, 0.02088, 0.25876), (-0.99895, 0.04588, 0.0), (-0.96491, 0.04588, -0.25855), (-0.86511, 0.04588, -0.49947), (-0.70636, 0.04588, -0.70636), (-0.49947, 0.04588, -0.86511), (-0.25855, 0.04588, -0.96491), (0.0, 0.04588, -0.99895), (0.25855, 0.04588, -0.96491), (0.49947, 0.04588, -0.86511), (0.70636, 0.04588, -0.70636), (0.86511, 0.04588, -0.49947), (0.96491, 0.04588, -0.25855), (0.99895, 0.04588, 0.0), (0.96491, 0.04588, 0.25855), (0.86511, 0.04588, 0.49947), (0.70636, 0.04588, 0.70636), (0.49947, 0.04588, 0.86511), (0.25855, 0.04588, 0.96491), (0.0, 0.04588, 0.99895), (-0.25855, 0.04588, 0.96491), (-0.49947, 0.04588, 0.86511), (-0.70636, 0.04588, 0.70636), (-0.86511, 0.04588, 0.49947), (-0.96491, 0.04588, 0.25855)] (
+                interpolation = "vertex"
+            )
+            rel material:binding = </Return/ShipGlow/Looks/Edge>
+        }
+    }
+    def Xform "Ship"
+    {
+        double3 xformOp:translate = (0.0, 112.8, 0.0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def Xform "Body"
+        {
+            double3 xformOp:rotateXYZ = (0.0, 0.0, 0.0)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+            def Xform "Shape" (
+                prepend references = @../components/ship.usda@</Ship>
+            )
+            {
+                double3 xformOp:rotateXYZ = (0.0, -90.0, 0.0)
+                uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+            }
+            def Xform "Exhausts"
+            {
+                double3 xformOp:translate = (0.0, -22.0, 0.0)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                def Xform "Flame1" (
+                    prepend references = @lunco://components/propulsion/rocket_engine_visual.usda@</Engine>
+                )
+                {
+                    double3 xformOp:translate = (0.0, 0.0, 0.0)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                    over "Exhaust"
+                    {
+                        over "Flame"
+                        {
+                            float inputs:throttle.connect = </Return/Vehicle/Plume1.outputs:render_throttle>
+                            float inputs:plume_length_fraction.connect = </Return/Vehicle/Plume1.outputs:visual_length_fraction>
+                            float inputs:fuel_color_r.connect = </Return/Vehicle/Plume1.outputs:color_r>
+                            float inputs:fuel_color_g.connect = </Return/Vehicle/Plume1.outputs:color_g>
+                            float inputs:fuel_color_b.connect = </Return/Vehicle/Plume1.outputs:color_b>
+                            float inputs:scale_x.connect = </Return/Vehicle/Plume1.outputs:envelope_radius_m>
+                            float inputs:scale_z.connect = </Return/Vehicle/Plume1.outputs:envelope_radius_m>
+                            float inputs:scale_y.connect = </Return/Vehicle/Plume1.outputs:envelope_length_m>
+                            float inputs:translation_y.connect = </Return/Vehicle/Plume1.outputs:envelope_center_y_m>
+                            float inputs:bound_radius_m.connect = </Return/Vehicle/Plume1.outputs:envelope_radius_m>
+                            float inputs:profile_length_m.connect = </Return/Vehicle/Plume1.outputs:envelope_length_m>
+                            float inputs:luminous_efficacy_lm_w.connect = </Return/Vehicle/Plume1.outputs:luminous_efficacy_out_lm_w>
+                            float inputs:flow_phase_sin.connect = </Return/Vehicle/Plume1.outputs:flow_phase_sin>
+                            float inputs:flow_phase_cos.connect = </Return/Vehicle/Plume1.outputs:flow_phase_cos>
+                            float inputs:radius_m_0.connect = </Return/Vehicle/Plume1.outputs:profile_radius_m_0>
+                            float inputs:temperature_k_0.connect = </Return/Vehicle/Plume1.outputs:profile_temperature_k_0>
+                            float inputs:emission_w_m3_0.connect = </Return/Vehicle/Plume1.outputs:profile_emission_w_m3_0>
+                            float inputs:radius_m_1.connect = </Return/Vehicle/Plume1.outputs:profile_radius_m_1>
+                            float inputs:temperature_k_1.connect = </Return/Vehicle/Plume1.outputs:profile_temperature_k_1>
+                            float inputs:emission_w_m3_1.connect = </Return/Vehicle/Plume1.outputs:profile_emission_w_m3_1>
+                            float inputs:radius_m_2.connect = </Return/Vehicle/Plume1.outputs:profile_radius_m_2>
+                            float inputs:temperature_k_2.connect = </Return/Vehicle/Plume1.outputs:profile_temperature_k_2>
+                            float inputs:emission_w_m3_2.connect = </Return/Vehicle/Plume1.outputs:profile_emission_w_m3_2>
+                            float inputs:radius_m_3.connect = </Return/Vehicle/Plume1.outputs:profile_radius_m_3>
+                            float inputs:temperature_k_3.connect = </Return/Vehicle/Plume1.outputs:profile_temperature_k_3>
+                            float inputs:emission_w_m3_3.connect = </Return/Vehicle/Plume1.outputs:profile_emission_w_m3_3>
+                            float inputs:radius_m_4.connect = </Return/Vehicle/Plume1.outputs:profile_radius_m_4>
+                            float inputs:temperature_k_4.connect = </Return/Vehicle/Plume1.outputs:profile_temperature_k_4>
+                            float inputs:emission_w_m3_4.connect = </Return/Vehicle/Plume1.outputs:profile_emission_w_m3_4>
+                        }
+                        over "PlumeLight"
+                        {
+                            float inputs:light_intensity.connect = </Return/Vehicle/Plume1.outputs:intensity>
+                            float inputs:light_radius.connect = </Return/Vehicle/Plume1.outputs:radius>
+                            float inputs:light_color_r.connect = </Return/Vehicle/Plume1.outputs:color_r>
+                            float inputs:light_color_g.connect = </Return/Vehicle/Plume1.outputs:color_g>
+                            float inputs:light_color_b.connect = </Return/Vehicle/Plume1.outputs:color_b>
+                            float lunco:light:range = 220.0
+                        }
+                        over "Looks"
+                        {
+                            over "Flame_Mat"
+                            {
+                                over "Surface"
+                                {
+                                    float inputs:steps = 40.0
+                                }
+                            }
+                        }
+                    }
+                    over "Bell" (
+                        active = false
+                    )
+                    {
+                    }
+                }
+            }
+            def Camera "ShipOnboard" (
+                prepend apiSchemas = ["LunCoCameraAPI"]
+            )
+            {
+                float focalLength = 14.0
+                float2 clippingRange = (0.5, 200000)
+                float exposure:fStop = 11
+                float exposure:iso = 100
+                float exposure:responsivity = 1
+                float exposure:time = 0.004
+                double3 xformOp:translate = (9.0, 30.0, 9.0)
+                double3 xformOp:rotateXYZ = (-78.0, 40.0, 0.0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+            }
+        }
+        def Camera "ShipTrack" (
+            prepend apiSchemas = ["LunCoCameraAPI"]
+        )
+        {
+            float focalLength = 30.0
+            float2 clippingRange = (0.5, 100000000)
+            float exposure:fStop = 11
+            float exposure:iso = 100
+            float exposure:responsivity = 1
+            float exposure:time = 0.004
+            double3 xformOp:translate = (0.0, 15.6, 130.0)
+            double3 xformOp:rotateXYZ = (-7.0, 0.0, 0.0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+    }
+    def Scope "Vehicle"
+    {
+        def Scope "Plume1" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
+        )
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @../models/SeaLevelPlume.mo@
+            custom double parameters:nozzle_radius_m = 0.8
+            custom double parameters:full_length_m = 30.0
+            custom double parameters:full_thrust_n = 2450000.0
+            custom double parameters:radiated_fraction = 0.0003
+            double inputs:thrust_n.connect = </Return/ShipFlight.outputs:thrust_n>
+            double inputs:flow_kgs = 20000.0
+            float outputs:color_b = 0.0
+            float outputs:color_g = 0.0
+            float outputs:color_r = 0.0
+            float outputs:envelope_center_y_m = 0.0
+            float outputs:envelope_length_m = 0.0
+            float outputs:envelope_radius_m = 0.0
+            float outputs:intensity = 0.0
+            float outputs:radius = 0.0
+            float outputs:render_throttle = 0.0
+            float outputs:visual_length_fraction = 0.0
+            float outputs:luminous_efficacy_out_lm_w = 0.0
+            float outputs:flow_phase_sin = 0.0
+            float outputs:flow_phase_cos = 0.0
+            float outputs:profile_radius_m_0 = 0.0
+            float outputs:profile_radius_m_1 = 0.0
+            float outputs:profile_radius_m_2 = 0.0
+            float outputs:profile_radius_m_3 = 0.0
+            float outputs:profile_radius_m_4 = 0.0
+            float outputs:profile_temperature_k_0 = 0.0
+            float outputs:profile_temperature_k_1 = 0.0
+            float outputs:profile_temperature_k_2 = 0.0
+            float outputs:profile_temperature_k_3 = 0.0
+            float outputs:profile_temperature_k_4 = 0.0
+            float outputs:profile_emission_w_m3_0 = 0.0
+            float outputs:profile_emission_w_m3_1 = 0.0
+            float outputs:profile_emission_w_m3_2 = 0.0
+            float outputs:profile_emission_w_m3_3 = 0.0
+            float outputs:profile_emission_w_m3_4 = 0.0
+        }
+    }
+    def Xform "Above"
+    {
+        double3 xformOp:translate = (0.0, 0.0, 0.0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def Camera "Globe" (
+            prepend apiSchemas = ["LunCoCameraAPI"]
+        )
+        {
+            float focalLength = 24.0
+            float2 clippingRange = (1000, 100000000)
+            float exposure:fStop = 11
+            float exposure:iso = 100
+            float exposure:responsivity = 1
+            float exposure:time = 0.004
+            double3 xformOp:translate = (0.0, 9000000.0, 0.0)
+            double3 xformOp:rotateXYZ = (-90.0, 0.0, 0.0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+    }
+    def Scope "Looks"
+    {
+        def Material "Black"
+        {
+            token outputs:surface.connect = </Return/Looks/Black/Shader.outputs:surface>
+            def Shader "Shader"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0, 0, 0)
+                float inputs:roughness = 1.0
+                float inputs:specular = 0.0
+                token outputs:surface
+            }
+        }
+    }
+    def Sphere "Space" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        double radius = 30000000
+        bool primvars:doNotCastShadows = true
+        uniform bool doubleSided = true
+        rel material:binding = </Return/Looks/Black>
+        double3 xformOp:translate = (0.0, 1000000000.0, 0.0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Sphere "Marker"
+    {
+        double radius = 90000
+        color3f[] primvars:displayColor = [(1, 0.35, 0.1)]
+        double3 xformOp:translate = (0.0, -6373900.0, 0.0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Scope "Display" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @../scripts/mission.rhai@
+        uniform bool lunco:program:realtimeSafe = false
+    }
+    def Camera "Pad" (
+        prepend apiSchemas = ["LunCoCameraAPI"]
+    )
+    {
+        float focalLength = 30.0
+        float2 clippingRange = (0.5, 200000)
+        float exposure:fStop = 11
+        float exposure:iso = 100
+        float exposure:responsivity = 1
+        float exposure:time = 0.004
+        double3 lunco:cameraLookAt = (0.0, 90.0, 0.0)
+        double3 xformOp:translate = (620.0, 9.0, 520.0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Camera "Avatar" (
+        prepend apiSchemas = ["LunCoCameraAPI", "LunCoAvatarAPI"]
+        prepend references = @lunco://components/cameras/lunar_surface_camera.usda@</LunarSurfaceCamera>
+    )
+    {
+        uniform bool lunco:avatar = true
+        double3 lunco:cameraLookAt = (0, 90, 0)
+        float focalLength = 24
+        double3 xformOp:translate = (260.0, 60.0, 260.0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+}

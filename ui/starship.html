@@ -1,6 +1,21 @@
 <template>
   <property name="vehicle">-</property>
   <property name="phase">-</property>
+  <property name="other">-</property>
+  <property name="clock">-</property>
+  <property name="height_label">-</property>
+  <property name="offset_label">-</property>
+  <property name="tilt_label">-</property>
+  <property name="burn_label">-</property>
+  <property name="engine_title">-</property>
+  <property name="tower_title">-</property>
+  <property name="arms_label">-</property>
+  <property name="rails_label">-</property>
+  <property name="wind_label">-</property>
+  <property name="left_button">-</property>
+  <property name="right_button">-</property>
+  <property name="view_two">-</property>
+  <property name="view_three">-</property>
   <property name="height">-</property>
   <property name="speed">-</property>
   <property name="mach">-</property>
@@ -17,41 +32,49 @@
   <node id="starship-panel">
     <text id="starship-title">{vehicle}</text>
     <text id="starship-phase">{phase}</text>
+    <text id="starship-other">{other}</text>
     <text tag:class="section">Flight</text>
-    <node tag:class="row"><text tag:class="label">Height above catch</text><text tag:class="value">{height}</text></node>
+    <node tag:class="row"><text tag:class="label">Mission time</text><text tag:class="value">{clock}</text></node>
+    <node tag:class="row"><text tag:class="label">{height_label}</text><text tag:class="value">{height}</text></node>
     <node tag:class="row"><text tag:class="label">Speed</text><text tag:class="value">{speed}</text></node>
     <node tag:class="row"><text tag:class="label">Mach</text><text tag:class="value">{mach}</text></node>
-    <node tag:class="row"><text tag:class="label">Offset from arms</text><text tag:class="value">{offset}</text></node>
-    <node tag:class="row"><text tag:class="label">Tilt</text><text tag:class="value">{tilt}</text></node>
+    <node tag:class="row"><text tag:class="label">{offset_label}</text><text tag:class="value">{offset}</text></node>
+    <node tag:class="row"><text tag:class="label">{tilt_label}</text><text tag:class="value">{tilt}</text></node>
     <node tag:class="row"><text tag:class="label">Load</text><text tag:class="value">{gforce}</text></node>
-    <text tag:class="section">Landing burn</text>
+    <text tag:class="section">{engine_title}</text>
     <node tag:class="row"><text tag:class="label">Engines</text><text tag:class="value">{engines}</text></node>
     <node tag:class="row"><text tag:class="label">Thrust</text><text tag:class="value">{thrust}</text></node>
     <node tag:class="row"><text tag:class="label">Propellant left</text><text tag:class="value">{propellant}</text></node>
-    <node tag:class="row"><text tag:class="label">Burn time</text><text tag:class="value">{burn}</text></node>
-    <text tag:class="section">Tower</text>
-    <node tag:class="row"><text tag:class="label">Arm opening</text><text tag:class="value">{arms}</text></node>
-    <node tag:class="row"><text tag:class="label">Load on rails</text><text tag:class="value">{rails}</text></node>
-    <node tag:class="row"><text tag:class="label">Wind from west</text><text tag:class="value">{wind}</text></node>
-    <text tag:class="section">Fly</text>
+    <node tag:class="row"><text tag:class="label">{burn_label}</text><text tag:class="value">{burn}</text></node>
+    <text tag:class="section">{tower_title}</text>
+    <node tag:class="row"><text tag:class="label">{arms_label}</text><text tag:class="value">{arms}</text></node>
+    <node tag:class="row"><text tag:class="label">{rails_label}</text><text tag:class="value">{rails}</text></node>
+    <node tag:class="row"><text tag:class="label">{wind_label}</text><text tag:class="value">{wind}</text></node>
+    <text tag:class="section">Fly from</text>
     <node tag:class="buttons">
-      <button id="starship-booster" on_press="runtime_ui_authored_action" tag:action="starship.booster"><text>Booster</text></button>
-      <button id="starship-ship" on_press="runtime_ui_authored_action" tag:action="starship.ship"><text>Ship</text></button>
+      <button id="starship-launch" on_press="runtime_ui_authored_action" tag:action="starship.launch"><text>Liftoff</text></button>
+      <button id="starship-booster" on_press="runtime_ui_authored_action" tag:action="starship.booster"><text>Booster catch</text></button>
       <button id="starship-restart" on_press="runtime_ui_authored_action" tag:action="starship.restart"><text>Restart</text></button>
     </node>
     <node tag:class="buttons">
-      <button id="starship-calm" on_press="runtime_ui_authored_action" tag:action="starship.calm"><text>No wind</text></button>
-      <button id="starship-windy" on_press="runtime_ui_authored_action" tag:action="starship.windy"><text>10 m/s wind</text></button>
+      <button id="starship-orbit" on_press="runtime_ui_authored_action" tag:action="starship.orbit"><text>Orbit</text></button>
+      <button id="starship-return" on_press="runtime_ui_authored_action" tag:action="starship.return"><text>Reentry</text></button>
+      <button id="starship-ship" on_press="runtime_ui_authored_action" tag:action="starship.ship"><text>Ship catch</text></button>
+    </node>
+    <node tag:class="buttons">
+      <button id="starship-calm" on_press="runtime_ui_authored_action" tag:action="starship.calm"><text>{left_button}</text></button>
+      <button id="starship-windy" on_press="runtime_ui_authored_action" tag:action="starship.windy"><text>{right_button}</text></button>
     </node>
     <text tag:class="section">Camera</text>
     <node tag:class="buttons">
       <button id="starship-track" on_press="runtime_ui_authored_action" tag:action="starship.track"><text>Track</text></button>
-      <button id="starship-catch" on_press="runtime_ui_authored_action" tag:action="starship.catch"><text>Arms</text></button>
-      <button id="starship-above" on_press="runtime_ui_authored_action" tag:action="starship.above"><text>Above</text></button>
+      <button id="starship-catch" on_press="runtime_ui_authored_action" tag:action="starship.catch"><text>{view_two}</text></button>
+      <button id="starship-above" on_press="runtime_ui_authored_action" tag:action="starship.above"><text>{view_three}</text></button>
     </node>
     <node tag:class="buttons">
       <button id="starship-onboard" on_press="runtime_ui_authored_action" tag:action="starship.onboard"><text>Onboard</text></button>
       <button id="starship-free" on_press="runtime_ui_authored_action" tag:action="starship.free"><text>Free</text></button>
+      <button id="starship-switch" on_press="runtime_ui_authored_action" tag:action="starship.other"><text>Other stage</text></button>
     </node>
   </node>
 </template>

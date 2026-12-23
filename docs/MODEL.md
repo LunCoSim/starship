@@ -7,7 +7,47 @@ Metres, origin on the ground under the Pad 2 launch mount (25.996766° N,
 its arms point south. Every body's +Y runs to its nose, with the origin at the
 landing centre of mass. USD body velocities are in the body's own axes.
 
+## The mission in five parts
+
+| Part | Scene | Motion |
+|---|---|---|
+| Liftoff to the booster 4 km above the pad | `launch.usda` | Two point masses |
+| Booster catch | `mission_booster_catch.usda` | Rigid body |
+| Burn to orbit, insertion | `orbit.usda` | Point mass |
+| Deorbit and reentry | `return.usda` | Point mass |
+| Ship catch | `ship_catch.usda` | Rigid body |
+
+`booster_catch.usda` is the same landing on its own, without going on to orbit.
+
+Each part starts from fixed values close to where the one before ended. The
+tests hold the gap: the launch must end near the booster scene's start and the
+return near the ship scene's start. The ship flies on while the booster
+lands, so the orbit part begins at T+6:49 where the launch part says the ship
+is by then.
+
 ## What computes what
+
+### Far flight
+
+| Model | Computes |
+|---|---|
+| `LaunchFlight.mo` | Both stages to staging, then the booster: boostback, fall, steering to the pad |
+| `ShipFlight.mo` | The ship: riding on the booster, burn to orbit, insertion, deorbit burn, reentry, belly-first fall |
+
+Both move a point mass in one plane over a round, turning Earth with the US
+Standard Atmosphere 1976. The nose angle is set by guidance, not by torques.
+`sim/scripts/mission.rhai` puts the vehicles where the models say; it computes
+no flight. Quiet stretches run up to 30 times faster by a longer step of
+the models.
+
+**Launch.** The nose turns at 0.55 degrees a second after 10 s. All engines
+but five stop at 139 s, the ship lights its six and leaves at 141 s. The booster turns
+over and burns 33 engines at lowest throttle until its predicted fall ends at the pad.
+
+**Return.** One engine burns for 9 s. The ship enters with its belly turned
+25 degrees from the air stream and holds its range by how much of the lift points up.
+
+### Landing
 
 LunCoSim's rigid-body engine integrates one body with six degrees of freedom at
 60 steps a second. Modelica models give it forces, torques, mass and inertia.
@@ -62,7 +102,44 @@ to [REFERENCES.md](REFERENCES.md).
 | Start of each scene | 4 km at 390 m/s; 1.7 km at 90 m/s | Chosen to match the burn times |
 | Approach from the south, slope 1 in 10 | | Chosen |
 
+### Far flight
+
+| Quantity | Value | Basis |
+|---|---|---|
+| Booster and ship propellant | 3650 t, 1500 t | 9 |
+| Payload | 41 t, gone before the return | Chosen; not published |
+| Throttle on the way up | 92 %, 75 % from 50 to 68 s; ship 82 % | Tuned to the times of 7 |
+| Boostback | 33 engines at 40 % | 32 of 33 burned on Flight 15 (7); throttle chosen |
+| Drag of the falling booster | 1.88 times the engines-first value of 8 | Tuned: it flies at an angle with grid fins out |
+| Ship drag area in reentry | 670 m² above Mach 3, 380 m² below 0.8 | Tuned to the entry time of 7 and the fall speed of 8 |
+| Belly turned from the air stream | 25° | Chosen |
+| Propellant at the deorbit burn | 33 t | Chosen, to leave the landing scene its 30 t |
+| Deorbit burn | 9 s, one engine at 40 % | 10 s on Flight 15 (7); one engine on Flight 16 (1) |
+
 ## How well it matches
+
+### Far flight
+
+| | Flight 15 | LunCoSim | OpenModelica |
+|---|---|---|---|
+| Largest air load | 0:58 | 1:12, 29.5 kPa | 1:12 |
+| Boostback ends | 3:02 | 2:58 | 2:58 |
+| Ship engines stop | 8:09 | 8:10 | 8:10 |
+| Orbit | 278 x 276 km | 277 x 272 km | 277 x 272 km |
+| 120 km down to the landing scene | 21.5 min | 21.1 min | 21.4 min |
+
+Known differences from the real flight:
+
+- **The largest air load comes 14 s late.**
+- **Deorbit burn to reentry takes 27.5 min** instead of 35.
+- **Too much propellant is left in orbit.** The ship arrives with 127 t and the
+  return starts with 33 t. The ship's real dry mass is not
+  published and is probably higher than the 126 t used here.
+- **The path is flat and runs due east.** The real orbit is tilted by 30.5°, so
+  the ground below differs, and the ship reaches the landing scene from the
+  west while that scene brings it in from the south.
+
+### Landing
 
 | | Real flights | LunCoSim | OpenModelica |
 |---|---|---|---|
@@ -89,7 +166,10 @@ These are limits of this guidance, not of the real vehicle.
 
 ## Left out
 
-- Everything before the last kilometres: ascent, boostback, reentry, heating.
+- The 14 orbits between insertion and deorbit burn: the clock jumps over them.
+- Attitude control, engine start-up and propellant settling in the far flight.
+- Heat shield and glow in reentry. Heating is computed (215 kW/m² at most, on a
+  4.5 m sphere) but changes nothing.
 - Propellant slosh, bending of the hull, arms and tower.
 - Engine exhaust hitting the ground, the mount or the tower; ground effect.
 - Gusts and wind that changes with height; the wind is steady and starts calm.
@@ -97,3 +177,11 @@ These are limits of this guidance, not of the real vehicle.
 - Separate engines: each ring's thrust acts on the centre line, so an engine out
   costs thrust but gives no sideways torque.
 - Sensors and navigation errors: guidance knows the exact state.
+
+## Stand-ins for LunCoSim faults
+
+In a window, LunCoSim 0.6.0-nightly.184.1 refuses to change shader values
+([task](https://hyperdrive.lunco.space/r/0c5b8c67-42b9-4e20-95a2-2cf883659384),
+team access). Until that is fixed `tools/build_scenes.py` adds a black sphere for the sky in
+space (`Space`) and plain flames (`Glow`). They are picture only. Recordings
+made offscreen show the better flames.

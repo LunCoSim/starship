@@ -22,7 +22,9 @@ package Starship {
         part guidance : Guidance;
     }
     part def CatchArms;
+    part def FarFlight;
     part def Recovery {
+        part farFlight : FarFlight;
         part booster : Vehicle;
         part ship : Vehicle;
         part arms : CatchArms;
@@ -38,6 +40,13 @@ package Starship {
     constraint def SwingAngle { in degrees : Real; degrees >= 0.0 and degrees <= 6.0; }
     constraint def PropellantLeft { in tonnes : Real; tonnes >= 5.0; }
     constraint def ClearOfTower { in metres : Real; metres >= 5.0; }
+
+    constraint def ArrivesWhereLandingStarts { in metres : Real; in speedMps : Real; metres >= 0.0 and metres <= 100.0 and speedMps >= 0.0 and speedMps <= 20.0; }
+    constraint def CloseToFlight15 { in firstErrorS : Real; in secondErrorS : Real; firstErrorS >= 0.0 and firstErrorS <= 30.0 and secondErrorS >= 0.0 and secondErrorS <= 30.0; }
+    constraint def SameClimb { in metres : Real; in shipKm : Real; metres >= 0.0 and metres <= 2000.0 and shipKm >= 100.0; }
+    constraint def OrbitOfFlight15 { in highErrorKm : Real; in lowErrorKm : Real; highErrorKm >= 0.0 and highErrorKm <= 15.0 and lowErrorKm >= 0.0 and lowErrorKm <= 15.0; }
+    constraint def ReentryLikeFlight15 { in errorS : Real; in loadG : Real; errorS >= 0.0 and errorS <= 120.0 and loadG > 0.5 and loadG <= 4.0; }
+    constraint def SamePropellant { in tonnes : Real; tonnes >= 0.0 and tonnes <= 5.0; }
 
     requirement def BoosterBurn {
         doc /* The booster landing burn shall last 22 to 26 s from the first engine to cutoff. Rationale: Flights 5 and 7 burned for 24 s. Verification: test. */
@@ -80,6 +89,34 @@ package Starship {
         require NoFailedChecks;
     }
 
+    requirement def LandingStart {
+        doc /* The far flight shall end within 100 m and 20 m/s of the state its landing scene starts from. Rationale: the parts must make one flight; the landings are caught from starts at least this far off (docs/MODEL.md). Verification: test. */
+        require ArrivesWhereLandingStarts;
+    }
+    requirement def BoosterTimes {
+        doc /* The boostback burn shall end and the landing shall start within 30 s of the times of Flight 15, 182 s and 370 s. Rationale: Flight 16 has no published timeline; Flight 15 flew the same vehicles from the same pad. Verification: test. */
+        require CloseToFlight15;
+    }
+    requirement def StagingHandover {
+        doc /* After staging the two stages shall fly apart, each under its own model. When the tower catches the booster, 409 s after liftoff, the ship shall be above 100 km, still on its way to orbit, and the next part shall take it over within 2 km, 20 m/s and 10 t. Rationale: on every flight the ship burned until about 8 minutes after liftoff, long after the booster's landing began. Verification: test. */
+        require SameClimb;
+    }
+    requirement def Orbit {
+        doc /* The ship shall reach the orbit of Flight 15, 278 by 276 km, within 15 km. Rationale: Flight 16 was reported at about 275 km. Verification: test. */
+        require OrbitOfFlight15;
+    }
+    requirement def ShipTimes {
+        doc /* Engine cutoff and the end of the insertion burn shall be within 30 s of Flight 15, 489 s and 1590 s. Verification: test. */
+        require CloseToFlight15;
+    }
+    requirement def Reentry {
+        doc /* The time from 120 km to the start of the landing shall be within 120 s of the 1290 s of Flight 15, with no more than 4 g. Rationale: Flight 15 for the time; study limit for the load. Verification: test. */
+        require ReentryLikeFlight15;
+    }
+    requirement def PropellantHandover {
+        doc /* The far flight shall end with the propellant its landing scene starts with, within 5 t. Rationale: the parts must make one flight. Verification: test. */
+        require SamePropellant;
+    }
     requirement <'SS-001'> boosterBurn : BoosterBurn { subject design : Recovery; }
     requirement <'SS-002'> shipBurn : ShipBurn { subject design : Recovery; }
     requirement <'SS-003'> softCatch : SoftCatch { subject design : Recovery; }
@@ -91,6 +128,13 @@ package Starship {
     requirement <'SS-009'> engineSequence : EngineSequence { subject design : Recovery; }
     requirement <'SS-010'> missReported : MissReported { subject design : Recovery; }
 
+    requirement <'SS-011'> boosterReturn : LandingStart { subject design : Recovery; }
+    requirement <'SS-012'> boosterTimes : BoosterTimes { subject design : Recovery; }
+    requirement <'SS-013'> stagingHandover : StagingHandover { subject design : Recovery; }
+    requirement <'SS-014'> orbit : Orbit { subject design : Recovery; }
+    requirement <'SS-015'> shipTimes : ShipTimes { subject design : Recovery; }
+    requirement <'SS-016'> reentry : Reentry { subject design : Recovery; }
+    requirement <'SS-017'> propellantHandover : PropellantHandover { subject design : Recovery; }
     satisfy boosterBurn by recovery;
     satisfy shipBurn by recovery;
     satisfy softCatch by recovery;
@@ -101,6 +145,14 @@ package Starship {
     satisfy towerClearance by recovery;
     satisfy engineSequence by recovery;
     satisfy missReported by recovery;
+
+    satisfy boosterReturn by recovery;
+    satisfy boosterTimes by recovery;
+    satisfy stagingHandover by recovery;
+    satisfy orbit by recovery;
+    satisfy shipTimes by recovery;
+    satisfy reentry by recovery;
+    satisfy propellantHandover by recovery;
 
     verification def BoosterCaught {
         subject design : Recovery;
@@ -187,6 +239,31 @@ package Starship {
         }
     }
 
+    verification def LaunchFlown {
+        subject design : Recovery;
+        objective {
+            verify boosterReturn;
+            verify boosterTimes;
+            verify stagingHandover;
+            verify propellantHandover;
+        }
+    }
+    verification def OrbitReached {
+        subject design : Recovery;
+        objective {
+            verify orbit;
+            verify shipTimes;
+        }
+    }
+    verification def ShipReturned {
+        subject design : Recovery;
+        objective {
+            verify boosterReturn;
+            verify reentry;
+            verify propellantHandover;
+        }
+    }
+
     part spaceflightNow : EvidenceSource { attribute redefines role = EvidenceSourceRole::Reference; attribute redefines locator = "https://spaceflightnow.com/2026/12/22/double-catch-historic-milestone-for-spacexs-revolutionary-starship-launcher/"; }
     part flight5 : EvidenceSource { attribute redefines role = EvidenceSourceRole::Reference; attribute redefines locator = "https://en.wikipedia.org/wiki/Starship_flight_test_5"; }
     part flight7 : EvidenceSource { attribute redefines role = EvidenceSourceRole::Reference; attribute redefines locator = "https://en.wikipedia.org/wiki/Starship_flight_test_7"; }
@@ -195,6 +272,13 @@ package Starship {
     part study : EvidenceSource { attribute redefines role = EvidenceSourceRole::StudyAssumption; attribute redefines locator = "docs/MODEL.md"; }
     part boosterBurnEvidence : RequirementEvidence { ref redefines targetRequirement = boosterBurn; ref part redefines sources = (flight5, flight7); }
     part shipBurnEvidence : RequirementEvidence { ref redefines targetRequirement = shipBurn; ref part redefines sources = (flight15); }
+    part boosterTimesEvidence : RequirementEvidence { ref redefines targetRequirement = boosterTimes; ref part redefines sources = (flight15); }
+    part orbitEvidence : RequirementEvidence { ref redefines targetRequirement = orbit; ref part redefines sources = (flight15, spaceflightNow); }
+    part shipTimesEvidence : RequirementEvidence { ref redefines targetRequirement = shipTimes; ref part redefines sources = (flight15); }
+    part reentryEvidence : RequirementEvidence { ref redefines targetRequirement = reentry; ref part redefines sources = (flight15, study); }
+    part boosterReturnEvidence : RequirementEvidence { ref redefines targetRequirement = boosterReturn; ref part redefines sources = (study); }
+    part stagingHandoverEvidence : RequirementEvidence { ref redefines targetRequirement = stagingHandover; ref part redefines sources = (study); }
+    part propellantHandoverEvidence : RequirementEvidence { ref redefines targetRequirement = propellantHandover; ref part redefines sources = (study); }
     part softCatchEvidence : RequirementEvidence { ref redefines targetRequirement = softCatch; ref part redefines sources = (study); }
     part onTheRailsEvidence : RequirementEvidence { ref redefines targetRequirement = onTheRails; ref part redefines sources = (spaceflightNow); }
     part railLoadEvidence : RequirementEvidence { ref redefines targetRequirement = railLoad; ref part redefines sources = (study); }

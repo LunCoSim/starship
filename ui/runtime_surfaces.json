@@ -55,6 +55,51 @@
         },
         "wind": {
           "source": "wind"
+        },
+        "clock": {
+          "source": "clock"
+        },
+        "height_label": {
+          "source": "height_label"
+        },
+        "offset_label": {
+          "source": "offset_label"
+        },
+        "tilt_label": {
+          "source": "tilt_label"
+        },
+        "burn_label": {
+          "source": "burn_label"
+        },
+        "engine_title": {
+          "source": "engine_title"
+        },
+        "tower_title": {
+          "source": "tower_title"
+        },
+        "arms_label": {
+          "source": "arms_label"
+        },
+        "rails_label": {
+          "source": "rails_label"
+        },
+        "wind_label": {
+          "source": "wind_label"
+        },
+        "left_button": {
+          "source": "left_button"
+        },
+        "right_button": {
+          "source": "right_button"
+        },
+        "view_two": {
+          "source": "view_two"
+        },
+        "view_three": {
+          "source": "view_three"
+        },
+        "other": {
+          "source": "other"
         }
       },
       "charts": [],
@@ -66,7 +111,7 @@
           104
         ],
         "width": 350,
-        "height": 690
+        "height": 780
       }
     }
   ]

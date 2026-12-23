@@ -52,6 +52,8 @@ fn on_start(me, ctx) {
     this.view = "Track";
     this.opened = false;
     this.shown_at = -1.0;
+    this.go_on = param(me, "go_on", 0.0) > 0.5;
+    this.caught_at = -1.0;
     this.aim = 0.0;        // height the tracking camera looks at
     subscribe("runtime.ui.action");
 }
@@ -65,6 +67,12 @@ fn phase_text(p, h, caught, missed, ship) {
     "Landing burn"
 }
 
+fn clock_text(t) {
+    let s = t.floor().to_int();
+    let two = |n| if n < 10 { "0" + n } else { "" + n };
+    "T+" + two.call(s / 3600) + ":" + two.call(s / 60 % 60) + ":" + two.call(s % 60)
+}
+
 fn show(v, g, e, a, r, l) {
     let speed = sqrt(v.velocity_x * v.velocity_x + v.velocity_y * v.velocity_y + v.velocity_z * v.velocity_z);
     let burn = if g.burn_time_s <= 0.0 { "-" } else { fixed(g.burn_time_s, 1) + " s" };
@@ -72,6 +80,13 @@ fn show(v, g, e, a, r, l) {
     let values = #{
         vehicle: #{ Text: if this.ship { "Ship 43" } else { "Booster 23" } },
         phase: #{ Text: phase_text(g.phase_out, g.height_to_catch_m, r.caught, r.missed, this.ship) },
+        // Mission time at which sim/scenes/launch.usda and return.usda hand over.
+        clock: #{ Text: clock_text((if this.ship { 80682.0 } else { 381.0 }) + clock_snapshot().world_sim_s) },
+        other: #{ Text: if this.ship { "Booster 23: caught 22 hours ago" } else { "Ship 43: still burning to orbit" } },
+        height_label: #{ Text: "Height above catch" }, offset_label: #{ Text: "Offset from arms" }, tilt_label: #{ Text: "Tilt" },
+        burn_label: #{ Text: "Burn time" }, engine_title: #{ Text: "Landing burn" }, tower_title: #{ Text: "Tower" },
+        arms_label: #{ Text: "Arm opening" }, rails_label: #{ Text: "Load on rails" }, wind_label: #{ Text: "Wind from west" },
+        left_button: #{ Text: "No wind" }, right_button: #{ Text: "10 m/s wind" }, view_two: #{ Text: "Arms" }, view_three: #{ Text: "Above" },
         height: #{ Text: fixed(g.height_to_catch_m, 1) + " m" },
         speed: #{ Text: fixed(speed, 1) + " m/s" },
         mach: #{ Text: fixed(a.mach, 2) },
@@ -91,7 +106,7 @@ fn show(v, g, e, a, r, l) {
 
 fn on_tick(me, ctx) {
     let at = this.world + "/Vehicle";
-    let v = ports(find_path(at), ["position_x", "position_y", "position_z", "velocity_x", "velocity_y", "velocity_z"]);
+    let v = ports(find_path(at), ["position_x", "position_y", "position_z", "velocity_x", "velocity_y", "velocity_z", "quat_x", "quat_y", "quat_z", "quat_w"]);
     let g = ports(find_path(at + "/Guidance"), ["phase_out", "height_to_catch_m", "miss_m", "tilt_deg", "burn_time_s", "surface_x_cmd", "surface_z_cmd"]);
     let e = ports(find_path(at + "/Engines"), ["engines_lit", "throttle_out", "thrust_n", "propellant_kg", "gimbal_x_rad", "gimbal_z_rad"]);
     let a = ports(find_path(at + "/Aero"), ["mach", "wind_x"]);
@@ -115,20 +130,41 @@ fn on_tick(me, ctx) {
         turn(at + "/Shape/ForwardWest", about_y(fore));
     }
 
-    // The tracking camera stands on the ground and frames vehicle and arms.
+    // The tracking camera comes down with the vehicle and stops on the ground, framing vehicle and arms.
     let low = 98.0;
     this.aim = if v.position_y > low { v.position_y } else { low };
-    let dx = v.position_x * 0.5 - CAM[0]; let dy = this.aim - CAM[1]; let dz = v.position_z * 0.5 - CAM[2];
-    let yaw = atan(-dx, -dz);
-    let pitch = atan(dy, sqrt(dx * dx + dz * dz));
-    turn(this.world + "/Track", quat_mul(about_y(yaw), about_x(pitch)));
+    let up = if this.aim - 170.0 > CAM[1] { this.aim - 170.0 } else { CAM[1] };
+    let dx = v.position_x * 0.5 - CAM[0]; let dy = this.aim - up; let dz = v.position_z * 0.5 - CAM[2];
+    let camera = find_path(this.world + "/Track");
+    if known(camera) {
+        check("Camera", cmd("TransformEntity", #{ entity_id: camera, translation: [CAM[0], up, CAM[2]],
+            rotation: quat_mul(about_y(atan(-dx, -dz)), about_x(atan(dy, sqrt(dx * dx + dz * dz)))) }));
+    }
 
     if !this.opened { this.opened = true; check("Camera", cmd("SetActiveCamera", #{ name: this.view })); }
     if is_unattended() { return; }
     let now = clock_snapshot().world_sim_s;
+    if now < 1.0 { this.look(this.view); }
+    // One step ahead: the flame is placed after the vehicle has moved on.
+    glow(this.world + "/Glow", [v.position_x + v.velocity_x / 60.0, v.position_y + v.velocity_y / 60.0, v.position_z + v.velocity_z / 60.0],
+        quat_mul([v.quat_x, v.quat_y, v.quat_z, v.quat_w], gimbal), if this.ship { 21.0 } else { 27.0 }, e.engines_lit);
+    // In the whole mission the ship's flight to orbit follows the booster's catch.
+    if this.go_on && r.caught > 0.5 {
+        if this.caught_at < 0.0 { this.caught_at = now; }
+        if now - this.caught_at > 12.0 { this.go_on = false; open("sim/scenes/orbit.usda"); return; }
+    }
     if now >= this.shown_at && now < this.shown_at + 0.1 { return; }
     this.shown_at = now;
     this.show(v, g, e, a, r, l);
+}
+
+/// The plain flame that windows show, put `down` metres below the reference point `at`.
+fn glow(path, at, q, down, lit) {
+    let id = find_path(path);
+    if !known(id) { return; }
+    let n = [2.0 * (q[0]*q[1] - q[3]*q[2]), 1.0 - 2.0 * (q[0]*q[0] + q[2]*q[2]), 2.0 * (q[1]*q[2] + q[3]*q[0])];
+    let place = if lit > 0.5 { [at[0] - down * n[0], at[1] - down * n[1], at[2] - down * n[2]] } else { [0.0, -1.0e9, 0.0] };
+    check("Flame", cmd("TransformEntity", #{ entity_id: id, translation: place, rotation: q }));
 }
 
 fn look(name) { this.view = name; check("Camera", cmd("SetActiveCamera", #{ name: name })); }
@@ -142,12 +178,16 @@ fn on_event(me, evt, ctx) {
     if evt.name != "runtime.ui.action" { return; }
     switch evt.value.action {
         "starship.restart" => check("Restart", cmd("RestartScene", #{ reset_document: false })),
+        "starship.launch" => open("sim/scenes/launch.usda"),
+        "starship.orbit" => open("sim/scenes/orbit.usda"),
+        "starship.return" => open("sim/scenes/return.usda"),
         "starship.booster" => open("sim/scenes/booster_catch.usda"),
         "starship.ship" => open("sim/scenes/ship_catch.usda"),
         "starship.track" => this.look("Track"),
         "starship.catch" => this.look("Catch"),
         "starship.above" => this.look("Above"),
         "starship.onboard" => this.look("Onboard"),
+        "starship.other" => notify(if this.ship { "The booster was caught 22 hours ago." } else { "The ship is on its way to orbit: press Orbit." }),
         "starship.free" => this.look("Avatar"),
         "starship.calm" => { write_ports(find(this.world + "/Vehicle/Aero"), [["wind_x", 0.0]]); },
         "starship.windy" => { write_ports(find(this.world + "/Vehicle/Aero"), [["wind_x", 10.0]]); },

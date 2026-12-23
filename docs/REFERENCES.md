@@ -8,7 +8,7 @@ Read on 23 December 2026.
 
 | # | Source | Used for |
 |---|---|---|
-| 1 | Spaceflight Now, [Double catch: historic milestone](https://spaceflightnow.com/2026/12/22/double-catch-historic-milestone-for-spacexs-revolutionary-starship-launcher/), 22 Dec 2026 | Booster 23 and Ship 43 caught at Pad 2; one centre engine out on the booster's landing burn; five engines firing on the approach |
+| 1 | Spaceflight Now, [Double catch: historic milestone](https://spaceflightnow.com/2026/12/22/double-catch-historic-milestone-for-spacexs-revolutionary-starship-launcher/), 22 Dec 2026 | Booster 23 and Ship 43 caught at Pad 2; one centre engine out on the booster's landing burn; five engines firing on the approach; about 275 km, 14 orbits, deorbit on one engine, reentry over northern Mexico and South Texas |
 | 2 | Spaceflight Now, [Live coverage of Flight 16](https://spaceflightnow.com/2026/12/20/live-coverage-spacex-attempts-full-rocket-recovery-with-starship-flight-16/) | Vehicle, pad, launch time |
 | 3 | Scientific American, [SpaceX catches the entire Starship](https://www.scientificamerican.com/article/spacex-catches-the-entire-starship-on-flight-16-sparking-a-new-era-for-spaceflight/) | Orbit, ship return |
 | 4 | CNBC, [SpaceX wraps Starship test flight](https://www.cnbc.com/2026/12/22/spacex-wraps-starship-test-flight-with-recovery-of-booster-and-rocket.html) | Sequence and dates |
@@ -17,19 +17,19 @@ Read on 23 December 2026.
 No official height, speed, wind or arm load for Flight 16 has been found. The
 timing targets therefore come from earlier flights.
 
-## Timing of landing burns
+## Timing of earlier flights
 
 | # | Source | Used for |
 |---|---|---|
 | 6 | Wikipedia, [Flight 5](https://en.wikipedia.org/wiki/Starship_flight_test_5) and [Flight 7](https://en.wikipedia.org/wiki/Starship_flight_test_7) | Booster landing burn of 24 s |
-| 7 | Wikipedia, [Flight 15](https://en.wikipedia.org/wiki/Starship_flight_test_15) | Ship landing burn: 3 to 2 engines after 5 s, 2 to 1 after 11 s, cutoff after 12 s |
+| 7 | Wikipedia, [Flight 15](https://en.wikipedia.org/wiki/Starship_flight_test_15) | Ship landing burn: 3 to 2 engines after 5 s, 2 to 1 after 11 s, cutoff after 12 s. Times of the whole mission, 276 x 278 km orbit tilted by 30.5° |
 
 ## Vehicle
 
 | # | Source | Used for |
 |---|---|---|
 | 8 | M. Herberhold et al., CEAS Space Journal, 2025, [doi:10.1007/s12567-025-00625-8](https://doi.org/10.1007/s12567-025-00625-8) (DLR) | Drag of the descending booster over Mach number (Fig. 6), dry mass estimates, sea-level specific impulse of 326 to 329 s, 13 engines from below 2 km, deceleration over 50 m/s² to about 60 m/s, belly fall at about 100 m/s |
-| 9 | Wikipedia, [Starship](https://en.wikipedia.org/wiki/SpaceX_Starship), [Super Heavy](https://en.wikipedia.org/wiki/SpaceX_Super_Heavy), [Starship spacecraft](https://en.wikipedia.org/wiki/SpaceX_Starship_%28spacecraft%29), [Raptor](https://en.wikipedia.org/wiki/SpaceX_Raptor) | V3 sizes, 33 engines with 13 for landing, three grid fins, Raptor 3 thrust of 2452 kN at sea level, nozzle size |
+| 9 | Wikipedia, [Starship](https://en.wikipedia.org/wiki/SpaceX_Starship), [Super Heavy](https://en.wikipedia.org/wiki/SpaceX_Super_Heavy), [Starship spacecraft](https://en.wikipedia.org/wiki/SpaceX_Starship_%28spacecraft%29), [Raptor](https://en.wikipedia.org/wiki/SpaceX_Raptor) | V3 sizes, 33 engines with 13 for landing, three grid fins, Raptor 3 thrust of 2452 kN at sea level and 2697 kN in vacuum, specific impulse, propellant masses, nozzle size |
 | 10 | Everyday Astronaut, [Starship's belly flop maneuver](https://everydayastronaut.com/starships-belly-flop-maneuver/), 2021 | Speed before the flip, 40 % lowest throttle (early vehicles) |
 
 ## Site
@@ -44,3 +44,10 @@ timing targets therefore come from earlier flights.
 | # | Source | Used for |
 |---|---|---|
 | 13 | International Standard Atmosphere, ISO 2533:1975 | Density and speed of sound below 11 km |
+| 14 | U.S. Standard Atmosphere, 1976 | Air up to orbit in the far flight |
+
+## Earth picture
+
+| # | Source | Used for |
+|---|---|---|
+| 15 | NASA Visible Earth, [Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble), public domain | Globe. Downloaded by LunCoSim, address in `Assets.toml` |
