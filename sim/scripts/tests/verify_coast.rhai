@@ -24,6 +24,7 @@ fn on_tick(me, ctx) {
     let turn_min = (f.clock_s - 1576.4) / f.orbits / 60.0;
     catch_checks::report(this.source, [
         catch_checks::requirement("SS-013", "OrbitKept", "stagingHandover", "SameClimb", #{ metres: gap.metres, speedMps: gap.mps, shipKm: 275.0 }),
+        catch_checks::requirement("SS-017", "OrbitKept", "propellantHandover", "SamePropellant", #{ tonnes: (f.propellant_kg / 1000.0 - 32.893).abs() }),
         catch_checks::requirement("SS-019", "OrbitKept", "timeRoundTheEarth", "TurnLikeFlight16", #{ errorMin: (turn_min - 89.59).abs(), turns: f.orbits }),
     ], "COAST", "STARSHIP_COAST");
 }

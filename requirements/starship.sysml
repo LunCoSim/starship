@@ -133,7 +133,7 @@ package Starship {
         require NoFailedChecks;
     }
     requirement def PropellantHandover {
-        doc /* The far flight shall end with the propellant its landing scene starts with, within 5 t. Rationale: the parts must make one flight. Verification: test. */
+        doc /* Each part of the flight shall end with the propellant the next part starts with, within 5 t. Rationale: the parts must make one flight. Verification: test. */
         require SamePropellant;
     }
     requirement <'SS-001'> boosterBurn : BoosterBurn { subject design : Recovery; }
@@ -282,6 +282,7 @@ package Starship {
             verify stagingHandover;
             verify orbit;
             verify shipTimes;
+            verify propellantHandover;
         }
     }
     verification def OrbitKept {
@@ -289,6 +290,7 @@ package Starship {
         objective {
             verify stagingHandover;
             verify timeRoundTheEarth;
+            verify propellantHandover;
         }
     }
     verification def ShipReturned {
