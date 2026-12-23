@@ -1,0 +1,536 @@
+{
+ "attribution": "© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright",
+ "frame": "metres from the Pad 2 launch mount (25.996766 N, 97.158042 W): x east, z south",
+ "structures": [
+  {
+   "osm_way": 732730820,
+   "kind": "Starhopper",
+   "x": 64.8,
+   "z": -200.5,
+   "length": 17.4,
+   "width": 20.0,
+   "heading_deg": 175.3,
+   "height": "17.9"
+  },
+  {
+   "osm_way": 842244220,
+   "kind": "storage_tank",
+   "x": 34.5,
+   "z": -59.7,
+   "length": 3.3,
+   "width": 3.3,
+   "heading_deg": 166.7,
+   "height": null
+  },
+  {
+   "osm_way": 842244221,
+   "kind": "storage_tank",
+   "x": 29.8,
+   "z": -61.0,
+   "length": 3.4,
+   "width": 3.3,
+   "heading_deg": -14.9,
+   "height": null
+  },
+  {
+   "osm_way": 968227813,
+   "kind": "Starbase Integration Tower 1",
+   "x": 330.7,
+   "z": 70.8,
+   "length": 12.9,
+   "width": 12.2,
+   "heading_deg": -124.6,
+   "height": "143"
+  },
+  {
+   "osm_way": 1002874660,
+   "kind": "storage_tank",
+   "x": 358.1,
+   "z": -27.5,
+   "length": 50.1,
+   "width": 6.5,
+   "heading_deg": 77.0,
+   "height": "7.1"
+  },
+  {
+   "osm_way": 1002874661,
+   "kind": "storage_tank",
+   "x": 365.9,
+   "z": -25.8,
+   "length": 50.1,
+   "width": 6.5,
+   "heading_deg": 77.0,
+   "height": "7.1"
+  },
+  {
+   "osm_way": 1240890702,
+   "kind": "storage_tank",
+   "x": 261.4,
+   "z": -45.4,
+   "length": 48.4,
+   "width": 5.8,
+   "heading_deg": -103.0,
+   "height": null
+  },
+  {
+   "osm_way": 1240890703,
+   "kind": "storage_tank",
+   "x": 268.1,
+   "z": -43.7,
+   "length": 48.4,
+   "width": 5.9,
+   "heading_deg": 76.8,
+   "height": null
+  },
+  {
+   "osm_way": 1240890704,
+   "kind": "storage_tank",
+   "x": 275.8,
+   "z": -41.7,
+   "length": 47.7,
+   "width": 5.6,
+   "heading_deg": -103.1,
+   "height": null
+  },
+  {
+   "osm_way": 1240890705,
+   "kind": "storage_tank",
+   "x": 282.3,
+   "z": -40.6,
+   "length": 48.4,
+   "width": 5.7,
+   "heading_deg": 76.7,
+   "height": null
+  },
+  {
+   "osm_way": 1240890706,
+   "kind": "storage_tank",
+   "x": 288.7,
+   "z": -39.1,
+   "length": 48.4,
+   "width": 5.7,
+   "heading_deg": -103.1,
+   "height": null
+  },
+  {
+   "osm_way": 1240890707,
+   "kind": "storage_tank",
+   "x": 295.3,
+   "z": -37.6,
+   "length": 48.4,
+   "width": 5.7,
+   "heading_deg": -103.4,
+   "height": null
+  },
+  {
+   "osm_way": 1248980685,
+   "kind": "storage_tank",
+   "x": 254.6,
+   "z": -47.1,
+   "length": 48.4,
+   "width": 5.8,
+   "heading_deg": -103.2,
+   "height": null
+  },
+  {
+   "osm_way": 1248980686,
+   "kind": "storage_tank",
+   "x": 247.9,
+   "z": -48.7,
+   "length": 48.4,
+   "width": 5.9,
+   "heading_deg": -103.3,
+   "height": null
+  },
+  {
+   "osm_way": 1248980687,
+   "kind": "storage_tank",
+   "x": 241.2,
+   "z": -50.4,
+   "length": 48.4,
+   "width": 5.7,
+   "heading_deg": 76.6,
+   "height": null
+  },
+  {
+   "osm_way": 1249367933,
+   "kind": "storage_tank",
+   "x": 314.9,
+   "z": -62.1,
+   "length": 2.9,
+   "width": 1.5,
+   "heading_deg": 165.5,
+   "height": null
+  },
+  {
+   "osm_way": 1254512852,
+   "kind": "storage_tank",
+   "x": 266.9,
+   "z": -81.7,
+   "length": 2.8,
+   "width": 2.8,
+   "heading_deg": 38.2,
+   "height": "6"
+  },
+  {
+   "osm_way": 1254512853,
+   "kind": "storage_tank",
+   "x": 270.4,
+   "z": -80.8,
+   "length": 2.8,
+   "width": 2.8,
+   "heading_deg": 18.6,
+   "height": "6"
+  },
+  {
+   "osm_way": 1295515346,
+   "kind": "storage_tank",
+   "x": 232.7,
+   "z": -52.3,
+   "length": 48.4,
+   "width": 6.0,
+   "heading_deg": 77.2,
+   "height": null
+  },
+  {
+   "osm_way": 1352374668,
+   "kind": "storage_tank",
+   "x": 219.2,
+   "z": -55.3,
+   "length": 48.4,
+   "width": 6.0,
+   "heading_deg": 77.2,
+   "height": null
+  },
+  {
+   "osm_way": 1352374669,
+   "kind": "storage_tank",
+   "x": 225.9,
+   "z": -53.8,
+   "length": 48.4,
+   "width": 6.0,
+   "heading_deg": -102.8,
+   "height": null
+  },
+  {
+   "osm_way": 1454334525,
+   "kind": "storage_tank",
+   "x": 103.7,
+   "z": -92.3,
+   "length": 2.8,
+   "width": 2.8,
+   "heading_deg": 18.6,
+   "height": null
+  },
+  {
+   "osm_way": 1454334526,
+   "kind": "storage_tank",
+   "x": 99.0,
+   "z": -93.5,
+   "length": 2.8,
+   "width": 2.8,
+   "heading_deg": 18.6,
+   "height": null
+  },
+  {
+   "osm_way": 1454334527,
+   "kind": "storage_tank",
+   "x": 85.3,
+   "z": -96.7,
+   "length": 2.8,
+   "width": 2.8,
+   "heading_deg": 18.6,
+   "height": null
+  },
+  {
+   "osm_way": 1454334528,
+   "kind": "storage_tank",
+   "x": 80.9,
+   "z": -97.8,
+   "length": 2.8,
+   "width": 2.8,
+   "heading_deg": 18.6,
+   "height": null
+  },
+  {
+   "osm_way": 1454334529,
+   "kind": "storage_tank",
+   "x": 198.6,
+   "z": -38.9,
+   "length": 2.8,
+   "width": 2.8,
+   "heading_deg": 18.6,
+   "height": null
+  },
+  {
+   "osm_way": 1454334530,
+   "kind": "storage_tank",
+   "x": 192.7,
+   "z": -40.3,
+   "length": 2.8,
+   "width": 2.8,
+   "heading_deg": 18.6,
+   "height": null
+  },
+  {
+   "osm_way": 1454334531,
+   "kind": "storage_tank",
+   "x": 67.1,
+   "z": -71.9,
+   "length": 39.2,
+   "width": 3.4,
+   "heading_deg": 75.5,
+   "height": null
+  },
+  {
+   "osm_way": 1454334532,
+   "kind": "storage_tank",
+   "x": 63.5,
+   "z": -72.9,
+   "length": 39.2,
+   "width": 3.3,
+   "heading_deg": -104.6,
+   "height": null
+  },
+  {
+   "osm_way": 1454334533,
+   "kind": "storage_tank",
+   "x": 59.7,
+   "z": -73.9,
+   "length": 39.2,
+   "width": 3.5,
+   "heading_deg": 75.4,
+   "height": null
+  },
+  {
+   "osm_way": 1454334534,
+   "kind": "storage_tank",
+   "x": 56.0,
+   "z": -74.9,
+   "length": 39.2,
+   "width": 3.4,
+   "heading_deg": 75.1,
+   "height": null
+  },
+  {
+   "osm_way": 1454334535,
+   "kind": "storage_tank",
+   "x": 79.4,
+   "z": -68.1,
+   "length": 26.2,
+   "width": 3.5,
+   "heading_deg": -104.6,
+   "height": null
+  },
+  {
+   "osm_way": 1454334536,
+   "kind": "storage_tank",
+   "x": 83.2,
+   "z": -67.1,
+   "length": 26.1,
+   "width": 3.6,
+   "heading_deg": -104.8,
+   "height": null
+  },
+  {
+   "osm_way": 1454334537,
+   "kind": "storage_tank",
+   "x": 86.9,
+   "z": -66.1,
+   "length": 26.0,
+   "width": 3.5,
+   "heading_deg": -104.6,
+   "height": null
+  },
+  {
+   "osm_way": 1454334538,
+   "kind": "storage_tank",
+   "x": 90.5,
+   "z": -65.2,
+   "length": 25.9,
+   "width": 3.4,
+   "heading_deg": -104.2,
+   "height": null
+  },
+  {
+   "osm_way": 1454334540,
+   "kind": "storage_tank",
+   "x": 249.8,
+   "z": -85.2,
+   "length": 2.8,
+   "width": 2.8,
+   "heading_deg": 18.6,
+   "height": "6"
+  },
+  {
+   "osm_way": 1454334541,
+   "kind": "storage_tank",
+   "x": 235.3,
+   "z": -88.9,
+   "length": 2.8,
+   "width": 2.8,
+   "heading_deg": 18.6,
+   "height": "6"
+  },
+  {
+   "osm_way": 1486752425,
+   "kind": "storage_tank",
+   "x": 415.0,
+   "z": -26.9,
+   "length": 31.4,
+   "width": 8.0,
+   "heading_deg": -102.8,
+   "height": null
+  },
+  {
+   "osm_way": 1486752426,
+   "kind": "storage_tank",
+   "x": 423.8,
+   "z": -24.9,
+   "length": 31.4,
+   "width": 8.1,
+   "heading_deg": 77.2,
+   "height": null
+  },
+  {
+   "osm_way": 1527519847,
+   "kind": "storage_tank",
+   "x": 392.5,
+   "z": -19.9,
+   "length": 48.4,
+   "width": 5.7,
+   "heading_deg": -103.4,
+   "height": null
+  },
+  {
+   "osm_way": 1527519848,
+   "kind": "storage_tank",
+   "x": 386.1,
+   "z": -21.6,
+   "length": 48.4,
+   "width": 5.7,
+   "heading_deg": -103.4,
+   "height": null
+  },
+  {
+   "osm_way": 1527519849,
+   "kind": "storage_tank",
+   "x": 379.6,
+   "z": -23.2,
+   "length": 48.4,
+   "width": 5.7,
+   "heading_deg": -103.4,
+   "height": null
+  },
+  {
+   "osm_way": 1527519850,
+   "kind": "storage_tank",
+   "x": 373.1,
+   "z": -24.7,
+   "length": 48.4,
+   "width": 5.7,
+   "heading_deg": -103.4,
+   "height": null
+  },
+  {
+   "osm_way": 1527519851,
+   "kind": "storage_tank",
+   "x": 52.3,
+   "z": -75.9,
+   "length": 39.2,
+   "width": 3.4,
+   "heading_deg": -105.0,
+   "height": null
+  },
+  {
+   "osm_way": 1527519852,
+   "kind": "storage_tank",
+   "x": 94.4,
+   "z": -64.2,
+   "length": 25.8,
+   "width": 3.6,
+   "heading_deg": -104.4,
+   "height": null
+  },
+  {
+   "osm_way": 1527519853,
+   "kind": "storage_tank",
+   "x": 98.4,
+   "z": -63.3,
+   "length": 25.8,
+   "width": 3.5,
+   "heading_deg": -104.3,
+   "height": null
+  },
+  {
+   "osm_way": 1534183741,
+   "kind": "storage_tank",
+   "x": 301.5,
+   "z": -36.1,
+   "length": 48.4,
+   "width": 5.7,
+   "heading_deg": -103.4,
+   "height": null
+  },
+  {
+   "osm_way": 1534183742,
+   "kind": "storage_tank",
+   "x": 307.7,
+   "z": -34.6,
+   "length": 48.4,
+   "width": 5.7,
+   "heading_deg": -103.4,
+   "height": null
+  },
+  {
+   "osm_way": 1534183743,
+   "kind": "storage_tank",
+   "x": 351.2,
+   "z": -30.0,
+   "length": 48.4,
+   "width": 5.7,
+   "heading_deg": -103.4,
+   "height": null
+  },
+  {
+   "osm_way": 1534183744,
+   "kind": "storage_tank",
+   "x": 344.8,
+   "z": -31.7,
+   "length": 48.4,
+   "width": 5.7,
+   "heading_deg": -103.4,
+   "height": null
+  },
+  {
+   "osm_way": 1534183745,
+   "kind": "storage_tank",
+   "x": 333.4,
+   "z": -60.7,
+   "length": 2.8,
+   "width": 2.8,
+   "heading_deg": 38.2,
+   "height": "6"
+  },
+  {
+   "osm_way": 1550356734,
+   "kind": "storage_tank",
+   "x": 338.0,
+   "z": -33.1,
+   "length": 48.4,
+   "width": 5.7,
+   "heading_deg": -103.4,
+   "height": null
+  },
+  {
+   "osm_way": 1550356735,
+   "kind": "storage_tank",
+   "x": 331.7,
+   "z": -34.5,
+   "length": 48.4,
+   "width": 5.7,
+   "heading_deg": -103.4,
+   "height": null
+  }
+ ]
+}

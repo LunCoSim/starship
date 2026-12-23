@@ -1,0 +1,23 @@
+#usda 1.0
+(
+    defaultPrim = "ShipCatch"
+    doc = "Ship catch as flown."
+    metersPerUnit = 1.0
+    upAxis = "Y"
+)
+
+def Xform "ShipCatch" (
+    prepend references = @../ship_catch.usda@
+)
+{
+    def Scope "Verification"
+    {
+        def Scope "Observer" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
+        )
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @../../scripts/tests/verify_ship.rhai@
+        }
+    }
+}

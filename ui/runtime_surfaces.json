@@ -1,0 +1,73 @@
+{
+  "kind": "lunco.runtime-ui-manifest.v1",
+  "surfaces": [
+    {
+      "id": "starship",
+      "title": "Starship Flight 16",
+      "namespace": "starship",
+      "gate": "interactive_scene_view",
+      "template": "ui/starship.html",
+      "stylesheet": "ui/starship.css",
+      "interactive": true,
+      "draggable": true,
+      "bindings": {
+        "vehicle": {
+          "source": "vehicle"
+        },
+        "phase": {
+          "source": "phase"
+        },
+        "height": {
+          "source": "height"
+        },
+        "speed": {
+          "source": "speed"
+        },
+        "mach": {
+          "source": "mach"
+        },
+        "offset": {
+          "source": "offset"
+        },
+        "tilt": {
+          "source": "tilt"
+        },
+        "engines": {
+          "source": "engines"
+        },
+        "thrust": {
+          "source": "thrust"
+        },
+        "propellant": {
+          "source": "propellant"
+        },
+        "gforce": {
+          "source": "gforce"
+        },
+        "burn": {
+          "source": "burn"
+        },
+        "arms": {
+          "source": "arms"
+        },
+        "rails": {
+          "source": "rails"
+        },
+        "wind": {
+          "source": "wind"
+        }
+      },
+      "charts": [],
+      "placement": {
+        "mode": "window",
+        "anchor": "top_right",
+        "offset": [
+          -16,
+          104
+        ],
+        "width": 350,
+        "height": 690
+      }
+    }
+  ]
+}

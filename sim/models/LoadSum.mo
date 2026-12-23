@@ -1,0 +1,52 @@
+model LoadSum
+  "Adds engine, air and rail loads into the one force and torque that act on the rigid body, in world axes"
+  input Real quat_w = 1;
+  input Real quat_x = 0;
+  input Real quat_y = 0;
+  input Real quat_z = 0;
+  input Real engine_fx = 0 "Engine force, body axes (N)";
+  input Real engine_fy = 0;
+  input Real engine_fz = 0;
+  input Real engine_tx = 0 "Engine torque, body axes (N.m)";
+  input Real engine_ty = 0;
+  input Real engine_tz = 0;
+  input Real aero_fx = 0 "Air force, world axes (N)";
+  input Real aero_fy = 0;
+  input Real aero_fz = 0;
+  input Real aero_tx = 0;
+  input Real aero_ty = 0;
+  input Real aero_tz = 0;
+  input Real rail_fx = 0 "Force of the arms, world axes (N)";
+  input Real rail_fy = 0;
+  input Real rail_fz = 0;
+  input Real rail_tx = 0;
+  input Real rail_ty = 0;
+  input Real rail_tz = 0;
+  input Real mass_kg = 1;
+  output Real force_x;
+  output Real force_y;
+  output Real force_z;
+  output Real torque_x;
+  output Real torque_y;
+  output Real torque_z;
+  output Real load_factor "Size of all forces except gravity, in weights (g)";
+protected
+  Real r11, r12, r13, r21, r22, r23, r31, r32, r33;
+equation
+  r11 = 1 - 2*(quat_y^2 + quat_z^2);
+  r12 = 2*(quat_x*quat_y - quat_w*quat_z);
+  r13 = 2*(quat_x*quat_z + quat_w*quat_y);
+  r21 = 2*(quat_x*quat_y + quat_w*quat_z);
+  r22 = 1 - 2*(quat_x^2 + quat_z^2);
+  r23 = 2*(quat_y*quat_z - quat_w*quat_x);
+  r31 = 2*(quat_x*quat_z - quat_w*quat_y);
+  r32 = 2*(quat_y*quat_z + quat_w*quat_x);
+  r33 = 1 - 2*(quat_x^2 + quat_y^2);
+  force_x = r11*engine_fx + r12*engine_fy + r13*engine_fz + aero_fx + rail_fx;
+  force_y = r21*engine_fx + r22*engine_fy + r23*engine_fz + aero_fy + rail_fy;
+  force_z = r31*engine_fx + r32*engine_fy + r33*engine_fz + aero_fz + rail_fz;
+  torque_x = r11*engine_tx + r12*engine_ty + r13*engine_tz + aero_tx + rail_tx;
+  torque_y = r21*engine_tx + r22*engine_ty + r23*engine_tz + aero_ty + rail_ty;
+  torque_z = r31*engine_tx + r32*engine_ty + r33*engine_tz + aero_tz + rail_tz;
+  load_factor = sqrt(force_x^2 + force_y^2 + force_z^2 + 1e-6)/(mass_kg*9.80665);
+end LoadSum;

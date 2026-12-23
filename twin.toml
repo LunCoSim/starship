@@ -1,0 +1,52 @@
+name = "Starship Catch"
+version = "0.1.0"
+description = "Starship Flight 16: both stages land in the arms of the Pad 2 tower at Starbase."
+
+[documents]
+runtime_ui = "ui/runtime_surfaces.json"
+
+[usd]
+default_scene = "sim/scenes/booster_catch.usda"
+scenes = ["sim/scenes/*.usda", "sim/scenes/tests/*.usda"]
+
+[sysml]
+root = "requirements/starship.sysml"
+paths = ["requirements"]
+
+# `luncosim test-twin --twin .` runs every case in its own process.
+[verification]
+[[verification.cases]]
+name = "Starship::BoosterCaught"
+scene = "sim/scenes/tests/verify_booster.usda"
+script = "sim/scripts/tests/verify_booster.rhai"
+verdict_channel = "STARSHIP_BOOSTER"
+
+[[verification.cases]]
+name = "Starship::BoosterCaughtAllEngines"
+scene = "sim/scenes/tests/verify_booster_nominal.usda"
+script = "sim/scripts/tests/verify_booster.rhai"
+verdict_channel = "STARSHIP_BOOSTER"
+
+[[verification.cases]]
+name = "Starship::BoosterCaughtInWind"
+scene = "sim/scenes/tests/verify_booster_wind.usda"
+script = "sim/scripts/tests/verify_booster.rhai"
+verdict_channel = "STARSHIP_BOOSTER"
+
+[[verification.cases]]
+name = "Starship::ShipCaught"
+scene = "sim/scenes/tests/verify_ship.usda"
+script = "sim/scripts/tests/verify_ship.rhai"
+verdict_channel = "STARSHIP_SHIP"
+
+[[verification.cases]]
+name = "Starship::ShipCaughtInWind"
+scene = "sim/scenes/tests/verify_ship_wind.usda"
+script = "sim/scripts/tests/verify_ship.rhai"
+verdict_channel = "STARSHIP_SHIP"
+
+[[verification.cases]]
+name = "Starship::MissIsReported"
+scene = "sim/scenes/tests/verify_ship_engine_out.usda"
+script = "sim/scripts/tests/verify_miss.rhai"
+verdict_channel = "STARSHIP_MISS"

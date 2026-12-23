@@ -1,0 +1,38 @@
+#usda 1.0
+(
+    defaultPrim = "BoosterCatch"
+    doc = "Booster catch with all 13 engines."
+    metersPerUnit = 1.0
+    upAxis = "Y"
+)
+
+def Xform "BoosterCatch" (
+    prepend references = @../booster_catch.usda@
+)
+{
+    def Scope "Verification"
+    {
+        def Scope "Observer" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
+        )
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @../../scripts/tests/verify_booster.rhai@
+        }
+    }
+    over "Vehicle"
+    {
+        over "Guidance"
+        {
+            double inputs:failed_engines = 0.0
+        }
+        over "Engines"
+        {
+            double inputs:failed_engines = 0.0
+        }
+        over "EngineGroups"
+        {
+            double inputs:failed_engines = 0.0
+        }
+    }
+}
