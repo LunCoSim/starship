@@ -1,4 +1,5 @@
-// The ship falls belly first, flips and hangs in the arms, in calm air and in wind.
+// The ship falls belly first, flips and hangs in the arms, in calm air, in wind
+// and with a light ship.
 const WORLD = "/ShipCatch";
 const END_S = 110.0;
 
@@ -17,6 +18,8 @@ fn on_tick(me, ctx) {
     if this.log.held < 60.0 && this.log.t < END_S { return; }
     this.done = true;
     let wind = catch_checks::outputs(WORLD + "/Vehicle/Aero", ["wind_x"]).wind_x;
-    let name = if wind > 0.5 { "ShipCaughtInWind" } else { "ShipCaught" };
+    let mass = catch_checks::outputs(WORLD + "/Vehicle/Engines", ["mass_kg", "propellant_kg"]);
+    let name = if wind > 0.5 { "ShipCaughtInWind" }
+        else if mass.mass_kg - mass.propellant_kg < 120000.0 { "ShipCaughtLight" } else { "ShipCaught" };
     catch_checks::judge(this.source, name, this.log, "ship", [3, 2, 1], "SHIP CATCH", "STARSHIP_SHIP");
 }

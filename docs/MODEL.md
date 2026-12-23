@@ -31,6 +31,8 @@ engines 560 m above the catch, flips, and goes from 3 to 2 to 1 engine.
 **Steering.** The loop steers the point the engines push straight along the
 nose (the centre of percussion), not the centre of mass. That removes the
 first sideways kick that a gimballed rocket gives in the wrong direction.
+The tilt is worked out from the thrust the engines really give, which at lowest
+throttle is more than a light ship asks for, and it allows for the wind's push.
 
 **Catch.** Each catch point is held only while it is over its rail and came down
 from above. Engines stop when the rails carry a quarter of the weight. A catch
@@ -65,7 +67,7 @@ to [REFERENCES.md](REFERENCES.md).
 | | Real flights | LunCoSim | OpenModelica |
 |---|---|---|---|
 | Booster landing burn | 24 s (Flights 5 and 7) | 24.7 s | 24.4 s |
-| Ship landing burn | 12 s (Flight 15) | 12.3 s | 12.3 s |
+| Ship landing burn | 12 s (Flight 15) | 12.4 s | 12.3 s |
 | Booster engines with one out | 5 seen on approach (Flight 16) | 12, 5, 2 | 12, 5, 2 |
 
 The OpenModelica column flies the same models with a separate body and solver
@@ -76,10 +78,12 @@ assumptions. The burn times were targets while tuning; they are not predictions.
 
 Found with `tools/openmodelica`:
 
-- Booster: caught for dry masses from 275 to 319 t and in an 8 m/s crosswind.
-- Ship: caught in a 6 m/s crosswind and at 145 t dry mass. It **misses** in a
-  10 m/s crosswind and at 110 t. With a broadside drag coefficient of 0.85 it
-  is caught but swings 9°, over the study's 6° limit.
+- Booster: caught for dry masses from 250 to 340 t and in crosswinds up to
+  25 m/s, the strongest tried.
+- Ship: caught in a 14 m/s crosswind, at 100 to 155 t dry mass and with a
+  broadside drag coefficient from 0.5 to 1.0. In a 16 m/s crosswind it hits the
+  rails at 9 m/s, and at 18 m/s it **misses**: nothing corrects its drift before
+  the engines start. At 165 t it lands too hard (3.8 m/s).
 
 These are limits of this guidance, not of the real vehicle.
 

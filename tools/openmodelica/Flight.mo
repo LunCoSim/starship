@@ -60,7 +60,9 @@ model Flight "A vehicle with its own six-degree-of-freedom body: the four models
     thrust_n = engines.thrust_n,
     engines_lit = engines.engines_lit,
     failed_engines = failed,
+    air_force_x_n = aero.force_x_n,
     air_force_y_n = aero.force_y_n,
+    air_force_z_n = aero.force_z_n,
     rail_load_n = arms.load_n,
     surface_authority_nm = aero.surface_authority_nm);
   Real p[3](start={x0, y0, z0}, each fixed=true), v[3](start={vx0, vy0, vz0}, each fixed=true);
@@ -98,6 +100,6 @@ model Ship "Ship 43: belly first, flip, catch"
     arms(base_below_m = 21, pin_height_m = 20, pin_reach_m = 5.3, rail_stiffness = 3e6, rail_damping = 6e5),
     guidance(belly_first = 1, pin_height_m = 20, engine_arm_m = 20, engines_a = 3, engines_b = 2, engines_c = 1,
       decel_a = 14, decel_b = 9, decel_c = 4, speed_b = 55, speed_c = 12, ignition_height_m = 560,
-      lateral_frequency = 0.42, lateral_decel = 3.0, percussion_m = 10.5, belly_drift_mps = 15,
-      max_tilt_rad = 0.45, attitude_frequency = 2.5, close_height_m = 45));
+      lateral_frequency = 0.5, lateral_decel = 3.0, percussion_m = 10.5, belly_drift_mps = 15,
+      max_tilt_rad = 0.6, attitude_frequency = 2.5, close_height_m = 45));
 end Ship;

@@ -46,6 +46,12 @@ script = "sim/scripts/tests/verify_ship.rhai"
 verdict_channel = "STARSHIP_SHIP"
 
 [[verification.cases]]
+name = "Starship::ShipCaughtLight"
+scene = "sim/scenes/tests/verify_ship_light.usda"
+script = "sim/scripts/tests/verify_ship.rhai"
+verdict_channel = "STARSHIP_SHIP"
+
+[[verification.cases]]
 name = "Starship::MissIsReported"
 scene = "sim/scenes/tests/verify_ship_engine_out.usda"
 script = "sim/scripts/tests/verify_miss.rhai"

@@ -343,7 +343,7 @@ def vehicle(world, c):
     rate = {f"rate_{a}": f"{V}.outputs:angvel_{a}" for a in AXES}
     g, e, ae, ar = (f"{V}/{n}.outputs:" for n in ("Guidance", "Engines", "Aero", "Arms"))
     body += program("Guidance", "../models/CatchGuidance.mo", c["guidance"], {"failed_engines": c["failed"]}, GUIDE_OUT, {**pose, **rate, "mass_kg": e+"mass_kg", "inertia_long_kgm2": e+"inertia_long_kgm2", "thrust_n": e+"thrust_n", "engines_lit": e+"engines_lit",
-        "air_force_y_n": ae+"force_y_n", "rail_load_n": ar+"load_n", "surface_authority_nm": ae+"surface_authority_nm"})
+        "air_force_x_n": ae+"force_x_n", "air_force_y_n": ae+"force_y_n", "air_force_z_n": ae+"force_z_n", "rail_load_n": ar+"load_n", "surface_authority_nm": ae+"surface_authority_nm"})
     body += program("Engines", "../models/LandingEngines.mo", c["engines"], {"failed_engines": c["failed"]}, ENGINE_OUT, {k: g+k for k in ("engines_cmd", "throttle_cmd", "gimbal_x_cmd", "gimbal_z_cmd", "roll_cmd")})
     body += program("Aero", "../models/StageAero.mo", c["aero"], {"wind_x": c.get("wind_x", 0), "wind_z": c.get("wind_z", 0)}, AERO_OUT, {**quat, **vel, **rate, "height_m": pose["position_y"], "pitch_x_cmd": g+"surface_x_cmd", "pitch_z_cmd": g+"surface_z_cmd", "roll_cmd": g+"surface_roll_cmd"})
     body += program("Arms", "../models/CatchArms.mo", c["arms"], None, ARMS_OUT, {**pose, **rate, "close_cmd": g+"close_cmd"})
@@ -386,7 +386,7 @@ _s = ring(3, 1.05, math.pi/2)
 # USD body velocities are in the body's own axes: world (0, -90, 15), belly down.
 SHIP = dict(mass=156000, ky=14.5, kr=4, position=(6, 1700, -90), velocity=(0, -15, -90), rotation=(-90, 0, 0), sun=(-37, -23, 0), shape="@../components/ship.usda@</Ship>", length=52.1, centre=5.05, failed=0,
     guidance=dict(belly_first=1, pin_height_m=20, engine_arm_m=20, engines_a=3, engines_b=2, engines_c=1, decel_a=14, decel_b=9, decel_c=4, speed_b=55, speed_c=12, ignition_height_m=560,
-        lateral_frequency=0.42, lateral_decel=3, percussion_m=10.5, belly_drift_mps=15, max_tilt_rad=0.45, attitude_frequency=2.5, close_height_m=45),
+        lateral_frequency=0.5, lateral_decel=3, percussion_m=10.5, belly_drift_mps=15, max_tilt_rad=0.6, attitude_frequency=2.5, close_height_m=45),
     engines=dict(dry_mass_kg=126000, initial_propellant_kg=30000, engine_arm_m=20, gyration_long_m=14.5, gyration_roll_m=4, roll_arm_m=1.0),
     aero=dict(length_m=52.1, surface_area_m2=90, axial_scale=0.5, pressure_centre_m=0, control_area_m2=40, control_arm_m=18, control_axial=0),
     arms=dict(base_below_m=21, pin_height_m=20, pin_reach_m=5.3, rail_stiffness=3e6, rail_damping=6e5), groups=dict(n1=1, n2=1, n3=1, n4=1, n5=1),
@@ -410,8 +410,9 @@ LAYERS = {
     "sim/scenes/tests/verify_booster.usda": lambda: verify("BoosterCatch", "booster_catch", "verify_booster", {}, "Booster catch as flown."),
     "sim/scenes/tests/verify_ship.usda": lambda: verify("ShipCatch", "ship_catch", "verify_ship", {}, "Ship catch as flown."),
     "sim/scenes/tests/verify_booster_nominal.usda": lambda: verify("BoosterCatch", "booster_catch", "verify_booster", {n: {"inputs:failed_engines": 0} for n in ("Guidance", "Engines", "EngineGroups")}, "Booster catch with all 13 engines."),
-    "sim/scenes/tests/verify_booster_wind.usda": lambda: verify("BoosterCatch", "booster_catch", "verify_booster", {"Aero": {"inputs:wind_x": 8}}, "Booster catch in an 8 m/s crosswind."),
-    "sim/scenes/tests/verify_ship_wind.usda": lambda: verify("ShipCatch", "ship_catch", "verify_ship", {"Aero": {"inputs:wind_x": 6}}, "Ship catch in a 6 m/s crosswind."),
+    "sim/scenes/tests/verify_booster_wind.usda": lambda: verify("BoosterCatch", "booster_catch", "verify_booster", {"Aero": {"inputs:wind_x": 12}}, "Booster catch in a 12 m/s crosswind."),
+    "sim/scenes/tests/verify_ship_wind.usda": lambda: verify("ShipCatch", "ship_catch", "verify_ship", {"Aero": {"inputs:wind_x": 10}}, "Ship catch in a 10 m/s crosswind."),
+    "sim/scenes/tests/verify_ship_light.usda": lambda: verify("ShipCatch", "ship_catch", "verify_ship", {"Engines": {"parameters:dry_mass_kg": 110000}}, "Ship catch at 110 t dry mass, where three engines at lowest throttle push far more than asked."),
     "sim/scenes/tests/verify_ship_engine_out.usda": lambda: verify("ShipCatch", "ship_catch", "verify_miss", {"Engines": {"inputs:failed_engines": 3}}, "Ship without engines: the twin must report a miss."),
 }
 

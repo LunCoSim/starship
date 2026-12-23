@@ -150,7 +150,7 @@ fn on_event(me, evt, ctx) {
         "starship.onboard" => this.look("Onboard"),
         "starship.free" => this.look("Avatar"),
         "starship.calm" => { write_ports(find(this.world + "/Vehicle/Aero"), [["wind_x", 0.0]]); },
-        "starship.windy" => { write_ports(find(this.world + "/Vehicle/Aero"), [["wind_x", 6.0]]); },
+        "starship.windy" => { write_ports(find(this.world + "/Vehicle/Aero"), [["wind_x", 10.0]]); },
         _ => {}
     }
 }

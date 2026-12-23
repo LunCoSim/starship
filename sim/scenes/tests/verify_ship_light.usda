@@ -1,0 +1,30 @@
+#usda 1.0
+(
+    defaultPrim = "ShipCatch"
+    doc = "Ship catch at 110 t dry mass, where three engines at lowest throttle push far more than asked."
+    metersPerUnit = 1.0
+    upAxis = "Y"
+)
+
+def Xform "ShipCatch" (
+    prepend references = @../ship_catch.usda@
+)
+{
+    def Scope "Verification"
+    {
+        def Scope "Observer" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
+        )
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @../../scripts/tests/verify_ship.rhai@
+        }
+    }
+    over "Vehicle"
+    {
+        over "Engines"
+        {
+            custom double parameters:dry_mass_kg = 110000.0
+        }
+    }
+}

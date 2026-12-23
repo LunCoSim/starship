@@ -1,7 +1,7 @@
 #usda 1.0
 (
     defaultPrim = "BoosterCatch"
-    doc = "Booster catch in an 8 m/s crosswind."
+    doc = "Booster catch in a 12 m/s crosswind."
     metersPerUnit = 1.0
     upAxis = "Y"
 )
@@ -24,7 +24,7 @@ def Xform "BoosterCatch" (
     {
         over "Aero"
         {
-            double inputs:wind_x = 8.0
+            double inputs:wind_x = 12.0
         }
     }
 }

@@ -167,6 +167,19 @@ package Starship {
             verify engineSequence;
         }
     }
+    verification def ShipCaughtLight {
+        subject design : Recovery;
+        objective {
+            verify shipBurn;
+            verify softCatch;
+            verify onTheRails;
+            verify railLoad;
+            verify swing;
+            verify propellantMargin;
+            verify towerClearance;
+            verify engineSequence;
+        }
+    }
     verification def MissIsReported {
         subject design : Recovery;
         objective {

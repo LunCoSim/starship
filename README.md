@@ -23,7 +23,7 @@ Clips: [booster](media/booster_catch.mp4), [ship](media/ship_catch.mp4).
 
 The booster scene starts at 4 km. The panel on the right shows height, speed,
 engines, propellant and the load on the rails. Its buttons switch between
-booster and ship, restart the flight, set a 6 m/s crosswind and change the
+booster and ship, restart the flight, set a 10 m/s crosswind and change the
 camera. The **Time** menu runs it up to 64 times faster.
 
 ## What is real and what is assumed
@@ -38,7 +38,7 @@ where it breaks.
 | | Real flights | This twin |
 |---|---|---|
 | Booster landing burn | 24 s (Flights 5 and 7) | 24.7 s |
-| Ship landing burn | 12 s (Flight 15) | 12.3 s |
+| Ship landing burn | 12 s (Flight 15) | 12.4 s |
 
 The burn times were targets while tuning, so they show consistency, not
 prediction.
@@ -49,9 +49,9 @@ prediction.
 LUNCOSIM=/path/to/luncosim tools/test.sh
 ```
 
-flies six cases and judges them against ten requirements in
+flies seven cases and judges them against ten requirements in
 [requirements/starship.sysml](requirements/starship.sysml): both catches, the
-booster with all engines, both in crosswind, and a ship whose engines do not
+booster with all engines, both in crosswind, a light ship, and a ship whose engines do not
 light, which must be reported as a miss.
 
 `tools/openmodelica/run.sh Booster` (or `Ship`) flies the same models in

@@ -51,7 +51,9 @@ model CatchGuidance
   input Real thrust_n = 0;
   input Real engines_lit = 0;
   input Real failed_engines = 0 "Engines known not to light";
+  input Real air_force_x_n = 0;
   input Real air_force_y_n = 0;
+  input Real air_force_z_n = 0;
   input Real rail_load_n = 0;
   input Real surface_authority_nm = 1e7 "Largest torque of the control surfaces (N.m)";
   output Real engines_cmd;
@@ -88,6 +90,8 @@ protected
   Real sx, sz, svx, svz, sd, sv "Offset and speed of the centre of percussion from the aim, distance, planned speed";
   Real ax_cmd, az_cmd, ay_cmd, lat, lat_max, scale;
   Real fy "Upward thrust asked for (N)";
+  Real fd "Upward thrust to expect: the engines cannot throttle down to every demand (N)";
+  Real fx_n, fz_n "Sideways thrust asked for (N)";
   Real n_c "Engines wanted in the last part";
   Real dx, dy, dz, dn "Wanted nose direction";
   Real belly_pitch;
@@ -152,17 +156,22 @@ equation
   ay_cmd = (if h > hb then decel_a elseif h > hc then decel_b else decel_c)
     *(if h > 0 then 1 else 0) + 1.2*(vv - speed_reference_mps);
   fy = max(0.2*mass_kg*g, mass_kg*(g + ay_cmd) - air_force_y_n);
-  lat = sqrt(ax_cmd^2 + az_cmd^2 + 1e-9);
-  lat_max = tan(max_tilt_rad)*fy/mass_kg;
+  // The tilt follows from the thrust there is. Taken from the demand alone, every
+  // sideways correction of a light vehicle at lowest throttle would be too strong.
+  fd = if upright > 0.5 then max(fy, thrust_n*ny) else fy;
+  fx_n = ax_cmd*mass_kg - air_force_x_n;
+  fz_n = az_cmd*mass_kg - air_force_z_n;
+  lat = sqrt(fx_n^2 + fz_n^2 + 1);
+  lat_max = tan(max_tilt_rad)*fd;
   scale = min(1, lat_max/lat);
   belly_pitch = max(-0.2, min(0.2, 0.05*(belly_drift_mps - velocity_z)));
-  dn = sqrt((ax_cmd*scale*mass_kg)^2 + fy^2 + (az_cmd*scale*mass_kg)^2 + 1);
+  dn = sqrt((fx_n*scale)^2 + fd^2 + (fz_n*scale)^2 + 1);
   // Before the burn the booster points engines into the motion; the ship lies flat.
-  dx = if burning > 0.5 then ax_cmd*scale*mass_kg/dn elseif phase > 3.5 then 0
+  dx = if burning > 0.5 then fx_n*scale/dn elseif phase > 3.5 then 0
     elseif belly_first > 0.5 then 0 else -velocity_x/sqrt(velocity_x^2 + velocity_y^2 + velocity_z^2 + 1);
-  dy = if burning > 0.5 then fy/dn elseif phase > 3.5 then 1
+  dy = if burning > 0.5 then fd/dn elseif phase > 3.5 then 1
     elseif belly_first > 0.5 then sin(belly_pitch) else -velocity_y/sqrt(velocity_x^2 + velocity_y^2 + velocity_z^2 + 1);
-  dz = if burning > 0.5 then az_cmd*scale*mass_kg/dn elseif phase > 3.5 then 0
+  dz = if burning > 0.5 then fz_n*scale/dn elseif phase > 3.5 then 0
     elseif belly_first > 0.5 then -cos(belly_pitch) else -velocity_z/sqrt(velocity_x^2 + velocity_y^2 + velocity_z^2 + 1);
   ex = ny*dz - nz*dy;
   ey = nz*dx - nx*dz;

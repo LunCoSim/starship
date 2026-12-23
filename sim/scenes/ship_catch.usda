@@ -121,11 +121,11 @@ def Xform "ShipCatch"
             custom double parameters:speed_b = 55.0
             custom double parameters:speed_c = 12.0
             custom double parameters:ignition_height_m = 560.0
-            custom double parameters:lateral_frequency = 0.42
+            custom double parameters:lateral_frequency = 0.5
             custom double parameters:lateral_decel = 3.0
             custom double parameters:percussion_m = 10.5
             custom double parameters:belly_drift_mps = 15.0
-            custom double parameters:max_tilt_rad = 0.45
+            custom double parameters:max_tilt_rad = 0.6
             custom double parameters:attitude_frequency = 2.5
             custom double parameters:close_height_m = 45.0
             double inputs:failed_engines = 0.0
@@ -146,7 +146,9 @@ def Xform "ShipCatch"
             double inputs:inertia_long_kgm2.connect = </ShipCatch/Vehicle/Engines.outputs:inertia_long_kgm2>
             double inputs:thrust_n.connect = </ShipCatch/Vehicle/Engines.outputs:thrust_n>
             double inputs:engines_lit.connect = </ShipCatch/Vehicle/Engines.outputs:engines_lit>
+            double inputs:air_force_x_n.connect = </ShipCatch/Vehicle/Aero.outputs:force_x_n>
             double inputs:air_force_y_n.connect = </ShipCatch/Vehicle/Aero.outputs:force_y_n>
+            double inputs:air_force_z_n.connect = </ShipCatch/Vehicle/Aero.outputs:force_z_n>
             double inputs:rail_load_n.connect = </ShipCatch/Vehicle/Arms.outputs:load_n>
             double inputs:surface_authority_nm.connect = </ShipCatch/Vehicle/Aero.outputs:surface_authority_nm>
             double outputs:engines_cmd
