@@ -62,21 +62,35 @@ of five layers, which radiates most of it away, and the rest warms the steel.
 
 ### Picture only
 
-The shaders in `sim/shaders` draw what the models do not compute. Their colours and
-brightness are set by eye.
+The shaders in `sim/shaders` draw what the models compute, and no model reads them.
+Their colours, and the brightness at full thrust and at the largest heating, are set by eye.
 
 | Shader | Draws | Follows |
 |---|---|---|
-| `entry_glow.wesl` | Glowing air on the tiled side, wake, hot tiles | Heating, in four steps |
-| `flame.wesl` | Engine flames: narrow with shock diamonds near the ground, a fan in space | Height, in four steps; engines on or off |
+| `entry_glow.wesl` | Glowing air on the tiled side, wake, hot tiles | `ShipFlight.heating_w_m2` and `HeatShield.surface_k` |
+| `flame.wesl` | Engine flames: narrow with shock diamonds near the ground, a fan in space | Engines that burn, thrust and air pressure of the stage's flight model |
 | `sky.wesl`, `haze.wesl`, `air.wesl` | Sky, stars, blue rim and veil over the ground | Camera height and sun |
 | `hull_steel.wesl`, `heat_tiles.wesl` | Welded rings, hexagonal tiles | |
 
-The glow and the flames go in steps because a window of LunCoSim 0.6.0-nightly.184.1
-refuses new shader values while a scene runs
-([task](https://hyperdrive.lunco.space/r/0c5b8c67-42b9-4e20-95a2-2cf883659384), team
-access). Each step is a volume of its own, fixed to its stage on an arm of 200 km. Half a
-turn of the arm takes it out of sight; `mission.rhai` and `display.rhai` do that.
+Each stage has one flame and the ship one glow. A connection in the scene carries the
+model's value to the shader at every step, so the picture changes as smoothly as the
+model does. No script sets them. LunCoSim takes such a connection on the mesh that the
+material is bound to, for a value that the material declares.
+
+- **Flame.** Its radius goes with the square root of the engines that burn (the exit
+  area adds up), its brightness with the thrust of each. The shape goes from the column
+  to the fan with the logarithm of the air pressure. In the landing scenes
+  `LandingEngines.mo` starts and stops the thrust itself. A far flight takes thrust at
+  once; there `flame_engines` and `flame_thrust_n` follow with the same time constant,
+  0.25 s, counted on screen in time-lapse.
+- **Flame light.** The lamp in the flame gives `flame_light_lm`: 0.02 % of the jet power
+  as light, 200 lm for each watt of it, the values of LunCoSim's
+  `LunCo.Propulsion.PlumePhotometry`.
+- **Glow.** The air shines in proportion to the heating, full at 181.4 kW/m². The tiles
+  shine as a black body at their outer face's temperature (Wien's law at 610, 550 and
+  465 nm), with the colour of 1376 K at the peak. Both peaks are this flight's, from
+  `tools/openmodelica/run.sh Return`; after a change to the return, read them again and
+  set `PEAK_HEATING` and `PEAK_TILE` in `tools/build_scenes.py`.
 
 **Known fault: the ground jitters at high speed.** LunCoSim smooths a scripted object
 between two steps, but not in a step that takes it into another cell of its 2 km grid
@@ -138,6 +152,11 @@ to [REFERENCES.md](REFERENCES.md).
 | Arm swing | 25 m arms, 30° open, 9°/s | Length and place from 11, the rest chosen |
 | Start of each scene | 4 km at 390 m/s; 1.7 km at 90 m/s | Chosen to match the burn times |
 | Approach from the south, slope 1 in 10 | | Chosen |
+| Flame's start and end | 0.25 s | Chosen, as the landing engines' start |
+| Flame length with n of N engines | (n/N)^(1/3) | Chosen, between separate jets (no change) and one merged jet (square root) |
+| Flame is a full fan below | 403 Pa (38 km) | By eye |
+| Light from a flame | 0.02 % of the jet power, 200 lm/W | LunCoSim's `PlumePhotometry` defaults |
+| Light of the hot air | In proportion to the heating | Chosen; the true light rises faster with speed |
 
 ### Far flight
 
@@ -217,7 +236,8 @@ These are limits of this guidance, not of the real vehicle.
 
 ## Left out
 
-- Attitude control, engine start-up and propellant settling in the far flight.
+- Attitude control and propellant settling in the far flight. Its engines give their thrust at
+  once; only the flame starts and ends gradually.
 - Heat flowing sideways between tiles, gaps, melting, and heating of flaps and nose tip.
 - Air drag in orbit, and the pull of the Moon and the Sun.
 - Propellant slosh, bending of the hull, arms and tower.

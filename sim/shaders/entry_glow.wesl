@@ -8,15 +8,26 @@ import bevy_pbr::render::view_transformations::{frag_coord_to_ndc, position_ndc_
 //! Local frame: the ship's, in metres. +Y to the nose, tiles on -Z.
 //!
 //! Three parts: a thin bright layer in front of the tiled side, a wake of hot gas that streams off
-//! the edges, and the glow of the tiles themselves where a ray ends on them. `heat` (0 to 1) is the
-//! heating as a share of its peak. The heating comes from ShipFlight.mo; colours are set by eye.
+//! the edges, and the glow of the tiles themselves where a ray ends on them.
+//!
+//! The flight sets the brightness, through connections in the scene. The hot air shines in
+//! proportion to the heating that ShipFlight.mo works out (Sutton and Graves), full at
+//! `peak_heating_w_m2`. The tiles shine as a black body at the temperature that HeatShield.mo gives
+//! their outer face: Wien's law at 610, 550 and 465 nm, with the colour it has at `peak_tile_k`.
+//! That the air's light goes with the heating, its colours and the brightness at the peak are set by eye.
 
-//!@default heat        1.0
+//!@default heating_w_m2       181400.0
+//!@default peak_heating_w_m2  181400.0
+//!@default tile_k             1376.0
+//!@default peak_tile_k        1376.0
 //!@default attack_deg  51.0
 //!@default brightness  1.0
 //!@default steps       30.0
 struct Material {
-    heat: f32,
+    heating_w_m2: f32,
+    peak_heating_w_m2: f32,
+    tile_k: f32,
+    peak_tile_k: f32,
     attack_deg: f32,
     brightness: f32,
     steps: f32,
@@ -27,6 +38,15 @@ const HIGH = vec3<f32>(16.0, 38.0, 78.0);
 // The layer ends inside the box, or the box would show as straight edges.
 const REACH = 6.8;
 const WAKE_STEPS = 28.0;
+
+/// The heating as a share of its peak.
+fn heat() -> f32 { return clamp(mat.heating_w_m2/max(mat.peak_heating_w_m2, 1.0), 0.0, 1.2); }
+/// A black body at the tiles' temperature against one at the peak, in red, green and blue.
+/// 23587, 26160 and 30942 K are hc/(k*wavelength); the colour is that of a black body at 1376 K.
+fn tile_light() -> vec3<f32> {
+    let t = max(mat.tile_k, 200.0);
+    return vec3<f32>(1.0, 0.259, 0.0186)*exp(-vec3<f32>(23587.0, 26160.0, 30942.0)*(1.0/t - 1.0/max(mat.peak_tile_k, 200.0)));
+}
 
 fn hash(p: vec3<f32>) -> f32 {
     var q = fract(p*0.1031); q += dot(q, q.zyx + 31.32);
@@ -80,7 +100,7 @@ fn wake(q: vec3<f32>, step: f32) -> vec3<f32> {
     let streak = coarse*0.65 + fine*0.35;
     let sheet = exp(-pow((side - edge)/w, 2.0)); let fill = 1.0 - smoothstep(0.2, 1.1, side/edge);
     let ends = smoothstep(-26.0, -20.0, y)*(1.0 - smoothstep(29.0, 34.0, y));
-    let run = exp(-s/(6.0 + 13.0*mat.heat))*(1.0 - smoothstep(45.0, 70.0, s))*smoothstep(1.0, 7.0, s)*ends*smoothstep(0.2, 0.85, streak);
+    let run = exp(-s/(6.0 + 13.0*heat()))*(1.0 - smoothstep(45.0, 70.0, s))*smoothstep(1.0, 7.0, s)*ends*smoothstep(0.2, 0.85, streak);
     return (mix(vec3<f32>(1.0, 0.36, 0.17), vec3<f32>(0.72, 0.2, 0.46), clamp(s/45.0, 0.0, 1.0))*sheet*0.26 + vec3<f32>(0.8, 0.26, 0.36)*fill*0.03)*run;
 }
 
@@ -105,7 +125,9 @@ fn shade(input: VertexOutput, front: bool, depth: f32) -> vec4<f32> {
     let a = (LOW - eye)/safe; let b = (HIGH - eye)/safe; let near = min(a, b); let far = max(a, b);
     let from_m = max(0.0, max(near.x, max(near.y, near.z))); let to_m = min(solid, min(far.x, min(far.y, far.z)));
     let inside = all(eye > LOW) && all(eye < HIGH);
-    if front == inside || to_m <= from_m || mat.heat <= 0.0 { return vec4<f32>(0.0); }
+    let share = heat(); let hot = tile_light();
+    // Nothing to see: the air gives no light and the tiles are below a dull red.
+    if front == inside || to_m <= from_m || (share <= 0.002 && hot.x < 0.002) { return vec4<f32>(0.0); }
     let tilt = radians(mat.attack_deg); let wind = vec3<f32>(0.0, -cos(tilt), sin(tilt));
     let start = jitter(input.position.xy); var light = vec3<f32>(0.0);
     // The layer: long steps far from the ship, short ones close to it.
@@ -127,10 +149,10 @@ fn shade(input: VertexOutput, front: bool, depth: f32) -> vec4<f32> {
         let count = clamp(ceil((out_m - in_m)/0.8), 4.0, WAKE_STEPS); let step = (out_m - in_m)/count;
         for (var i = 0.0; i < count; i += 1.0) { light += wake(e + r*(in_m + (i + start)*step), step)*step; }
     }
-    light *= mat.heat*mat.heat;
+    light *= share;
     if solid <= to_m {
         let p = eye + ray*solid;
-        if ship(p) < 0.4 { light += vec3<f32>(1.0, 0.2, 0.035)*smoothstep(0.0, 0.9, -dot(outward(p), wind))*mat.heat*mat.heat*(0.25 + 0.3*noise(p*0.35)); }
+        if ship(p) < 0.4 { light += hot*smoothstep(0.0, 0.9, -dot(outward(p), wind))*(0.25 + 0.3*noise(p*0.35)); }
     }
     return vec4<f32>(light*mat.brightness, 0.0);
 }

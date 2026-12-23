@@ -42,6 +42,7 @@ model LaunchFlight "Liftoff to the booster's arrival over the pad: a point mass 
   parameter Real spin_rad_s = 7.292115e-5 "Earth's turn (rad/s)";
   parameter Real sin_lat = 0.438321 "Pad latitude 25.996766 deg";
   parameter Real cos_lat = 0.898819;
+  parameter Real start_tau_s = 0.25 "Time constant of the flame's start and end, as in LandingEngines.mo (s)";
   input Real warp = 0 "Mission seconds per simulated second; 0: faster while little happens";
   output Real clock_s "Time since liftoff (s)";
   output Real released "1 once the ship is let go";
@@ -75,6 +76,10 @@ model LaunchFlight "Liftoff to the booster's arrival over the pad: a point mass 
   output Real thrust_n;
   output Real throttle_out;
   output Real engines_lit;
+  output Real air_pressure_pa "Pressure of the air around the stage (Pa)";
+  output Real flame_engines(start=0, fixed=true) "Engines whose flame shows: engines_lit with the flame's start and end";
+  output Real flame_thrust_n(start=0, fixed=true) "Thrust that the flame shows (N)";
+  output Real flame_light_lm "Light of the flames: 0.02 % of the jet power, 200 lm for each watt of it, the values of LunCo.Propulsion.PlumePhotometry (lm)";
   output Real mass_kg;
   output Real propellant_kg;
   output Real load_factor "Acceleration without gravity (g)";
@@ -188,6 +193,14 @@ equation
   axial = engine_vacuum_n - (engine_vacuum_n - engine_sea_level_n)*pressure_pa/101325;
   thrust_n = n*throttle_out*axial;
   burn_kgs = n*throttle_out*engine_vacuum_n/(isp_vacuum_s*9.80665);
+  air_pressure_pa = pressure_pa;
+  // The flame on screen. The flight takes an engine's thrust at once; the flame comes and goes
+  // with the time constant of LandingEngines.mo. In time-lapse it takes as long on screen as
+  // at real speed, or the picture would jump.
+  der(flame_engines) = min(run, 1)*(engines_lit - flame_engines)/start_tau_s;
+  der(flame_thrust_n) = min(run, 1)*(thrust_n - flame_thrust_n)/start_tau_s;
+  // Jet power: half the flow times the square of the exhaust speed, here thrust*Isp*g0/2.
+  flame_light_lm = 0.5*max(0, flame_thrust_n)*isp_vacuum_s*9.80665*0.0002*200;
   der(propellant) = -run*burn_kgs;
   mass_kg = booster_dry_kg + propellant + (if phase < 1.5 then ship_mass_kg else 0);
   // Steering

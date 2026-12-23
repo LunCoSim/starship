@@ -140,11 +140,8 @@ fn on_tick(me, ctx) {
             rotation: quat_mul(about_y(atan(-dx, -dz)), about_x(atan(dy, sqrt(dx * dx + dz * dz)))) }));
     }
 
-    // A small flame for the last engines, a large one before.
-    let many = e.engines_lit > (if this.ship { 1.5 } else { 5.5 });
+    // The flame takes its size and brightness from the engines' model, through the scene.
     turn(at + "/Exhausts", gimbal);
-    show_gas(at + "/Exhausts/Glow1", e.engines_lit > 0.5 && !many);
-    show_gas(at + "/Exhausts/Glow2", many);
 
     if !this.opened { this.opened = true; check("Camera", cmd(if is_unattended() { "SetActiveCamera" } else { "SetUserCamera" }, #{ name: this.view })); }
     if is_unattended() { return; }
@@ -160,8 +157,6 @@ fn on_tick(me, ctx) {
     this.show(v, g, e, a, r, l);
 }
 
-/// Show a flame, or swing it out of sight on its arm of 200 km.
-fn show_gas(path, on) { turn(path, if on { [0.0, 0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0, 0.0] }); }
 
 fn look(name) {
     this.view = name;

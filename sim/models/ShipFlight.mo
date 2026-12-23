@@ -53,6 +53,9 @@ model ShipFlight "The ship from staging to orbit, or from orbit to its landing: 
   parameter Real sin_lat = 0.438321 "Pad latitude 25.996766 deg";
   parameter Real cos_lat = 0.898819;
   parameter Real above_booster_m = 67.3 "Ship's reference point above the booster's on the stack (m)";
+  parameter Real start_tau_s = 0.25 "Time constant of the flame's start and end, as in LandingEngines.mo (s)";
+  parameter Real start_engines = 0 "Engines that burn at the start";
+  parameter Real start_thrust_n = 0 "Their thrust (N)";
   input Real released = 1 "Riding on the booster: above 0.5 the ship is let go";
   input Real carrier_clock_s = 0 "Flight of the booster the ship rides on";
   input Real carrier_x_m = 0;
@@ -100,6 +103,10 @@ model ShipFlight "The ship from staging to orbit, or from orbit to its landing: 
   output Real thrust_n;
   output Real throttle_out;
   output Real engines_lit;
+  output Real air_pressure_pa "Pressure of the air around the ship (Pa)";
+  output Real flame_engines(start=start_engines, fixed=true) "Engines whose flame shows: engines_lit with the flame's start and end";
+  output Real flame_thrust_n(start=start_thrust_n, fixed=true) "Thrust that the flame shows (N)";
+  output Real flame_light_lm "Light of the flames: 0.02 % of the jet power, 200 lm for each watt of it, the values of LunCo.Propulsion.PlumePhotometry (lm)";
   output Real mass_kg;
   output Real propellant_kg;
   output Real load_factor "Acceleration without gravity (g)";
@@ -263,6 +270,15 @@ equation
   full_kgs = (n_sea*sea_engine_n/sea_isp_s + n_vac*vacuum_engine_n/vacuum_isp_s)/9.80665;
   thrust_n = throttle_out*full_n;
   burn_kgs = throttle_out*full_kgs;
+  air_pressure_pa = pressure_pa;
+  // The flame on screen. The flight takes an engine's thrust at once; the flame comes and goes
+  // with the time constant of LandingEngines.mo. In time-lapse it takes as long on screen as
+  // at real speed, or the picture would jump.
+  der(flame_engines) = min(run, 1)*(engines_lit - flame_engines)/start_tau_s;
+  der(flame_thrust_n) = min(run, 1)*(thrust_n - flame_thrust_n)/start_tau_s;
+  // Jet power: half the thrust times the exhaust speed, here that of the sea-level engines
+  // (the vacuum engines' is 9 % more).
+  flame_light_lm = 0.5*max(0, flame_thrust_n)*sea_isp_s*9.80665*0.0002*200;
   der(propellant) = -run*burn_kgs;
   mass_kg = dry_kg + payload_kg + propellant;
   push = thrust_n/mass_kg;

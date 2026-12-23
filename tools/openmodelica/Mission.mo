@@ -10,7 +10,7 @@ model Launch "Liftoff to the booster's handover, the ship riding along and then 
 end Launch;
 
 model Orbit "The ship from the booster's catch to its orbit"
-  ShipFlight ship(start_clock_s = 389.008, start_x_m = 682473.4, start_y_m = 97791.1, start_z_m = 204823.3, start_vx_mps = 4092.886, start_vy_mps = -400.562, start_vz_mps = 1380.072, start_phase = 1, propellant_start_kg = 323988);
+  ShipFlight ship(start_clock_s = 389.008, start_x_m = 682473.4, start_y_m = 97791.1, start_z_m = 204823.3, start_vx_mps = 4092.886, start_vy_mps = -400.562, start_vz_mps = 1380.072, start_phase = 1, propellant_start_kg = 323988, start_engines = 6, start_thrust_n = 10321254.9);
 end Orbit;
 
 model Coast "The orbits between insertion and the deorbit burn"

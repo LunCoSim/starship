@@ -228,10 +228,6 @@ fn on_tick(me, ctx) {
     // From the pad the vehicle is soon too small to see.
     if this.view == "Pad" && this.both && f.height_m > 2200.0 { this.look(this.chase()); }
 
-    this.flames("Ship", ship);
-    if this.both { this.flames("Booster", booster); }
-    if w == "/Return" { this.reentry(ship); }
-
     if !this.opened { this.opened = true; this.look(this.view); }
     if is_unattended() { return; }
     let now = clock_snapshot().world_sim_s;
@@ -246,23 +242,6 @@ fn on_tick(me, ctx) {
     if now >= this.shown_at && now < this.shown_at + 0.1 { return; }
     this.shown_at = now;
     this.show(f, booster, ship);
-}
-
-/// Show a flame or glow, or swing it out of sight on its arm of 200 km.
-fn show_gas(path, on) { turn(path, if on { [0.0, 0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0, 0.0] }); }
-
-/// A narrow flame in the lower air, wider ones in thin air, a fan in space.
-fn flames(stage, f) {
-    let kind = 1;
-    for top in [10000.0, 22000.0, 38000.0] { if f.height_m > top { kind += 1; } }
-    for k in 1..=4 { show_gas(this.stack + "/" + stage + "/Body/Glow" + k, f.engines_lit > 0.5 && k == kind); }
-}
-
-/// The glow of the hot air: the brightest one that the heating reaches.
-fn reentry(ship) {
-    let level = 0;
-    for from in [40000.0, 80000.0, 120000.0, 155000.0] { if ship.phase_out > 5.5 && ship.heating_w_m2 > from { level += 1; } }
-    for k in 1..=4 { show_gas(this.stack + "/Ship/Body/Reentry" + k, k == level); }
 }
 
 /// A window follows with the avatar, which the mouse turns; a recording uses the fixed camera.
