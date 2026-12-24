@@ -17,9 +17,12 @@ def Xform "SuperHeavy"
             {
                 uniform token info:implementationSource = "sourceAsset"
                 asset info:wesl:sourceAsset = @../shaders/hull_steel.wesl@
-                float inputs:frost_from_m = -21.0
-                float inputs:frost_to_m = 20.0
+                float inputs:frost_from_m = -23.5
+                float inputs:frost_to_m = 38.0
                 float inputs:frost = 0.3
+                float inputs:full_kg = 2882552.0869
+                float inputs:propellant_kg = 0.0
+                float inputs:air_pressure_pa = 0.0
                 token outputs:surface
             }
         }

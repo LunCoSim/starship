@@ -8,15 +8,20 @@ import bevy_pbr::render::view_transformations::{frag_coord_to_ndc, position_ndc_
 //! Dust and steam that the exhaust raises round the mount, drawn by marching each pixel's ray through
 //! a low cylinder on the ground. Local frame: metres, the mount's centre on the ground at the origin, +Y up.
 //! `dust` (0 to 1, from GroundDust.mo) sets how far the cloud has spread and how thick it is. The cloud
-//! runs outwards along the ground and billows up at its edge. Its shape, speed and colour are set by eye.
+//! swells outwards along the ground and billows up at its edge: white steam at the mount, sand-coloured
+//! dust further out (`sand`, 0 to 1), lit orange from inside while the engines burn (`thrust_n` of
+//! `full_thrust_n`). Its shape, speed and colour are set by eye from films of launches (docs/MODEL.md).
 
-//!@default bound_m    300.0
-//!@default top_m      130.0
+//!@default bound_m    420.0
+//!@default top_m      150.0
 //!@default dust       0.0
-//!@default thickness  0.06
+//!@default thickness  0.09
 //!@default brightness 1.0
 //!@default fire       1.0
-//!@default steps      40.0
+//!@default steps      64.0
+//!@default sand       0.0
+//!@default thrust_n   0.0
+//!@default full_thrust_n 1.0
 struct Material {
     bound_m: f32,
     top_m: f32,
@@ -25,6 +30,9 @@ struct Material {
     brightness: f32,
     fire: f32,
     steps: f32,
+    sand: f32,
+    thrust_n: f32,
+    full_thrust_n: f32,
 }
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> mat: Material;
 
@@ -34,31 +42,35 @@ fn noise(p: vec3<f32>) -> f32 {
     return mix(mix(mix(hash(i), hash(i + vec3<f32>(1.0, 0.0, 0.0)), u.x), mix(hash(i + vec3<f32>(0.0, 1.0, 0.0)), hash(i + vec3<f32>(1.0, 1.0, 0.0)), u.x), u.y),
                mix(mix(hash(i + vec3<f32>(0.0, 0.0, 1.0)), hash(i + vec3<f32>(1.0, 0.0, 1.0)), u.x), mix(hash(i + vec3<f32>(0.0, 1.0, 1.0)), hash(i + vec3<f32>(1.0, 1.0, 1.0)), u.x), u.y), u.z);
 }
-fn jitter(p: vec2<f32>) -> f32 { return fract(52.9829189*fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+// Plain grain: a pattern with a direction would show as hatching on the cloud's edge.
+fn jitter(p: vec2<f32>) -> f32 { return fract(sin(dot(p, vec2<f32>(12.9898, 78.233)))*43758.547); }
 
-/// The billows at a point (already to scale), carried `age` seconds outwards along `way` and upwards; `seed` tells one carrying from the next.
-fn puffs(p: vec3<f32>, way: vec2<f32>, age: f32, seed: f32) -> f32 {
-    let q = vec3<f32>(p.x - way.x*age*14.0, p.y - age*2.5, p.z - way.y*age*14.0) + seed*17.3;
-    return noise(q*0.022)*0.55 + noise(q*0.055 + 7.0)*0.3 + noise(q*0.14 + 19.0)*0.15;
+/// The lumps of the cloud at a point (already to scale), `age` seconds into one swelling; `seed` tells one
+/// swelling from the next. The whole pattern grows outwards from the mount and rises, so a lump keeps its
+/// round shape as it goes. Each layer of noise is folded about its middle, which gives round lumps with
+/// sharp folds between them, as steam and dust have.
+fn puffs(p: vec3<f32>, age: f32, seed: f32) -> f32 {
+    let s = exp(-(age - 3.5)*0.13);
+    let q = vec3<f32>(p.x*s, p.y*s - age*3.0, p.z*s) + seed*17.3;
+    return abs(2.0*noise(q*0.011) - 1.0)*0.52 + abs(2.0*noise(q*0.027 + 7.0) - 1.0)*0.3 + abs(2.0*noise(q*0.068 + 19.0) - 1.0)*0.18;
 }
 
-/// Thickness of the cloud at a point (1/m), and how high the point is in the cloud (0 at the ground, 1 at its top).
-fn cloud(p: vec3<f32>) -> vec2<f32> {
-    let r = length(p.xz); let reach = mat.bound_m*(0.14 + 0.46*mat.dust);
-    if r > reach || p.y < 0.0 { return vec2<f32>(0.0); }
-    // A smaller cloud is the same cloud to scale: `k` is how many times smaller than the 300 m one.
-    let k = 300.0/mat.bound_m;
-    let out = r/reach; let roof = (16.0 + 95.0*out*(1.0 - out*out))*(0.35 + 0.65*mat.dust)/k;
-    if p.y > roof*1.5 { return vec2<f32>(0.0); }
-    let way = p.xz/max(r, 1.0);
-    // Billows run outwards and rise as they go. The pattern is carried for 7 s at a time, in two copies half a
-    // period apart that fade into each other: carried without end it would be drawn out into rings.
+/// Thickness of the cloud at a point (1/m), how high the point is in the cloud (0 at the ground, 1 at its top),
+/// and how far out it is (0 at the mount, 1 at the cloud's edge).
+fn cloud(p: vec3<f32>) -> vec3<f32> {
+    let r = length(p.xz); let reach = mat.bound_m*(0.12 + 0.6*mat.dust);
+    if r > reach || p.y < 0.0 { return vec3<f32>(0.0); }
+    // A smaller cloud is the same cloud to scale: `k` is how many times smaller than the 420 m one.
+    let k = 420.0/mat.bound_m;
+    let out = r/reach; let roof = (50.0 + 230.0*out*(1.0 - out*out))*(0.35 + 0.65*mat.dust)/k;
+    if p.y > roof { return vec3<f32>(0.0); }
+    // The pattern swells for 7 s at a time, in two copies half a period apart that fade into each other.
     let period = 7.0; let ta = fract(globals.time/period); let tb = fract(globals.time/period + 0.5);
-    let billow = mix(puffs(p*k, way, ta*period, floor(globals.time/period)), puffs(p*k, way, tb*period, floor(globals.time/period + 0.5) + 31.0), abs(1.0 - 2.0*ta));
-    // Thick on the ground and thinner upwards, with an uneven top and edge.
-    let low = 1.0 - clamp(p.y/roof, 0.0, 1.0);
-    let shape = (1.0 - smoothstep(0.5, 1.0, out + (0.5 - billow)*0.6))*(1.0 - smoothstep(roof*0.3, roof*1.2, p.y + (0.5 - billow)*roof*1.2));
-    return vec2<f32>(mat.thickness*k*mat.dust*shape*smoothstep(0.3, 0.62, billow + 0.3*low + 0.1*(1.0 - out)), clamp(p.y/roof, 0.0, 1.0));
+    let lump = mix(puffs(p*k, ta*period, floor(globals.time/period)), puffs(p*k, tb*period, floor(globals.time/period + 0.5) + 31.0), abs(1.0 - 2.0*ta));
+    // Full at the mount on the ground, nothing at the edge and at the top; the lumps decide where it ends, so the
+    // surface is lumps and folds, not a smooth dome.
+    let high = p.y/roof; let full = 1.0 - max(out*out, high);
+    return vec3<f32>(mat.thickness*k*mat.dust*smoothstep(0.0, 0.22, full + 0.95*lump - 0.74), clamp(high*2.0, 0.0, 1.0), out);
 }
 
 @fragment
@@ -76,10 +88,12 @@ fn shade(input: VertexOutput, front: bool, depth: f32) -> vec4<f32> {
     let ray = normalize((inverse*vec4<f32>(near_world - view.world_position, 0.0)).xyz);
     var solid = 1.0e30;
     if depth > 0.0 { solid = dot((inverse*vec4<f32>(position_ndc_to_world(vec3<f32>(ndc.xy, depth)), 1.0)).xyz - eye, ray); }
-    let a = max(dot(ray.xz, ray.xz), 1.0e-9); let b = dot(eye.xz, ray.xz); let c = dot(eye.xz, eye.xz) - mat.bound_m*mat.bound_m;
+    // The samples are spent on the cylinder that holds the cloud as it is now, not on the whole mesh.
+    let reach = mat.bound_m*(0.12 + 0.6*mat.dust); let top = min(mat.top_m, 140.0*(0.35 + 0.65*mat.dust)*mat.bound_m/420.0);
+    let a = max(dot(ray.xz, ray.xz), 1.0e-9); let b = dot(eye.xz, ray.xz); let c = dot(eye.xz, eye.xz) - reach*reach;
     let h = b*b - a*c; if h <= 0.0 { return vec4<f32>(0.0); }
     let y = select(-1.0, 1.0, ray.y >= 0.0)*max(abs(ray.y), 1.0e-6);
-    let y0 = -eye.y/y; let y1 = (mat.top_m - eye.y)/y;
+    let y0 = -eye.y/y; let y1 = (top - eye.y)/y;
     let from_m = max(0.0, max((-b - sqrt(h))/a, min(y0, y1))); let to_m = min(solid, min((-b + sqrt(h))/a, max(y0, y1)));
     let within = dot(eye.xz, eye.xz) < mat.bound_m*mat.bound_m && eye.y > 0.0 && eye.y < mat.top_m;
     if front == within || to_m <= from_m { return vec4<f32>(0.0); }
@@ -89,12 +103,17 @@ fn shade(input: VertexOutput, front: bool, depth: f32) -> vec4<f32> {
     for (var i = 0.0; i < n; i += 1.0) {
         let p = eye + ray*at; let g = cloud(p);
         if g.x > 0.0 {
-            // Bright where the sun reaches: at the top and on the sunward side; the flames light its heart.
-            let k = 300.0/mat.bound_m; let toward = cloud(p + sun*14.0/k).x; let lit = (0.25 + 0.75*g.y)*exp(-toward*70.0/k)*day + 0.13*day;
-            let fire = vec3<f32>(1.0, 0.5, 0.2)*3.0*mat.fire*mat.dust*mat.dust*exp(-length(p)*k/30.0);
+            // Pale in the sun, blue-grey where the cloud shades itself (one look towards the sun), orange where the flames light it from inside.
+            // Deep in the cloud, where little of this light gets out, the look towards the sun is skipped.
+            let k = 420.0/mat.bound_m; var shaded = 3.0;
+            if clear > 0.2 { shaded = cloud(p + sun*30.0/k).x*52.0/k; }
+            let body = mix(vec3<f32>(1.0, 0.97, 0.93), vec3<f32>(0.84, 0.66, 0.47), mat.sand*smoothstep(0.08, 0.5, g.z));
+            let white = body*(0.86*day*exp(-shaded*1.7) + vec3<f32>(0.5, 0.58, 0.72)*0.2*day*(0.6 + 0.4*g.y));
+            let burning = sqrt(clamp(mat.thrust_n/max(mat.full_thrust_n, 1.0), 0.0, 1.0));
+            let fire = vec3<f32>(1.0, 0.5, 0.17)*3.4*mat.fire*burning*mat.dust*exp(-length(p)*k/60.0);
             let part = 1.0 - exp(-g.x*d);
-            light += (vec3<f32>(0.86, 0.83, 0.79)*lit + fire)*mat.brightness*part*clear; clear *= 1.0 - part;
-            if clear < 0.02 { break; }
+            light += (white + fire)*mat.brightness*part*clear; clear *= 1.0 - part;
+            if clear < 0.03 { break; }
         }
         at += d;
     }

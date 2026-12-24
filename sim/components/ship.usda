@@ -17,9 +17,12 @@ def Xform "Ship"
             {
                 uniform token info:implementationSource = "sourceAsset"
                 asset info:wesl:sourceAsset = @../shaders/hull_steel.wesl@
-                float inputs:frost_from_m = -15.0
-                float inputs:frost_to_m = 4.0
+                float inputs:frost_from_m = -17.0
+                float inputs:frost_to_m = 9.0
                 float inputs:frost = 0.3
+                float inputs:full_kg = 1041621.0
+                float inputs:propellant_kg = 0.0
+                float inputs:air_pressure_pa = 0.0
                 token outputs:surface
             }
         }

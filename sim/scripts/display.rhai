@@ -49,7 +49,7 @@ fn fixed(value, digits) {
 fn on_start(me, ctx) {
     this.world = root();
     this.ship = this.world == "/ShipCatch";
-    this.view = "Track";
+    this.view = "Pad";
     this.opened = false;
     this.shown_at = -1.0;
     this.go_on = param(me, "go_on", 0.0) > 0.5;
@@ -114,6 +114,8 @@ fn on_tick(me, ctx) {
     let l = ports(find_path(at + "/Loads"), ["load_factor"]);
     if v.position_y == () || g.phase_out == () || e.engines_lit == () || a.mach == () || r.arm_angle_rad == () || l.load_factor == () { return; }
 
+    print("TLM," + clock_snapshot().world_sim_s + "," + (if this.ship { "Ship" } else { "Booster" }) + "," + ((if this.ship { 81107.0 } else { 361.0 }) + clock_snapshot().world_sim_s) + "," + v.position_y + "," + sqrt(v.velocity_x*v.velocity_x + v.velocity_y*v.velocity_y + v.velocity_z*v.velocity_z) + "," + e.engines_lit + ",1.0," + g.phase_out + "," + r.caught + ",x," + (1.0 - 2.0*(v.quat_x*v.quat_x + v.quat_z*v.quat_z)));
+    print("TLM," + clock_snapshot().world_sim_s + "," + (if this.ship { "Ship" } else { "Booster" }) + "," + ((if this.ship { 81107.0 } else { 361.0 }) + clock_snapshot().world_sim_s) + "," + v.position_y + "," + sqrt(v.velocity_x*v.velocity_x + v.velocity_y*v.velocity_y + v.velocity_z*v.velocity_z) + "," + e.engines_lit + ",1.0," + g.phase_out + "," + r.caught + ",x," + (1.0 - 2.0*(v.quat_x*v.quat_x + v.quat_z*v.quat_z)));
     turn(this.world + "/Starbase/ArmEast", about_y(r.arm_angle_rad));
     turn(this.world + "/Starbase/ArmWest", about_y(-r.arm_angle_rad));
     let gimbal = quat_mul(about_x(e.gimbal_z_rad), about_z(-e.gimbal_x_rad));

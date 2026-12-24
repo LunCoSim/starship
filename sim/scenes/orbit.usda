@@ -200,6 +200,13 @@ def Xform "Orbit" (
                 {
                     double3 xformOp:rotateXYZ = (0.0, 0.0, 0.0)
                     uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+                    over "LeewardHull"
+                    {
+                        custom double inputs:propellant_kg
+                        double inputs:propellant_kg.connect = </Orbit/ShipFlight.outputs:propellant_kg>
+                        custom double inputs:air_pressure_pa
+                        double inputs:air_pressure_pa.connect = </Orbit/ShipFlight.outputs:air_pressure_pa>
+                    }
                 }
                 def Camera "ShipOnboard" (
                     prepend apiSchemas = ["LunCoCameraAPI"]

@@ -70,7 +70,9 @@ Their colours, and the brightness at full thrust and at the largest heating, are
 | `entry_glow.wesl` | Glowing air on the tiled side, wake, hot tiles | `ShipFlight.heating_w_m2` and `HeatShield.surface_k` |
 | `flame.wesl` | Engine flames: narrow with shock diamonds near the ground, a fan in space | Engines that burn, thrust and air pressure of the stage's flight model |
 | `sky.wesl`, `haze.wesl`, `air.wesl` | Sky, stars, blue rim and veil over the ground | Camera height and sun |
-| `hull_steel.wesl`, `heat_tiles.wesl` | Welded rings with a plain mirror picture of sky and ground, hexagonal tiles | |
+| `hull_steel.wesl`, `heat_tiles.wesl` | Welded rings with a plain mirror picture of sky and ground, frost over the tanks, hexagonal tiles | Frost: propellant and air pressure of the stage's flight model |
+| `smoke.wesl` | Dust and steam round the mount at liftoff and at a catch | `GroundDust.dust` and the stage's thrust |
+| `mist.wesl` | Vapour off the frosted hulls on the way up | Propellant and air pressure of the booster's flight model |
 
 Each stage has one flame and the ship one glow. A connection in the scene carries the
 model's value to the shader at every step, so the picture changes as smoothly as the
@@ -161,7 +163,7 @@ to [REFERENCES.md](REFERENCES.md).
 | One engine's jet: widening, and where the jets have merged | 3.5 % of the way in air, 75 % in space; 30 to 55 nozzle radii | By eye |
 | Steel's mirror picture | Blue sky, pale horizon, dark ground; 11000 cd/m² | By eye; the surroundings are not drawn again for it |
 | Launch site's concrete, flame trench, tank saddles, walkways and pipes | 168 m by 176 m of concrete with joints every 12 m, a 15 m wide trench, three saddles a tank | By eye from aerial photographs; the tanks' places and sizes are the mapped ones |
-| Dust and steam at liftoff and at a catch (`GroundDust.mo`, `smoke.wesl`) | Full cloud at the thrust of 33 engines, exhaust reaches the ground from 320 m, builds in 1.2 s, thins in 16 s, spreads to 180 m | By eye from launch films. Picture only: it puts no force on anything |
+| Dust and steam at liftoff and at a catch (`GroundDust.mo`, `smoke.wesl`) | Liftoff: full cloud at the thrust of 33 engines, builds in 4 s, spreads to 300 m and 140 m high, mostly sand-coloured. Booster catch: full cloud at 2.6e7 N, mostly white steam. Ship catch: full cloud at 2.4e8 N, so only wisps (its engines are some 100 m up). Exhaust reaches the ground from 320 m; the cloud thins in 16 s. Inside the cloud the flame itself is hidden and the cloud glows with the thrust | By eye from films of Flight 10's liftoff and Flight 16's catches (references 22, 23). Picture only: it puts no force on anything |
 | Steel's mirror picture | Bright line at the horizon, blue above, dark land below, smooth, with only a trace of the rings of sheet | By eye from photographs of the stages |
 | Tower's sections, decks, lift, hoist frame, lightning rod and the lattice of the fuelling arm | Eight sections of 17.25 m with both diagonals, rod to 163 m | By eye from photographs; height and footprint are the mapped ones |
 | Flying camera `Sweep` of the landing scenes | From 118 m beside and 95 m above the stage, round it and down to 40 m above | Chosen for the picture |
@@ -172,7 +174,8 @@ to [REFERENCES.md](REFERENCES.md).
 | Steel's picture of the land, and the sun's line along the hull | Patches of green and brown below the horizon; a bright line where the hull faces halfway between sun and eye | By eye. The patches are noise, not the real ground |
 | Plume in thin air | Pale core, violet body, cyan edge, streaks | By eye from films |
 | Catch pins' brackets and fairings | | Sizes by eye. The pins' places are those of `CatchArms.mo` |
-| Frost on the tanks | Up to 12 % of the way to white, over the tanks' length | By eye |
+| Frost on the tanks (`hull_steel.wesl`) | White over the tanks' length (booster -23.5 to 38 m, ship -17 to 9 m along the hull) while a stage holds more than 30 % of its propellant, gone below 2 %; a quarter of it is left in thin air (below 200 Pa); a thin frost at any time | By eye from the same films: the stack is white at liftoff and bare steel at the catches. The share of propellant is the flight model's |
+| Vapour off the frosted hulls on the way up (`mist.wesl`) | On both stages of the launch, as much as the booster's tanks are full and the air is thick (pressure to the power 0.7); runs down the hull at 9 m/s, up to 5 m wide | By eye from the same films. Picture only |
 | Flame's motion | Eddies at 300 m/s, streaks at 1400 and 2100 m/s, flicker of a tenth | By eye |
 | Fins and flaps in the far flight | 20 degrees at a nose turn of 0.06 rad/s | Chosen: they show the steering the point-mass model does; it has no surfaces of its own |
 | Ship's fairings, cable runs and payload door; booster's cable runs and engine shield | | Sizes by eye |

@@ -340,7 +340,7 @@ SHIP_RINGS = ((3, 1.05, math.pi/2), (3, 2.75, math.pi/2 + math.pi/3))
 
 def booster():
     P = "/SuperHeavy"; L = P + "/Looks"; b, top = -26.0, 46.3          # 72.3 m
-    body = looks(P, shader(L, "Stainless", "hull_steel", frost_from_m=-21.0, frost_to_m=20.0, frost=0.3), surface("Dark", (0.1, 0.1, 0.11), 0.4, 0.55), surface("Nozzle", (0.2, 0.18, 0.17), 0.8, 0.4), surface("Fin", (0.2, 0.21, 0.23), 0.9, 0.35), surface("Plain", (0.5, 0.51, 0.54), 0.95, 0.3))
+    body = looks(P, shader(L, "Stainless", "hull_steel", frost_from_m=FROST["Booster"][0], frost_to_m=FROST["Booster"][1], frost=0.3, full_kg=FROST["Booster"][2], propellant_kg=0, air_pressure_pa=0), surface("Dark", (0.1, 0.1, 0.11), 0.4, 0.55), surface("Nozzle", (0.2, 0.18, 0.17), 0.8, 0.4), surface("Fin", (0.2, 0.21, 0.23), 0.9, 0.35), surface("Plain", (0.5, 0.51, 0.54), 0.95, 0.3))
     hull = Mesh(); hull.lathe([(0.1, b+1.5), (4.4, b+1.5), (4.5, b), (4.5, top-4.5), (4.2, top-4.5), (0.1, top-3.2)], 64)
     body += hull.usd("Hull", L + "/Stainless", smooth=True)
     seams = Mesh()
@@ -381,7 +381,7 @@ def booster():
 
 def ship():
     P = "/Ship"; L = P + "/Looks"; b, top = -21.0, 31.1               # 52.1 m
-    body = looks(P, shader(L, "Stainless", "hull_steel", frost_from_m=-15.0, frost_to_m=4.0, frost=0.3), shader(L, "Tiles", "heat_tiles"), shader(L, "FlapTiles", "heat_tiles", flat=1), surface("Nozzle", (0.2, 0.18, 0.17), 0.8, 0.4), surface("Dark", (0.1, 0.1, 0.11), 0.4, 0.55), surface("Plain", (0.5, 0.51, 0.54), 0.95, 0.3))
+    body = looks(P, shader(L, "Stainless", "hull_steel", frost_from_m=FROST["Ship"][0], frost_to_m=FROST["Ship"][1], frost=0.3, full_kg=FROST["Ship"][2], propellant_kg=0, air_pressure_pa=0), shader(L, "Tiles", "heat_tiles"), shader(L, "FlapTiles", "heat_tiles", flat=1), surface("Nozzle", (0.2, 0.18, 0.17), 0.8, 0.4), surface("Dark", (0.1, 0.1, 0.11), 0.4, 0.55), surface("Plain", (0.5, 0.51, 0.54), 0.95, 0.3))
     base = 17.5; n = 20; long = top - base; rho = (4.5**2 + long**2)/(2*4.5)       # a tangent ogive, closed by a ball that meets it smoothly
     def ogive(f): return math.sqrt(rho**2 - (long*f)**2) + 4.5 - rho
     nose = [(ogive(0.94*i/n), base + long*0.94*i/n) for i in range(n+1)]
@@ -503,7 +503,7 @@ def scene(name, c, doc):
     b += prim("Xform", "Starbase", "", refs="@../components/starbase_pad2.usda@</Starbase>")
     b += vehicle(W, c)
     # The catch is some 80 m up: the guidance counts height from there, which is near enough for the dust.
-    b += dust(W, f"{W}/Vehicle/Engines.outputs:thrust_n", f"{W}/Vehicle/Guidance.outputs:height_to_catch_m")
+    b += dust(W, f"{W}/Vehicle/Engines.outputs:thrust_n", f"{W}/Vehicle/Guidance.outputs:height_to_catch_m", c["dust_full_n"], 2.0, 0.3)
     b += prim("Scope", "Display", 'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../scripts/display.rhai@\nuniform bool lunco:program:realtimeSafe = false\n', ["LunCoProgramAPI"])
     # LunCoSim draws an object that enters another grid cell a step ahead (Hyperdrive task in docs/MODEL.md);
     # under a plain parent the moving camera has no cell.
@@ -512,10 +512,10 @@ def scene(name, c, doc):
     head = 'int lunco:anchor:body = 399\ndouble lunco:anchor:lat = 25.996766\ndouble lunco:anchor:lon = -97.158042\ndouble lunco:anchor:height = 2.5\n'
     return layer(name, prim("Xform", name, b), doc)
 
-BOOSTER = dict(mass=375000, ky=21, kr=4, position=(25, 4000, 110), velocity=(-2, -390, -5), clock_s=361, shape="@../components/super_heavy.usda@</SuperHeavy>", length=72.3, centre=10.15, failed=1, gimbal_y=-25, flame=(2.3, 75), flame_engines=13, rings=BOOSTER_RINGS[:2],
+BOOSTER = dict(mass=375000, ky=21, kr=4, position=(25, 4000, 110), velocity=(-2, -390, -5), clock_s=361, dust_full_n=2.6e7, shape="@../components/super_heavy.usda@</SuperHeavy>", length=72.3, centre=10.15, failed=1, gimbal_y=-25, flame=(2.3, 75), flame_engines=13, rings=BOOSTER_RINGS[:2],
     guidance={}, engines={}, aero={}, arms={}, onboard=((7.5, 33, 7.5), (-78, 40, 0)))
 # USD body velocities are in the body's own axes: world (0, -90, 15), belly down.
-SHIP = dict(mass=156000, ky=14.5, kr=4, position=(6, 1700, -90), velocity=(0, -15, -90), rotation=(-90, 0, 0), clock_s=81107, shape="@../components/ship.usda@</Ship>", length=52.1, centre=5.05, failed=0,
+SHIP = dict(mass=156000, ky=14.5, kr=4, position=(6, 1700, -90), velocity=(0, -15, -90), rotation=(-90, 0, 0), clock_s=81107, dust_full_n=2.4e8, shape="@../components/ship.usda@</Ship>", length=52.1, centre=5.05, failed=0,
     guidance=dict(belly_first=1, pin_height_m=20, engine_arm_m=20, engines_a=3, engines_b=2, engines_c=1, decel_a=14, decel_b=9, decel_c=4, speed_b=55, speed_c=12, ignition_height_m=560,
         lateral_frequency=0.5, lateral_decel=3, percussion_m=10.5, belly_drift_mps=15, max_tilt_rad=0.6, attitude_frequency=2.5, close_height_m=45),
     engines=dict(dry_mass_kg=126000, initial_propellant_kg=30000, engine_arm_m=20, gyration_long_m=14.5, gyration_roll_m=4, roll_arm_m=1.0),
@@ -544,17 +544,30 @@ def volume(W, name, file, mesh, more="", y=0, wires=None, at=None, rot=None, **i
     see += "".join(f"custom double inputs:{k}\ndouble inputs:{k}.connect = <{v}>\n" for k, v in (wires or {}).items())
     return prim("Xform", name, xform(at or (0, y, 0), rot) + prim("Scope", "Looks", shader(L, "Gas", file, **inputs, **{k: 0 for k in wires or {}})) + mesh.usd("Bounds", f"{L}/Gas", extra=see) + more)
 
-def dust(W, thrust, height, offset=0.0):
-    """Dust and steam round the mount: GroundDust.mo says how much, from a stage's thrust and height; smoke.wesl draws it."""
-    m = Mesh(); m.lathe([(0.001, 0), (300, 0), (300, 130), (0.001, 130)], 32)
-    return (program("GroundDust", "../models/GroundDust.mo", None, None, ("dust",), {"thrust_n": thrust, "height_m": height})
-            + volume(W, "Dust", "smoke", m, wires={"dust": f"{W}/GroundDust.outputs:dust"}, bound_m=300, top_m=130))
+def dust(W, thrust, height, full=7.6e7, rise=4.0, sand=0.8):
+    """Dust and steam round the mount: GroundDust.mo says how much, from a stage's thrust and height; smoke.wesl draws it.
+    `full` is the thrust that raises the whole cloud, `rise` the seconds it takes to build, and `sand` how much of it
+    is dust from the ground and how much steam from the water under the mount: all three by eye from films."""
+    m = Mesh(); m.lathe([(0.001, 0), (420, 0), (420, 150), (0.001, 150)], 32)
+    return (program("GroundDust", "../models/GroundDust.mo", {"full_thrust_n": full, "rise_s": rise}, None, ("dust",), {"thrust_n": thrust, "height_m": height})
+            + volume(W, "Dust", "smoke", m, wires={"dust": f"{W}/GroundDust.outputs:dust", "thrust_n": thrust}, bound_m=420, top_m=150, sand=sand, full_thrust_n=full))
 
 def parameter(model, name):
     """A parameter's value as its flight model declares it."""
     return float(re.search(rf"^  parameter Real {name} = ([-+.\de]+)", (ROOT / f"sim/models/{model}.mo").read_text(), re.M).group(1))
 
-def exhaust(W, name, radius, length, flight, engines, thrust, y=0, air=True, rings=((1, 0, 0),), nozzle=0.65):
+# The part of each hull that cold propellant frosts (the tanks, by eye from photographs), from and to in
+# metres along the hull, the propellant that fills it, and the name of the steel hull's mesh.
+FROST = {"Booster": (-23.5, 38.0, parameter("LaunchFlight", "booster_propellant_kg"), "Hull"), "Ship": (-17.0, 9.0, parameter("ShipFlight", "propellant_start_kg"), "LeewardHull")}
+
+def mist(W, stage, flight):
+    """Vapour off the frosted part of a hull (mist.wesl), as much as the tanks at `flight` are full and the air is thick."""
+    low, high, full, _ = FROST[stage]; tail = low - (3.0 if stage == "Booster" else 2.0)
+    m = Mesh(); m.lathe([(0.001, tail), (15, tail), (15, high + 2), (0.001, high + 2)], 24)
+    return volume(W, "Mist", "mist", m, wires={k: f"{flight}.outputs:{k}" for k in ("propellant_kg", "air_pressure_pa")}, from_m=low, to_m=high, low_m=tail, bound_m=15,
+        full_kg=parameter("LaunchFlight", "booster_propellant_kg"))
+
+def exhaust(W, name, radius, length, flight, engines, thrust, y=0, air=True, rings=((1, 0, 0),), nozzle=0.65, veil=None):
     """The flame of a stage's engines at height `y` of the prim at `W`. `radius` and `length` are
     those of all `engines` at their full `thrust`; the model at `flight` says how many burn, how
     hard, and (far flights) in what air. Its light on the surroundings is the model's too."""
@@ -563,9 +576,12 @@ def exhaust(W, name, radius, length, flight, engines, thrust, y=0, air=True, rin
     # LandingEngines.mo starts and stops its thrust itself; a far flight gives the flame's own values.
     names = ("flame_engines", "flame_thrust_n", "air_pressure_pa") if air else ("engines_lit", "thrust_n")
     wires = {k: f"{flight}.outputs:{v}" for k, v in zip(("engines", "thrust_n", "air_pressure_pa"), names)}
+    # `veil` names the cloud round the mount and the stage's height above the ground, as the flight model counts it.
+    more = {}
+    if veil: wires |= {"veil": veil[0], "ground_m": veil[1]}; more = {"ground_offset_m": y}
     # The rings of engines, as the stage's shape has them; each column of `rings` is count, radius, first angle.
     layout = {key: tuple((list(r[k] for r in rings) + [0, 0, 0])[:3]) for k, key in enumerate(("ring_count", "ring_radius_m", "ring_phase"))}
-    return volume(W, name, "flame", m, light, y, wires, radius_m=radius, length_m=length, bound_m=bound, full_engines=engines, full_thrust_n=thrust, nozzle_m=nozzle, **layout)
+    return volume(W, name, "flame", m, light, y, wires, radius_m=radius, length_m=length, bound_m=bound, full_engines=engines, full_thrust_n=thrust, nozzle_m=nozzle, **more, **layout)
 
 # The largest heating and tile temperature of this flight's return, from `tools/openmodelica/run.sh Return`.
 PEAK_HEATING, PEAK_TILE = 181400, 1376
@@ -576,9 +592,11 @@ def entry_glow(W):
     wires = {"heating_w_m2": f"{W}/ShipFlight.outputs:heating_w_m2", "tile_k": f"{W}/HeatShield.outputs:surface_k"}
     return volume(f"{W}/Stack/Ship/Body", "Reentry", "entry_glow", m, wires=wires, peak_heating_w_m2=PEAK_HEATING, peak_tile_k=PEAK_TILE, attack_deg=51)
 
-def far_vehicle(name, shape, turn, distance, up, height, more):
-    """A stage that its flight model moves: shape, flames, and cameras that travel with it."""
-    body = prim("Xform", "Shape", xform(None, (0, turn, 0)), refs=shape)
+def far_vehicle(name, shape, turn, distance, up, height, more, flight):
+    """A stage that its flight model moves: shape, flames, and cameras that travel with it. The steel takes
+    its frost from the model at `flight`: how full the tanks are, and how thick the air is."""
+    cold = "".join(f"custom double inputs:{k}\ndouble inputs:{k}.connect = <{flight}.outputs:{k}>\n" for k in ("propellant_kg", "air_pressure_pa"))
+    body = prim("Xform", "Shape", xform(None, (0, turn, 0)) + prim("", FROST[name][3], cold, over=True), refs=shape)
     body += camera("Onboard", (13, 33, 13), (-72, 40, 0), 14) + more
     return prim("Xform", name, xform((0, height, 0)) + prim("Xform", "Body", xform(None, (0, 0, 0)) + body.replace('"Onboard"', f'"{name}Onboard"')) + prim("Xform", "Compass", xform(None, (0, 0, 0))) + camera(f"{name}Track", (0, 0.12*distance + up, distance), (-7, 0, 0), 30).replace("(0.5, 200000)", "(0.5, 100000000)"))
 
@@ -612,8 +630,11 @@ def far_scene(name, flights, sun, epoch, doc, extra=lambda W: ""):
     for stage, model, outputs, parameters, inputs, wires, *look in flights:
         b += program(stage + "Flight", f"../models/{model}.mo", parameters, inputs, outputs, {n: f"{W}/{v}" for n, v in wires.items()})
         shape, turn, jet, distance, up, height = look
-        flame = exhaust(f"{carrier}/{stage}/Body", "Glow", jet[0], jet[1], f"{W}/{stage}Flight", jet[2], jet[3], y=-22 if stage == "Ship" else -27, rings=jet[4])
-        stages += far_vehicle(stage, shape, turn, distance, up, height, flame + (entry_glow(W) if name == "Return" else ""))
+        flame = exhaust(f"{carrier}/{stage}/Body", "Glow", jet[0], jet[1], f"{W}/{stage}Flight", jet[2], jet[3], y=-22 if stage == "Ship" else -27, rings=jet[4],
+            veil=(f"{W}/GroundDust.outputs:dust", f"{W}/BoosterFlight.outputs:height_m") if name == "Launch" and stage == "Booster" else None)
+        # On the way up through the damp air, vapour streams off both frosted hulls; the booster's values say how thick the air is.
+        if name == "Launch": flame += mist(f"{carrier}/{stage}/Body", stage, f"{W}/BoosterFlight")
+        stages += far_vehicle(stage, shape, turn, distance, up, height, flame + (entry_glow(W) if name == "Return" else ""), f"{W}/{stage}Flight")
     # LunCoSim draws an object that enters another grid cell a step ahead (Hyperdrive task in
     # docs/MODEL.md). One carrier for both stages makes them do that together. In the launch, near
     # enough for single precision, a plain parent keeps the carrier out of the grid.

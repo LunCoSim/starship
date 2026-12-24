@@ -57,6 +57,8 @@ are the official ones as quoted by 16; the burn lengths of the landings come fro
 | 19 | Popular Mechanics, 2019, interview with Elon Musk | Steel stands 820 to 870 °C |
 | 20 | K. Sutton, R. A. Graves, NASA TR R-376, 1971 | Heating at the point the stream meets head-on |
 | 21 | T. Nishita et al., SIGGRAPH 1993; F. Kasten, A. T. Young, Applied Optics 28, 1989 | Colour of the sky (picture only) |
+| 22 | VideoFromSpace, [SpaceX Starship's 10th launch in slow motion](https://www.youtube.com/watch?v=PaPm0a8SIUM) (film) | How the liftoff looks: frost on the stack, vapour off it, size and colour of the cloud (picture only, by eye) |
+| 23 | VideoFromSpace, [SpaceX catches both Starship and Super Heavy](https://www.youtube.com/watch?v=GHs8kwK20pc) (film of Flight 16) | How the catches look: steam at the booster's catch, clear air at the ship's, bare steel, pale flames (picture only, by eye) |
 
 ## Earth picture
 

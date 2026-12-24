@@ -10,7 +10,7 @@ and `docs/MODEL.md` before a change. The simulator is a separate repository,
 | Shapes, wiring, start state, parameters | `tools/build_scenes.py`, which writes every `.usda` |
 | Landing scenes on screen: arms, gimbal, flaps, camera, panel | `sim/scripts/display.rhai`, `ui/` |
 | Far flight on screen: both stages, cameras, going on to the next part | `sim/scripts/mission.rhai` |
-| Flames, reentry glow, sky, steel and tiles (picture only) | `sim/shaders/*.wesl` |
+| Flames, dust and steam, frost and vapour, reentry glow, sky, steel and tiles (picture only) | `sim/shaders/*.wesl` |
 | Requirements and limits | `requirements/starship.sysml`; tests read them from there |
 | Tests | `sim/scripts/tests/`, scenes in `sim/scenes/tests/`, helpers in `tools/catch_checks.rhai` and `tools/mission_checks.rhai` |
 | Sources and assumptions | `docs/REFERENCES.md`, `docs/MODEL.md` |

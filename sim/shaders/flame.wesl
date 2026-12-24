@@ -42,6 +42,11 @@ import bevy_pbr::render::view_transformations::{frag_coord_to_ndc, position_ndc_
 //!@default air_pressure_pa 101325.0
 //!@default brightness 1.0
 //!@default steps      36.0
+//! Near the ground the exhaust raises a cloud (smoke.wesl) and the flame inside it is not seen itself: `veil` is
+//! how much of that cloud there is (0 to 1), `ground_m + ground_offset_m` the height of the nozzles above the ground.
+//!@default veil            0.0
+//!@default ground_m        0.0
+//!@default ground_offset_m 0.0
 struct Material {
     ring_count: vec3<f32>,
     ring_radius_m: vec3<f32>,
@@ -57,6 +62,9 @@ struct Material {
     air_pressure_pa: f32,
     brightness: f32,
     steps: f32,
+    veil: f32,
+    ground_m: f32,
+    ground_offset_m: f32,
 }
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> mat: Material;
 
@@ -156,8 +164,12 @@ fn gas(p: vec3<f32>, j: Jet) -> vec4<f32> {
     let cold = (vec3<f32>(0.55, 0.68, 1.0)*own.x*5.5 + vec3<f32>(1.0, 0.75, 0.9)*own.x*own.x*6.0)*exp(-z/(merge*2.2));
     // Where the jets are still apart the cluster's own glow is weak.
     let joined = 1.0 - 0.75*near;
-    let light = (mix(thin*0.62, dense*0.85, j.air)*joined + mix(cold, hot, j.air)*r0/mat.nozzle_m*0.35*(0.8 + 0.4*streak))*mat.brightness*j.throttle*flicker;
-    return vec4<f32>(light/r0, j.air*body*fade*(1.0 - smoothstep(0.35, 0.8, s))*0.9*mix(0.3, 1.0, many)*j.throttle/r0);
+    // Inside the cloud round the mount the flame is hidden; the cloud glows there instead. The stage stands upright
+    // near the ground, so a point's height is the nozzles' height less its distance along the flame.
+    let top = 50.0*(0.35 + 0.65*mat.veil);
+    let seen = 1.0 - smoothstep(0.02, 0.12, mat.veil)*(1.0 - smoothstep(0.6*top, 1.3*top, mat.ground_m + mat.ground_offset_m + p.y + 14.0*(rough - 0.5)));
+    let light = (mix(thin*0.62, dense*0.85, j.air)*joined + mix(cold, hot, j.air)*r0/mat.nozzle_m*0.35*(0.8 + 0.4*streak))*mat.brightness*j.throttle*flicker*seen;
+    return vec4<f32>(light/r0, j.air*body*fade*(1.0 - smoothstep(0.35, 0.8, s))*0.9*mix(0.3, 1.0, many)*j.throttle/r0*seen);
 }
 
 @fragment

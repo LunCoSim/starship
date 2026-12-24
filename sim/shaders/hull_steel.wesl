@@ -11,10 +11,15 @@ import lunco::shaders::pbr_lit::{lit_n};
 //! Polished steel shows its surroundings. They are not drawn again for it: the mirror picture is a
 //! plain one of a blue sky, a pale horizon and dull ground, `mirror` candela per square metre bright.
 //!@default mirror     17000.0
-//! Cold propellant frosts the steel from `frost_from_m` to `frost_to_m` along the hull, `frost` of the way to white.
+//! Cold propellant frosts the steel from `frost_from_m` to `frost_to_m` along the hull: thinly at any time (`frost`),
+//! and white while the tanks hold propellant, `propellant_kg` of `full_kg` from the flight model. The frost forms
+//! from the damp air on the ground and thins where the air does (`air_pressure_pa`). How much, by eye from films.
 //!@default frost_from_m 0.0
 //!@default frost_to_m   0.0
 //!@default frost        0.0
+//!@default propellant_kg   0.0
+//!@default full_kg         1.0
+//!@default air_pressure_pa 0.0
 struct Material {
     base_color: vec3<f32>,
     ring_m: f32,
@@ -24,6 +29,9 @@ struct Material {
     frost_from_m: f32,
     frost_to_m: f32,
     frost: f32,
+    propellant_kg: f32,
+    full_kg: f32,
+    air_pressure_pa: f32,
 }
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> mat: Material;
 
@@ -47,8 +55,13 @@ fn fragment(input: VertexOutput, @builtin(front_facing) front: bool) -> @locatio
     let n = normalize(input.world_normal);
     let axis = normalize((mesh_functions::get_world_from_local(input.instance_index)*vec4<f32>(0.0, 1.0, 0.0, 0.0)).xyz);
     let edge_noise = (noise(vec2<f32>(around*1.3, p.y*0.5)) - 0.5)*2.4 + (noise(vec2<f32>(around*5.0, p.y*2.0)) - 0.5)*0.8;
-    let iced = 0.15*mat.frost*smoothstep(mat.frost_from_m - 0.8, mat.frost_from_m + 0.8, p.y + edge_noise)*(1.0 - smoothstep(mat.frost_to_m - 0.8, mat.frost_to_m + 0.8, p.y + edge_noise))
-        *(0.55 + 0.6*noise(vec2<f32>(around*3.0, p.y*0.9)));
+    let band = smoothstep(mat.frost_from_m - 0.8, mat.frost_from_m + 0.8, p.y + edge_noise)*(1.0 - smoothstep(mat.frost_to_m - 0.8, mat.frost_to_m + 0.8, p.y + edge_noise));
+    let patches = noise(vec2<f32>(around*3.0, p.y*0.9));
+    // A tank stays cold, and frosted, until it is nearly empty; in thin air a quarter of the frost is left.
+    let cold = smoothstep(0.02, 0.3, mat.propellant_kg/max(mat.full_kg, 1.0))*(0.25 + 0.75*smoothstep(200.0, 30000.0, mat.air_pressure_pa));
+    // Frost runs down the hull in streaks and is thinner on the welds.
+    let streaks = noise(vec2<f32>(around*9.0, p.y*0.07 + 3.0));
+    let iced = band*(0.15*mat.frost*(0.55 + 0.6*patches) + cold*(0.58 + 0.24*patches + 0.2*streaks)*(1.0 - 0.25*weld));
     let bent = normalize(n + axis*wave*(1.0 - weld));
     let eye = normalize(view.world_position.xyz - input.world_position.xyz);
     let back = reflect(-eye, bent); let high = back.y;
@@ -70,5 +83,6 @@ fn fragment(input: VertexOutput, @builtin(front_facing) front: bool) -> @locatio
     let line = pow(max(dot(n, normalize(across + vec3<f32>(1.0e-5))), 0.0), 70.0)*smoothstep(0.05, 0.4, length(across));
     let glint = pow(max(dot(back, normalize(sunward())), 0.0), 140.0)*9.0 + pow(max(dot(back, normalize(sunward())), 0.0), 12.0)*0.5 + line*3.0;
     let shine = (around_it + vec3<f32>(1.0, 0.97, 0.9)*glint)*glance*shade*mat.mirror*mat.metallic*(1.0 - 0.6*weld)*(0.85 + 0.3*sheet)*select(0.0, 1.0, front);
-    return lit_n(input, front, bent, mix(color, vec3<f32>(0.93, 0.95, 0.97), clamp(iced, 0.0, 1.0)), clamp(mat.roughness + 0.10*(brushed - 0.5) + 0.25*weld, 0.1, 1.0), mat.metallic*(1.0 - 0.8*clamp(iced, 0.0, 1.0)), shine*(1.0 - 0.7*clamp(iced, 0.0, 1.0)));
+    let ice = clamp(iced, 0.0, 1.0);
+    return lit_n(input, front, bent, mix(color, vec3<f32>(0.9, 0.93, 0.96), ice), clamp(mat.roughness + 0.10*(brushed - 0.5) + 0.25*weld + 0.6*ice, 0.1, 1.0), mat.metallic*(1.0 - 0.9*ice), shine*(1.0 - 0.88*ice));
 }

@@ -3,7 +3,6 @@ version = "0.3.0"
 description = "Starship Flight 16 from liftoff to both catches: ascent, staging, orbit, reentry, and both stages landing in the arms of the Pad 2 tower at Starbase."
 
 [documents]
-runtime_ui = "ui/runtime_surfaces.json"
 
 [usd]
 default_scene = "sim/scenes/launch.usda"
