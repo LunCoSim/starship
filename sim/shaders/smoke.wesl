@@ -15,6 +15,7 @@ import bevy_pbr::render::view_transformations::{frag_coord_to_ndc, position_ndc_
 //!@default dust       0.0
 //!@default thickness  0.06
 //!@default brightness 1.0
+//!@default fire       1.0
 //!@default steps      40.0
 struct Material {
     bound_m: f32,
@@ -22,6 +23,7 @@ struct Material {
     dust: f32,
     thickness: f32,
     brightness: f32,
+    fire: f32,
     steps: f32,
 }
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> mat: Material;
@@ -38,14 +40,16 @@ fn jitter(p: vec2<f32>) -> f32 { return fract(52.9829189*fract(dot(p, vec2(0.067
 fn cloud(p: vec3<f32>) -> vec2<f32> {
     let r = length(p.xz); let reach = mat.bound_m*(0.14 + 0.46*mat.dust);
     if r > reach || p.y < 0.0 { return vec2<f32>(0.0); }
-    let out = r/reach; let roof = (10.0 + 150.0*out*(1.0 - out*out))*(0.35 + 0.65*mat.dust);
+    // A smaller cloud is the same cloud to scale: `k` is how many times smaller than the 300 m one.
+    let k = 300.0/mat.bound_m;
+    let out = r/reach; let roof = (10.0 + 150.0*out*(1.0 - out*out))*(0.35 + 0.65*mat.dust)/k;
     if p.y > roof*1.5 { return vec2<f32>(0.0); }
     let t = globals.time; let way = p.xz/max(r, 1.0);
     // Billows run outwards and rise as they go.
-    let q = vec3<f32>(p.x - way.x*t*14.0, p.y - t*2.5, p.z - way.y*t*14.0);
+    let q = vec3<f32>(p.x*k - way.x*t*14.0, p.y*k - t*2.5, p.z*k - way.y*t*14.0);
     let billow = noise(q*0.022)*0.55 + noise(q*0.055 + 7.0)*0.3 + noise(q*0.14 + 19.0)*0.15;
     let shape = (1.0 - smoothstep(0.55, 1.0, out + (0.5 - billow)*0.5))*(1.0 - smoothstep(roof*0.35, roof*1.3, p.y + (0.5 - billow)*roof*1.6));
-    return vec2<f32>(mat.thickness*mat.dust*shape*smoothstep(0.36, 0.6, billow + 0.12*(1.0 - out)), clamp(p.y/roof, 0.0, 1.0));
+    return vec2<f32>(mat.thickness*k*mat.dust*shape*smoothstep(0.36, 0.6, billow + 0.12*(1.0 - out)), clamp(p.y/roof, 0.0, 1.0));
 }
 
 @fragment
@@ -77,8 +81,8 @@ fn shade(input: VertexOutput, front: bool, depth: f32) -> vec4<f32> {
         let p = eye + ray*at; let g = cloud(p);
         if g.x > 0.0 {
             // Bright where the sun reaches: at the top and on the sunward side; the flames light its heart.
-            let toward = cloud(p + sun*14.0).x; let lit = (0.25 + 0.75*g.y)*exp(-toward*70.0)*day + 0.13*day;
-            let fire = vec3<f32>(1.0, 0.5, 0.2)*5.0*exp(-length(p)/30.0);
+            let k = 300.0/mat.bound_m; let toward = cloud(p + sun*14.0/k).x; let lit = (0.25 + 0.75*g.y)*exp(-toward*70.0/k)*day + 0.13*day;
+            let fire = vec3<f32>(1.0, 0.5, 0.2)*3.0*mat.fire*mat.dust*mat.dust*exp(-length(p)*k/30.0);
             let part = 1.0 - exp(-g.x*d);
             light += (vec3<f32>(0.86, 0.83, 0.79)*lit + fire)*mat.brightness*part*clear; clear *= 1.0 - part;
             if clear < 0.02 { break; }

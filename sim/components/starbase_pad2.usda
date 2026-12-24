@@ -192,9 +192,9 @@ def Xform "Starbase"
             def Shader "Shader"
             {
                 uniform token info:id = "UsdPreviewSurface"
-                color3f inputs:diffuseColor = (0.05, 0.054, 0.062)
-                float inputs:metallic = 0.7
-                float inputs:roughness = 0.42
+                color3f inputs:diffuseColor = (0.42, 0.43, 0.45)
+                float inputs:metallic = 0.25
+                float inputs:roughness = 0.55
                 token outputs:surface
             }
         }
@@ -204,9 +204,9 @@ def Xform "Starbase"
             def Shader "Shader"
             {
                 uniform token info:id = "UsdPreviewSurface"
-                color3f inputs:diffuseColor = (0.12, 0.125, 0.135)
-                float inputs:metallic = 0.7
-                float inputs:roughness = 0.4
+                color3f inputs:diffuseColor = (0.045, 0.047, 0.052)
+                float inputs:metallic = 0.6
+                float inputs:roughness = 0.45
                 token outputs:surface
             }
         }

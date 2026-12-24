@@ -532,6 +532,20 @@ def Xform "BoosterCatch"
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
     }
+    def Camera "Below" (
+        prepend apiSchemas = ["LunCoCameraAPI"]
+    )
+    {
+        float focalLength = 25.0
+        float2 clippingRange = (0.5, 200000)
+        float exposure:fStop = 11
+        float exposure:iso = 100
+        float exposure:responsivity = 1
+        float exposure:time = 0.004
+        double3 lunco:cameraLookAt = (-1.0, 100.0, -10.0)
+        double3 xformOp:translate = (40.0, 4.0, 62.0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
     def Camera "Catch" (
         prepend apiSchemas = ["LunCoCameraAPI"]
     )

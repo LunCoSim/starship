@@ -10,7 +10,7 @@ import lunco::shaders::pbr_lit::{lit_n};
 //!@default metallic   0.95
 //! Polished steel shows its surroundings. They are not drawn again for it: the mirror picture is a
 //! plain one of a blue sky, a pale horizon and dull ground, `mirror` candela per square metre bright.
-//!@default mirror     25000.0
+//!@default mirror     17000.0
 //! Cold propellant frosts the steel from `frost_from_m` to `frost_to_m` along the hull, `frost` of the way to white.
 //!@default frost_from_m 0.0
 //!@default frost_to_m   0.0
@@ -43,7 +43,7 @@ fn fragment(input: VertexOutput, @builtin(front_facing) front: bool) -> @locatio
     let brushed = noise(vec2<f32>(around*0.7, p.y*0.25 + ring*7.0)); let grime = noise(vec2<f32>(around*2.2, p.y*0.12));
     let color = mat.base_color*(0.90 + 0.13*sheet)*(0.97 + 0.04*brushed)*(1.0 - 0.10*smoothstep(0.55, 0.9, grime))*(1.0 - 0.18*weld);
     // Thin steel buckles slightly between the welds: broken reflections, no change of shape.
-    let wave = (noise(vec2<f32>(around*0.8 + 9.0, p.y*1.1)) - 0.5)*0.10 + sin(up*6.2831853)*0.075;
+    let wave = (noise(vec2<f32>(around*0.8 + 9.0, p.y*1.1)) - 0.5)*0.012 + sin(up*6.2831853)*0.012;
     let n = normalize(input.world_normal);
     let axis = normalize((mesh_functions::get_world_from_local(input.instance_index)*vec4<f32>(0.0, 1.0, 0.0, 0.0)).xyz);
     let edge_noise = (noise(vec2<f32>(around*1.3, p.y*0.5)) - 0.5)*2.4 + (noise(vec2<f32>(around*5.0, p.y*2.0)) - 0.5)*0.8;

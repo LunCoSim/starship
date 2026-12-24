@@ -162,9 +162,12 @@ to [REFERENCES.md](REFERENCES.md).
 | Steel's mirror picture | Blue sky, pale horizon, dark ground; 11000 cd/m² | By eye; the surroundings are not drawn again for it |
 | Launch site's concrete, flame trench, tank saddles, walkways and pipes | 168 m by 176 m of concrete with joints every 12 m, a 15 m wide trench, three saddles a tank | By eye from aerial photographs; the tanks' places and sizes are the mapped ones |
 | Dust and steam at liftoff and at a catch (`GroundDust.mo`, `smoke.wesl`) | Full cloud at the thrust of 33 engines, exhaust reaches the ground from 320 m, builds in 1.2 s, thins in 16 s, spreads to 180 m | By eye from launch films. Picture only: it puts no force on anything |
-| Steel's mirror picture | Bright line at the horizon, blue above, dark land below, each ring of sheet leaning by its own amount | By eye from photographs of the stages |
+| Steel's mirror picture | Bright line at the horizon, blue above, dark land below, smooth, with only a trace of the rings of sheet | By eye from photographs of the stages |
 | Tower's sections, decks, lift, hoist frame, lightning rod and the lattice of the fuelling arm | Eight sections of 17.25 m with both diagonals, rod to 163 m | By eye from photographs; height and footprint are the mapped ones |
 | Flying camera `Sweep` of the landing scenes | From 118 m beside and 95 m above the stage, round it and down to 40 m above | Chosen for the picture |
+| Flame's colour with the number of engines | Blue-violet and thin up to 3 engines, orange and dense from 20 | By eye from films of the catches |
+| Ship's engine bay and the gas let out of its tanks in the landing burn | Dome, 24 stiffeners, pipes; a white puff 9 m wide from the leeward side, with the throttle | By eye from films. Picture only |
+| Look-up camera `Below` of the landing scenes | 74 m from the mount on the ground | Chosen for the picture |
 | Frost on the tanks | Up to 12 % of the way to white, over the tanks' length | By eye |
 | Flame's motion | Eddies at 300 m/s, streaks at 1400 and 2100 m/s, flicker of a tenth | By eye |
 | Fins and flaps in the far flight | 20 degrees at a nose turn of 0.06 rad/s | Chosen: they show the steering the point-mass model does; it has no surfaces of its own |

@@ -141,20 +141,22 @@ fn gas(p: vec3<f32>, j: Jet) -> vec4<f32> {
     // Shock diamonds: bright knots along the axis, fading downstream.
     let cell = fract(z/(r0*(2.4 + 1.6*s))); let knot = exp(-pow((cell - 0.5)/0.17, 2.0))*exp(-r*r/(r0*r0*0.22))*exp(-9.0*s);
     let core = exp(-x*x*5.0)*exp(-2.4*s);
-    let dense = vec3<f32>(1.0, 0.36, 0.085)*body*(0.12 + 1.75*rough*rough + 0.35*rough)*fade*(1.0 - 0.35*exp(-s*16.0))
-        + vec3<f32>(1.0, 0.72, 0.42)*core*2.0 + vec3<f32>(0.95, 0.85, 1.0)*knot*3.0
+    // A few engines in daylight burn thin and blue-violet; a large cluster is bright and orange. By eye from films.
+    let many = smoothstep(3.0, 20.0, mat.engines);
+    let dense = mix(vec3<f32>(0.42, 0.34, 1.0), vec3<f32>(1.0, 0.36, 0.085), many)*body*(0.12 + 1.75*rough*rough + 0.35*rough)*fade*(1.0 - 0.35*exp(-s*16.0))
+        + mix(vec3<f32>(0.72, 0.8, 1.0), vec3<f32>(1.0, 0.72, 0.42), many)*core*2.0 + vec3<f32>(0.95, 0.85, 1.0)*knot*3.0
         + vec3<f32>(0.30, 0.42, 1.0)*exp(-s*22.0)*body*1.2;
     let shell = exp(-pow((x - 0.8)/0.16, 2.0));
     let thin = (vec3<f32>(0.22, 0.38, 1.0)*(0.25*body + 0.35*shell) + vec3<f32>(0.75, 0.8, 1.0)*exp(-x*x*9.0)*1.2)*pow(r0/wide, 1.3)*(1.0 - s)*(1.0 - s)*(0.55 + 0.9*rough)*1.5*(0.45 + 1.25*streak);
     // The engines' own jets, until they have merged.
     let own = jets(p, z, j.air); let merge = mat.nozzle_m*mix(55.0, 30.0, j.air);
     let near = exp(-z/merge);
-    let hot = (vec3<f32>(1.0, 0.78, 0.5)*own.x*3.2 + vec3<f32>(0.95, 0.9, 1.0)*own.y*4.5*exp(-z/(merge*0.5)))*near;
+    let hot = (mix(vec3<f32>(0.7, 0.78, 1.0), vec3<f32>(1.0, 0.78, 0.5), many)*own.x*3.2 + vec3<f32>(0.95, 0.9, 1.0)*own.y*4.5*exp(-z/(merge*0.5)))*near;
     let cold = (vec3<f32>(0.55, 0.68, 1.0)*own.x*5.5 + vec3<f32>(1.0, 0.75, 0.9)*own.x*own.x*6.0)*exp(-z/(merge*2.2));
     // Where the jets are still apart the cluster's own glow is weak.
     let joined = 1.0 - 0.75*near;
     let light = (mix(thin*0.62, dense*0.85, j.air)*joined + mix(cold, hot, j.air)*r0/mat.nozzle_m*0.35*(0.8 + 0.4*streak))*mat.brightness*j.throttle*flicker;
-    return vec4<f32>(light/r0, j.air*body*fade*(1.0 - smoothstep(0.35, 0.8, s))*0.9*j.throttle/r0);
+    return vec4<f32>(light/r0, j.air*body*fade*(1.0 - smoothstep(0.35, 0.8, s))*0.9*mix(0.3, 1.0, many)*j.throttle/r0);
 }
 
 @fragment

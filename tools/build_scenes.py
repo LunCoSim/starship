@@ -175,7 +175,7 @@ def starbase():
     osm = json.loads((ROOT / "data/osm_starbase.json").read_text())["structures"]
     body = looks(P, picture("GroundNear", "../textures/starbase_near.jpg"), picture("GroundFar", "../textures/starbase_far.jpg"), picture("GroundRegion", "../textures/starbase_region.jpg"), picture("GroundWide", "../textures/starbase_wide.jpg"), picture("GroundCountry", "../textures/starbase_country.jpg"),
         surface("Sea", (0.105, 0.26, 0.285), 0, 0.5), surface("Concrete", (0.56, 0.55, 0.52), 0, 0.85), surface("Scorched", (0.2, 0.19, 0.18)),
-        surface("Steel", (0.05, 0.054, 0.062), 0.7, 0.42), surface("ArmSteel", (0.12, 0.125, 0.135), 0.7, 0.4), surface("Lamp", (0.95, 0.95, 0.92), 0, 0.3), surface("Rail", (0.34, 0.35, 0.37), 0.8, 0.35),
+        surface("Steel", (0.42, 0.43, 0.45), 0.25, 0.55), surface("ArmSteel", (0.045, 0.047, 0.052), 0.6, 0.45), surface("Lamp", (0.95, 0.95, 0.92), 0, 0.3), surface("Rail", (0.34, 0.35, 0.37), 0.8, 0.35),
         surface("TankWhite", (0.8, 0.8, 0.78), 0, 0.5), surface("Stainless", (0.78, 0.79, 0.81), 0.35, 0.36))
     body += plane("GroundNear", 1000, 0.0, L + "/GroundNear") + plane("GroundFar", 5000, 0.0, L + "/GroundFar", hole=1000)
     # From high up: the coast for 20 km around, and the country for 250 km, on the round Earth.
@@ -422,6 +422,15 @@ def ship():
     vac = Mesh()
     for x, z in ring(*SHIP_RINGS[1]): vac.lathe([(0.3, b+2.4), (0.7, b+1.6), (1.05, b+0.6), (1.2, b-0.2)], 18, at=(x, z))
     body += vac.usd("VacuumEngines", L + "/Nozzle")
+    # The engine bay from below: the dark dome over the engines, a ring of stiffeners inside the skirt, and pipes
+    # from the dome to each engine. Sizes by eye from photographs.
+    bay = Mesh(); bay.lathe([(0.01, b+3.6), (2.2, b+3.3), (3.6, b+2.6), (4.35, b+1.6)], 36)
+    for i in range(24):
+        a = 2*math.pi*i/24; bay.beam((4.38*math.cos(a), b+0.1, 4.38*math.sin(a)), (4.38*math.cos(a), b+1.7, 4.38*math.sin(a)), 0.16)
+    for x, z in ring(*SHIP_RINGS[1]) + ring(*SHIP_RINGS[0]):
+        bay.beam((x*0.8, b+3.2, z*0.8), (x, b+2.3, z), 0.22); bay.beam((x*1.12, b+2.9, z*1.12), (x*1.05, b+2.2, z*1.05), 0.14)
+    for x, z in ring(*SHIP_RINGS[1]): bay.lathe([(1.26, b-0.2), (1.26, b+0.0), (1.1, b+0.6)], 18, at=(x, z))
+    body += bay.usd("EngineBay", L + "/Dark")
     body += prim("Xform", "Gimbal", 'custom token starship:part = "the three sea-level engines, turned by the display program"\n' + xform((0, b+2.0, 0)) + nozzles(ring(*SHIP_RINGS[0]), 0).usd("CentreEngines", L + "/Nozzle"))
     return layer("Ship", prim("Xform", "Ship", body), "Starship V3 upper stage shape (Ship 43). Origin at the landing centre of mass, +Y to the nose, heat shield on -Z. Shape only: mass and forces are in the scene.")
 
@@ -468,6 +477,11 @@ def vehicle(world, c):
     # Near the ground the air is that of sea level, the shader's own value.
     flame = exhaust(f"{V}/Exhausts", "Glow", *c["flame"], f"{V}/Engines", c["flame_engines"], c["flame_engines"]*parameter("LandingEngines", "thrust_sl_n"), y=-2, air=False, rings=c["rings"])
     body += prim("Xform", "Exhausts", xform((0, c["gimbal_y"], 0), (0, 0, 0)) + flame)
+    if "starship" in str(c["shape"]):
+        # Cold gas let out of the tanks during the landing burn: a white puff from the ship's side, picture only.
+        # Its place, size and that it goes with the throttle are by eye from films.
+        puff = Mesh(); puff.lathe([(0.001, 0), (9, 0), (9, 14), (0.001, 14)], 20)
+        body += volume(V, "Vent", "smoke", puff, wires={"dust": f"{V}/Engines.outputs:throttle_out"}, at=(0, c["gimbal_y"] + 11, 4.4), rot=(90, 0, 0), bound_m=9, top_m=14, fire=0, thickness=0.02)
     body += camera("Onboard", c["onboard"][0], c["onboard"][1], 14) + camera("Fins", (10, c["length"]*0.5 + 24, 26), (-43, 21, 0), 18)
     return prim("Xform", "Vehicle", body, ["PhysicsRigidBodyAPI", "PhysicsMassAPI"])
 
@@ -489,7 +503,7 @@ def scene(name, c, doc):
     b += prim("Scope", "Display", 'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../scripts/display.rhai@\nuniform bool lunco:program:realtimeSafe = false\n', ["LunCoProgramAPI"])
     # LunCoSim draws an object that enters another grid cell a step ahead (Hyperdrive task in docs/MODEL.md);
     # under a plain parent the moving camera has no cell.
-    b += prim("Xform", "Rig", xform((0, 0, 0)) + camera("Track", (215, 14, 175), None, 22, (0, 220, 0)) + camera("Sweep", (60, 300, 60), None, 20, (0, 250, 0))) + camera("Catch", (95, 128, 95), None, 26, (0, 104, -4)) + camera("Beach", (900, 6, 330), None, 40, (0, 160, 0)) + camera("Above", (45, 210, 60), None, 24, (0, 112, -6))
+    b += prim("Xform", "Rig", xform((0, 0, 0)) + camera("Track", (215, 14, 175), None, 22, (0, 220, 0)) + camera("Sweep", (60, 300, 60), None, 20, (0, 250, 0))) + camera("Below", (40, 4, 62), None, 25, (-1, 100, -10)) + camera("Catch", (95, 128, 95), None, 26, (0, 104, -4)) + camera("Beach", (900, 6, 330), None, 40, (0, 160, 0)) + camera("Above", (45, 210, 60), None, 24, (0, 112, -6))
     b += prim("Camera", "Avatar", "uniform bool lunco:avatar = true\ndouble3 lunco:cameraLookAt = (0, 90, 0)\nfloat focalLength = 24\n" + xform((260, 60, 260)), ["LunCoCameraAPI", "LunCoAvatarAPI"], refs="@lunco://components/cameras/lunar_surface_camera.usda@</LunarSurfaceCamera>")
     head = 'int lunco:anchor:body = 399\ndouble lunco:anchor:lat = 25.996766\ndouble lunco:anchor:lon = -97.158042\ndouble lunco:anchor:height = 2.5\n'
     return layer(name, prim("Xform", name, b), doc)
@@ -516,7 +530,7 @@ def air(W):
     return prim("Xform", "Sky", xform((0, -6373900, 0)) + prim("Scope", "Looks", shader(f"{W}/Sky/Looks", "Air", "sky")) + m.usd("Far", f"{W}/Sky/Looks/Air", extra="bool primvars:doNotCastShadows = true\n")) \
         + prim("Xform", "Veil", xform((0, -6373900, 0)) + volume(f"{W}/Veil", "Haze", "haze", haze))
 
-def volume(W, name, file, mesh, more="", y=0, wires=None, **inputs):
+def volume(W, name, file, mesh, more="", y=0, wires=None, at=None, rot=None, **inputs):
     """A glowing gas inside a closed mesh, fixed to the prim at `W` so that both always move together.
     `wires` names the model outputs that set shader values while the scene runs. LunCoSim takes
     such a wire on the mesh that the material is bound to, for a value that the material declares;
@@ -524,7 +538,7 @@ def volume(W, name, file, mesh, more="", y=0, wires=None, **inputs):
     L = f"{W}/{name}/Looks"
     see = 'bool lunco:surface:additive = true\nuniform token purpose = "render"\nbool primvars:doNotCastShadows = true\n'
     see += "".join(f"custom double inputs:{k}\ndouble inputs:{k}.connect = <{v}>\n" for k, v in (wires or {}).items())
-    return prim("Xform", name, xform((0, y, 0)) + prim("Scope", "Looks", shader(L, "Gas", file, **inputs, **{k: 0 for k in wires or {}})) + mesh.usd("Bounds", f"{L}/Gas", extra=see) + more)
+    return prim("Xform", name, xform(at or (0, y, 0), rot) + prim("Scope", "Looks", shader(L, "Gas", file, **inputs, **{k: 0 for k in wires or {}})) + mesh.usd("Bounds", f"{L}/Gas", extra=see) + more)
 
 def dust(W, thrust, height, offset=0.0):
     """Dust and steam round the mount: GroundDust.mo says how much, from a stage's thrust and height; smoke.wesl draws it."""
