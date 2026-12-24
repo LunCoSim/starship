@@ -1,17 +1,29 @@
 //!@capability lunco.shadow-receiver.surface.v1
-import bevy_pbr::render::{mesh_functions, forward_io::VertexOutput};
+import bevy_pbr::render::{mesh_functions, forward_io::VertexOutput, mesh_view_bindings::view};
+import super::air::{sunward};
 import lunco::shaders::pbr_lit::{lit_n};
 
 //! Stainless steel hull: rings welded one on another, a little uneven. Local frame: metres, +Y to the nose.
-//!@default base_color 0.82,0.83,0.85
+//!@default base_color 0.26,0.27,0.30
 //!@default ring_m     1.83
-//!@default roughness  0.34
-//!@default metallic   0.55
+//!@default roughness  0.16
+//!@default metallic   0.95
+//! Polished steel shows its surroundings. They are not drawn again for it: the mirror picture is a
+//! plain one of a blue sky, a pale horizon and dull ground, `mirror` candela per square metre bright.
+//!@default mirror     12000.0
+//! Cold propellant frosts the steel from `frost_from_m` to `frost_to_m` along the hull, `frost` of the way to white.
+//!@default frost_from_m 0.0
+//!@default frost_to_m   0.0
+//!@default frost        0.0
 struct Material {
     base_color: vec3<f32>,
     ring_m: f32,
     roughness: f32,
     metallic: f32,
+    mirror: f32,
+    frost_from_m: f32,
+    frost_to_m: f32,
+    frost: f32,
 }
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> mat: Material;
 
@@ -29,10 +41,25 @@ fn fragment(input: VertexOutput, @builtin(front_facing) front: bool) -> @locatio
     let weld = (1.0 - smoothstep(0.02, 0.05 + pixel, off))*clamp(0.09/pixel, 0.0, 1.0);
     let sheet = hash(vec2<f32>(ring, floor(around/7.07 + hash(vec2<f32>(ring, 3.0))*4.0)));
     let brushed = noise(vec2<f32>(around*0.7, p.y*0.25 + ring*7.0)); let grime = noise(vec2<f32>(around*2.2, p.y*0.12));
-    let color = mat.base_color*(0.90 + 0.13*sheet)*(0.94 + 0.08*brushed)*(1.0 - 0.10*smoothstep(0.55, 0.9, grime))*(1.0 - 0.34*weld);
+    let color = mat.base_color*(0.90 + 0.13*sheet)*(0.94 + 0.08*brushed)*(1.0 - 0.10*smoothstep(0.55, 0.9, grime))*(1.0 - 0.18*weld);
     // Thin steel buckles slightly between the welds: broken reflections, no change of shape.
-    let wave = (noise(vec2<f32>(around*0.8 + 9.0, p.y*1.1)) - 0.5)*0.05 + sin(up*6.2831853)*0.022;
+    let wave = (noise(vec2<f32>(around*0.8 + 9.0, p.y*1.1)) - 0.5)*0.09 + sin(up*6.2831853)*0.04;
     let n = normalize(input.world_normal);
     let axis = normalize((mesh_functions::get_world_from_local(input.instance_index)*vec4<f32>(0.0, 1.0, 0.0, 0.0)).xyz);
-    return lit_n(input, front, normalize(n + axis*wave*(1.0 - weld)), color, clamp(mat.roughness + 0.10*(brushed - 0.5) + 0.25*weld, 0.1, 1.0), mat.metallic, vec3<f32>(0.0));
+    let edge_noise = (noise(vec2<f32>(around*1.3, p.y*0.5)) - 0.5)*2.4 + (noise(vec2<f32>(around*5.0, p.y*2.0)) - 0.5)*0.8;
+    let iced = 0.15*mat.frost*smoothstep(mat.frost_from_m - 0.8, mat.frost_from_m + 0.8, p.y + edge_noise)*(1.0 - smoothstep(mat.frost_to_m - 0.8, mat.frost_to_m + 0.8, p.y + edge_noise))
+        *(0.55 + 0.6*noise(vec2<f32>(around*3.0, p.y*0.9)));
+    let bent = normalize(n + axis*wave*(1.0 - weld));
+    let eye = normalize(view.world_position.xyz - input.world_position.xyz);
+    let back = reflect(-eye, bent); let high = back.y;
+    let above = mix(vec3<f32>(1.25, 1.3, 1.38), vec3<f32>(0.05, 0.13, 0.40), smoothstep(0.0, 0.42, high));
+    let below = mix(vec3<f32>(0.30, 0.28, 0.25), vec3<f32>(0.03, 0.033, 0.04), smoothstep(0.0, 0.3, -high));
+    let around_it = mix(below, above, smoothstep(-0.015, 0.015, high));
+    let glance = 0.55 + 0.30*pow(1.0 - clamp(dot(bent, eye), 0.0, 1.0), 4.0);
+    // The mirror picture is not lit by anything, so the side away from the sun is darkened here: it sees the dark half of its surroundings.
+    let shade = mix(0.16, 1.0, smoothstep(-0.3, 0.5, dot(n, normalize(sunward()))));
+    // Polished steel: the sun itself shows in it, as a narrow bright line along the hull.
+    let glint = pow(max(dot(back, normalize(sunward())), 0.0), 90.0)*5.0 + pow(max(dot(back, normalize(sunward())), 0.0), 12.0)*0.5;
+    let shine = (around_it + vec3<f32>(1.0, 0.97, 0.9)*glint)*glance*shade*mat.mirror*mat.metallic*(1.0 - 0.6*weld)*(0.85 + 0.3*sheet)*select(0.0, 1.0, front);
+    return lit_n(input, front, bent, mix(color, vec3<f32>(0.93, 0.95, 0.97), clamp(iced, 0.0, 1.0)), clamp(mat.roughness + 0.10*(brushed - 0.5) + 0.25*weld, 0.1, 1.0), mat.metallic*(1.0 - 0.8*clamp(iced, 0.0, 1.0)), shine*(1.0 - 0.7*clamp(iced, 0.0, 1.0)));
 }

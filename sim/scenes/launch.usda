@@ -180,6 +180,7 @@ def Xform "Launch" (
         custom double parameters:start_vy_mps = 0.0
         custom double parameters:start_vz_mps = 0.0
         custom double parameters:start_phase = 0.0
+        custom double parameters:carrier_delay_s = 0.008833333333333334
         double inputs:released.connect = </Launch/BoosterFlight.outputs:released>
         double inputs:warp.connect = </Launch/BoosterFlight.outputs:pace>
         double inputs:carrier_clock_s.connect = </Launch/BoosterFlight.outputs:clock_s>
@@ -284,8 +285,8 @@ def Xform "Launch" (
                         float exposure:iso = 100
                         float exposure:responsivity = 1
                         float exposure:time = 0.004
-                        double3 xformOp:translate = (9.0, 30.0, 9.0)
-                        double3 xformOp:rotateXYZ = (-78.0, 40.0, 0.0)
+                        double3 xformOp:translate = (13.0, 33.0, 13.0)
+                        double3 xformOp:rotateXYZ = (-72.0, 40.0, 0.0)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                     }
                     def Xform "Glow"
@@ -306,6 +307,10 @@ def Xform "Launch" (
                                     float inputs:bound_m = 44.08
                                     float inputs:full_engines = 33.0
                                     float inputs:full_thrust_n = 89001000.0
+                                    float inputs:nozzle_m = 0.65
+                                    color3f inputs:ring_count = (3.0, 10.0, 20.0)
+                                    color3f inputs:ring_radius_m = (0.85, 2.45, 3.85)
+                                    color3f inputs:ring_phase = (1.5708, 0.31416, 0.0)
                                     float inputs:engines = 0.0
                                     float inputs:thrust_n = 0.0
                                     float inputs:air_pressure_pa = 0.0
@@ -395,8 +400,8 @@ def Xform "Launch" (
                         float exposure:iso = 100
                         float exposure:responsivity = 1
                         float exposure:time = 0.004
-                        double3 xformOp:translate = (9.0, 30.0, 9.0)
-                        double3 xformOp:rotateXYZ = (-78.0, 40.0, 0.0)
+                        double3 xformOp:translate = (13.0, 33.0, 13.0)
+                        double3 xformOp:rotateXYZ = (-72.0, 40.0, 0.0)
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                     }
                     def Xform "Glow"
@@ -417,6 +422,10 @@ def Xform "Launch" (
                                     float inputs:bound_m = 26.68
                                     float inputs:full_engines = 6.0
                                     float inputs:full_thrust_n = 17091000.0
+                                    float inputs:nozzle_m = 0.65
+                                    color3f inputs:ring_count = (3.0, 3.0, 0.0)
+                                    color3f inputs:ring_radius_m = (1.05, 2.75, 0.0)
+                                    color3f inputs:ring_phase = (1.5708, 2.61799, 0.0)
                                     float inputs:engines = 0.0
                                     float inputs:thrust_n = 0.0
                                     float inputs:air_pressure_pa = 0.0
@@ -502,12 +511,36 @@ def Xform "Launch" (
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
         }
     }
-    def Sphere "Marker"
+    def Xform "Out"
     {
-        double radius = 90000
-        color3f[] primvars:displayColor = [(1, 0.35, 0.1)]
+        double3 xformOp:translate = (0.0, 0.0, 0.0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        def Camera "Pull" (
+            prepend apiSchemas = ["LunCoCameraAPI"]
+        )
+        {
+            float focalLength = 24.0
+            float2 clippingRange = (5, 200000000)
+            float exposure:fStop = 11
+            float exposure:iso = 100
+            float exposure:responsivity = 1
+            float exposure:time = 0.004
+            double3 xformOp:translate = (0.0, 0.0, 0.0)
+            double3 xformOp:rotateXYZ = (-90.0, 90.0, 0.0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+    }
+    def Xform "Marker"
+    {
         double3 xformOp:translate = (0.0, -6373900.0, 0.0)
         uniform token[] xformOpOrder = ["xformOp:translate"]
+        def Xform "Model" (
+            prepend references = @../components/ship.usda@</Ship>
+        )
+        {
+            double3 xformOp:scale = (12000.0, 12000.0, 12000.0)
+            uniform token[] xformOpOrder = ["xformOp:scale"]
+        }
     }
     def Scope "Display" (
         prepend apiSchemas = ["LunCoProgramAPI"]
@@ -529,6 +562,20 @@ def Xform "Launch" (
         float exposure:time = 0.004
         double3 lunco:cameraLookAt = (0.0, 90.0, 0.0)
         double3 xformOp:translate = (620.0, 9.0, 520.0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Camera "Close" (
+        prepend apiSchemas = ["LunCoCameraAPI"]
+    )
+    {
+        float focalLength = 20.0
+        float2 clippingRange = (0.5, 200000)
+        float exposure:fStop = 11
+        float exposure:iso = 100
+        float exposure:responsivity = 1
+        float exposure:time = 0.004
+        double3 lunco:cameraLookAt = (0.0, 70.0, 0.0)
+        double3 xformOp:translate = (150.0, 5.0, 215.0)
         uniform token[] xformOpOrder = ["xformOp:translate"]
     }
     def Camera "Avatar" (

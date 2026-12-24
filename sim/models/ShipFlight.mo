@@ -53,6 +53,7 @@ model ShipFlight "The ship from staging to orbit, or from orbit to its landing: 
   parameter Real sin_lat = 0.438321 "Pad latitude 25.996766 deg";
   parameter Real cos_lat = 0.898819;
   parameter Real above_booster_m = 67.3 "Ship's reference point above the booster's on the stack (m)";
+  parameter Real carrier_delay_s = 0 "Age of the carrier's values when they arrive: none when both stages are solved together, a part of a step in a simulator that solves them in turn (s)";
   parameter Real start_tau_s = 0.25 "Time constant of the flame's start and end, as in LandingEngines.mo (s)";
   parameter Real start_engines = 0 "Engines that burn at the start";
   parameter Real start_thrust_n = 0 "Their thrust (N)";
@@ -365,9 +366,9 @@ equation
   ax = push*tdx - drag_a*vx/vs + lift_a*qx;
   ay = push*tdy - drag_a*vy/vs + lift_a*qy;
   az = push*tdz - drag_a*vz/vs + lift_a*qz;
-  der(px) = run*vx + ride*(pace*carrier_vx_mps + 20*(carrier_x_m + above_booster_m*carrier_nose_x - px));
-  der(py) = run*vy + ride*(pace*carrier_vy_mps + 20*(earth_radius_m + carrier_y_m + above_booster_m*carrier_nose_y - py));
-  der(pz) = run*vz + ride*(pace*carrier_vz_mps + 20*(carrier_z_m + above_booster_m*carrier_nose_z - pz));
+  der(px) = run*vx + ride*(pace*carrier_vx_mps + 20*(carrier_x_m + above_booster_m*carrier_nose_x + carrier_delay_s*pace*carrier_vx_mps - px));
+  der(py) = run*vy + ride*(pace*carrier_vy_mps + 20*(earth_radius_m + carrier_y_m + above_booster_m*carrier_nose_y + carrier_delay_s*pace*carrier_vy_mps - py));
+  der(pz) = run*vz + ride*(pace*carrier_vz_mps + 20*(carrier_z_m + above_booster_m*carrier_nose_z + carrier_delay_s*pace*carrier_vz_mps - pz));
   der(vx) = run*(ax + gx) + ride*20*(carrier_vx_mps - vx);
   der(vy) = run*(ay + gy) + ride*20*(carrier_vy_mps - vy);
   der(vz) = run*(az + gz) + ride*20*(carrier_vz_mps - vz);

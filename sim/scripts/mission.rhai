@@ -49,7 +49,8 @@ fn on_start(me, ctx) {
     this.stack = this.world + (if this.both { "/Rig/Stack" } else { "/Stack" });
     this.stage = if this.both { "Booster" } else { "Ship" };       // the one the camera and the panel follow
     this.view = if this.both { "Pad" } else { this.chase() };
-    this.opened = false; this.left = false; this.sea = true;
+    this.opened = false; this.left = false; this.sea = true; this.country = true;
+    this.noses = #{ Ship: (), Booster: () }; this.surfaces = #{ Ship: [0.0, 0.0], Booster: [0.0, 0.0] };
     this.shown_at = -1.0; this.done_at = -1.0; this.sun_at = -1.0e9;
     subscribe("runtime.ui.action");
 }
@@ -175,6 +176,25 @@ fn place(stage, f) {
     #{ at: at, level: level, hull: hull, side: atan(dot(aside, cross(up, south)), dot(aside, south)) }
 }
 
+/// Angles for a stage's steering surfaces, about its two cross axes, from how fast its nose turns.
+fn steering(stage, f, active) {
+    let nose = [f.nose_x, f.nose_y, f.nose_z];
+    let before = this.noses[stage]; let was = this.surfaces[stage];
+    this.noses[stage] = [nose, f.clock_s];
+    let want = [0.0, 0.0];
+    if active && before != () && f.clock_s > before[1] + 1.0e-6 {
+        let turn_rate = cross(before[0], nose); let dt = f.clock_s - before[1];
+        let across = unit(cross(nose, [f.back_x, f.back_y, f.back_z])); let back = cross(across, nose);
+        for i in 0..2 {
+            let a = 5.8 * dot(turn_rate, if i == 0 { across } else { back }) / dt;
+            want[i] = if a > 0.35 { 0.35 } else if a < -0.35 { -0.35 } else { a };
+        }
+    }
+    let now = [was[0] + 0.15 * (want[0] - was[0]), was[1] + 0.15 * (want[1] - was[1])];
+    this.surfaces[stage] = now;
+    now
+}
+
 /// The sun over the pad, from the date and the time of day of the flight (21 December, liftoff 21:13 UTC).
 fn sun(clock) {
     let h = (41.6 + clock * 15.0 / 3600.0) / 57.29578;
@@ -196,7 +216,8 @@ fn on_tick(me, ctx) {
     // The carrier of all stages goes first; see tools/build_scenes.py.
     move_to(this.stack, [lead.place_x_m, lead.place_y_m, lead.place_z_m], [0.0, 0.0, 0.0, 1.0]);
     let booster_at = if this.both { this.place("Booster", booster) } else { () };
-    // Until staging the ship stands on the booster; its own model follows one step, up to 50 m, behind.
+    // Until staging the ship stands on the booster. Its own model follows the booster to within a metre,
+    // so it leaves from where it is drawn.
     if this.both && booster.phase_out < 1.5 {
         for a in ["x", "y", "z"] {
             for n in ["nose_", "heading_"] { ship[n + a] = booster[n + a]; }
@@ -209,22 +230,46 @@ fn on_tick(me, ctx) {
     this.side = here.side;
     if (f.clock_s - this.sun_at).abs() > 20.0 { this.sun_at = f.clock_s; this.sun(f.clock_s); }
     let falling = w == "/Return" && ship.phase_out > 5.5;
-    let aft = if falling { 0.35 } else { 1.2 };
-    for flap in [["AftEast", -aft], ["AftWest", aft], ["ForwardEast", -aft], ["ForwardWest", aft]] { turn(this.stack + "/Ship/Body/Shape/" + flap[0], about_y(flap[1])); }
+    // The steering that the flight model does shows on the surfaces: how fast the nose turns, about the
+    // stage's own two cross axes, moves the booster's grid fins and the ship's flaps (20 degrees at 0.06 rad/s).
+    let steer = this.steering("Ship", ship, falling && ship.height_m < 90000.0);
+    let aft = if falling { 0.35 } else { 0.15 };
+    for flap in [["AftEast", -aft + steer[0]], ["AftWest", aft + steer[0]], ["ForwardEast", -aft - steer[0]], ["ForwardWest", aft - steer[0]]] { turn(this.stack + "/Ship/Body/Shape/" + flap[0], about_y(flap[1])); }
+    if this.both {
+        let fins = this.steering("Booster", booster, booster.phase_out > 1.5 && booster.height_m < 70000.0);
+        turn(this.stack + "/Booster/Body/Shape/FinEast", about_x(fins[0]));
+        turn(this.stack + "/Booster/Body/Shape/FinWest", about_x(fins[0]));
+        turn(this.stack + "/Booster/Body/Shape/FinSouth", about_z(fins[1]));
+    }
 
     // From space: a camera straight above and a marker large enough to see.
     if this.view == "Globe" {
         move_to(w + "/Above", at, here.level);
-        move_to(w + "/Marker", at, here.level);
+        move_to(w + "/Marker", at, here.hull);
     }
 
+    // Leaving the ship: 170 m above it at first, then e times as far every half second, to 8000 km, where half a continent is in the picture.
+    if this.view == "Pull" {
+        let since = clock_snapshot().world_sim_s - 15.0;
+        let far = 170.0 * exp(2.0 * (if since < 0.0 { 0.0 } else if since > 5.4 { 5.4 } else { since }));
+        let up = unit([at[0], at[1] + RADIUS, at[2]]);
+        move_to(w + "/Out", [at[0] + up[0] * far, at[1] + up[1] * far, at[2] + up[2] * far], here.level);
+    }
+    let whole = this.view == "Globe" || this.view == "Pull";
+
     // The flat sea around the pad would hide the round Earth.
-    let sea = f.height_m < 2500.0 && this.view != "Globe";
+    let sea = f.height_m < 2500.0 && !whole;
     if sea != this.sea { this.sea = sea; move_to(w + "/Starbase/Horizon", [0.0, if sea { 0.0 } else { -200000.0 }, 0.0], [0.0, 0.0, 0.0, 1.0]); }
+    // From 45 km up LunCoSim's own Earth is the better picture, and the country's square would show its edge.
+    let country = f.height_m < 45000.0 && !whole;
+    if this.country != country { this.country = country; move_to(w + "/Starbase/GroundWide", [0.0, if country { 0.0 } else { -200000.0 }, 0.0], [0.0, 0.0, 0.0, 1.0]); }
 
     // The pad camera follows the vehicle from the ground.
     let dx = at[0] - 620.0; let dy = at[1] + 20.0 - 9.0; let dz = at[2] - 520.0;
     turn(w + "/Pad", quat_mul(about_y(atan(-dx, -dz)), about_x(atan(dy, sqrt(dx * dx + dz * dz)))));
+    // A second camera stands close to the mount and looks up the stack.
+    let cx = at[0] - 150.0; let cy = at[1] + 10.0 - 5.0; let cz = at[2] - 215.0;
+    turn(w + "/Close", quat_mul(about_y(atan(-cx, -cz)), about_x(atan(cy, sqrt(cx * cx + cz * cz)))));
     // From the pad the vehicle is soon too small to see.
     if this.view == "Pad" && this.both && f.height_m > 2200.0 { this.look(this.chase()); }
 

@@ -31,6 +31,7 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
     let eye = (inverse*vec4<f32>(view.world_position, 1.0)).xyz;
     let ray = normalize((inverse*vec4<f32>(input.world_position.xyz - view.world_position, 0.0)).xyz);
     let air = scatter(eye, ray, 1.0e30, inverse, jitter(input.position.xy), mat.steps);
-    let light = air.light*mat.brightness; let dark = 1.0 - clamp(dot(light, vec3<f32>(0.55)), 0.0, 1.0);
+    // The rim of the air is far brighter than a camera can hold: bring it down softly, keeping its blue.
+    let raw = air.light*mat.brightness; let light = raw/(1.0 + 0.55*max(raw.r, max(raw.g, raw.b))); let dark = 1.0 - clamp(dot(light, vec3<f32>(0.55)), 0.0, 1.0);
     return vec4<f32>(light + starlight(ray)*air.through*dark*dark*mat.stars, 1.0);
 }

@@ -369,6 +369,10 @@ def Xform "BoosterCatch"
                             float inputs:bound_m = 26.68
                             float inputs:full_engines = 13.0
                             float inputs:full_thrust_n = 31876000.0
+                            float inputs:nozzle_m = 0.65
+                            color3f inputs:ring_count = (3.0, 10.0, 0.0)
+                            color3f inputs:ring_radius_m = (0.85, 2.45, 0.0)
+                            color3f inputs:ring_phase = (1.5708, 0.31416, 0.0)
                             float inputs:engines = 0.0
                             float inputs:thrust_n = 0.0
                             token outputs:surface
@@ -422,6 +426,20 @@ def Xform "BoosterCatch"
             float exposure:time = 0.004
             double3 xformOp:translate = (7.5, 33.0, 7.5)
             double3 xformOp:rotateXYZ = (-78.0, 40.0, 0.0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+        def Camera "Fins" (
+            prepend apiSchemas = ["LunCoCameraAPI"]
+        )
+        {
+            float focalLength = 18.0
+            float2 clippingRange = (0.5, 200000)
+            float exposure:fStop = 11
+            float exposure:iso = 100
+            float exposure:responsivity = 1
+            float exposure:time = 0.004
+            double3 xformOp:translate = (10.0, 60.15, 26.0)
+            double3 xformOp:rotateXYZ = (-43.0, 21.0, 0.0)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
         }
     }

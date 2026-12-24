@@ -118,11 +118,19 @@ fn on_tick(me, ctx) {
     turn(this.world + "/Starbase/ArmWest", about_y(-r.arm_angle_rad));
     let gimbal = quat_mul(about_x(e.gimbal_z_rad), about_z(-e.gimbal_x_rad));
     turn(at + "/Shape/Gimbal", gimbal);
+    if !this.ship {
+        // Grid fins: each turns about its own arm, as far as the guidance asks, up to 20 degrees.
+        let fx = if g.surface_x_cmd == () { 0.0 } else { 0.35 * g.surface_x_cmd };
+        let fz = if g.surface_z_cmd == () { 0.0 } else { 0.35 * g.surface_z_cmd };
+        turn(at + "/Shape/FinEast", about_x(fx));
+        turn(at + "/Shape/FinWest", about_x(fx));
+        turn(at + "/Shape/FinSouth", about_z(fz));
+    }
     if this.ship {
         // Flaps: spread in the fall, moving with the demand; folded back under power.
         let falling = g.phase_out < 0.5;
-        let aft = if falling { 0.35 - 0.3 * g.surface_x_cmd } else { 1.2 };
-        let fore = if falling { 0.35 + 0.3 * g.surface_x_cmd } else { 1.2 };
+        let aft = if falling { 0.35 - 0.3 * g.surface_x_cmd } else { 0.5 };
+        let fore = if falling { 0.35 + 0.3 * g.surface_x_cmd } else { 0.5 };
         turn(at + "/Shape/AftEast", about_y(-aft));
         turn(at + "/Shape/AftWest", about_y(aft));
         turn(at + "/Shape/ForwardEast", about_y(-fore));

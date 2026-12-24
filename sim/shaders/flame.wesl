@@ -19,6 +19,19 @@ import bevy_pbr::render::view_transformations::{frag_coord_to_ndc, position_ndc_
 //! the fan as the logarithm of the pressure falls from 101325 Pa to 403 Pa (38 km). The exponent of
 //! the length, the lower pressure, colours and brightness are set by eye from pictures.
 
+//! The gas moves: eddies drift down the flame at some 300 m/s, streaks run down it faster, and the
+//! whole flame flickers by about a tenth. These speeds are set by eye.
+//!
+//! Near the nozzles every burning engine has its own jet: a bright core with shock diamonds in air, a
+//! bell of thin gas in space. The engines stand in up to three rings (`ring_count` engines at
+//! `ring_radius_m`, the first at angle `ring_phase`), and light from the innermost ring outwards,
+//! as the stages do. `nozzle_m` is the exit radius of one engine. Downstream the jets merge into
+//! the cluster's flame. How fast a jet widens and where the jets merge are set by eye.
+
+//!@default ring_count     1.0 0.0 0.0
+//!@default ring_radius_m  0.0 0.0 0.0
+//!@default ring_phase     0.0 0.0 0.0
+//!@default nozzle_m   0.65
 //!@default radius_m   3.6
 //!@default length_m   110.0
 //!@default bound_m    12.0
@@ -30,6 +43,10 @@ import bevy_pbr::render::view_transformations::{frag_coord_to_ndc, position_ndc_
 //!@default brightness 1.0
 //!@default steps      36.0
 struct Material {
+    ring_count: vec3<f32>,
+    ring_radius_m: vec3<f32>,
+    ring_phase: vec3<f32>,
+    nozzle_m: f32,
     radius_m: f32,
     length_m: f32,
     bound_m: f32,
@@ -73,6 +90,33 @@ fn jet() -> Jet {
     return Jet(radius, mat.length_m*pow(part, 1.0/3.0), min(mat.bound_m, radius*(2.6 + 9.0*(1.0 - air))), air, throttle);
 }
 
+/// Brightness of the burning engines' own jets at a point: x the cores, y the shock diamonds.
+fn jets(p: vec3<f32>, z: f32, air: f32) -> vec2<f32> {
+    let re = mat.nozzle_m;
+    // A jet widens slowly in air and fast in space.
+    let rj = re*(1.0 + mix(0.75, 0.035, air)*z/re);
+    let angle = atan2(p.z, p.x); var lit = mat.engines; var sum = vec2<f32>(0.0);
+    for (var k = 0; k < 3; k += 1) {
+        let n = mat.ring_count[k];
+        if n < 0.5 { continue; }
+        let here = clamp(lit, 0.0, n); lit -= n;
+        if here <= 0.001 { continue; }
+        // The engine of this ring that is nearest in angle, and its two neighbours.
+        let turn = (angle - mat.ring_phase[k])/6.2831853*n; let first = floor(turn + 0.5);
+        for (var o = -1.0; o <= 1.0; o += 1.0) {
+            let index = first + o; let number = index - n*floor(index/n);
+            let on = clamp(here - number, 0.0, 1.0);
+            if on <= 0.0 { continue; }
+            let a = mat.ring_phase[k] + index*6.2831853/n;
+            let d = length(p.xz - mat.ring_radius_m[k]*vec2<f32>(cos(a), sin(a)));
+            let x = d/rj; let core = exp(-x*x*2.6)*(re/rj)*(re/rj);
+            let cell = fract(z/(re*3.1)); let knot = exp(-pow((cell - 0.55)/0.16, 2.0))*exp(-d*d/(re*re*0.2));
+            sum += on*vec2<f32>(core, knot);
+        }
+    }
+    return sum;
+}
+
 /// Light (rgb) and opacity (a) for each metre at a point.
 fn gas(p: vec3<f32>, j: Jet) -> vec4<f32> {
     let r0 = j.radius; let z = -p.y; let s = z/j.length;
@@ -83,7 +127,11 @@ fn gas(p: vec3<f32>, j: Jet) -> vec4<f32> {
     let wide = mix(j.reach*0.92*pow(s, 0.62) + r0*(1.0 - s), r0*(1.0 + 0.10*sin(min(s*9.0, 1.57)) + 1.25*s), j.air);
     if r > wide*1.25 { return vec4<f32>(0.0); }
     // Turbulence moves with the gas and grows downstream.
-    let flow = vec3<f32>(p.x, p.y + t*mix(60.0, 95.0, j.air), p.z)/r0;
+    let flow = vec3<f32>(p.x, p.y + t*mix(260.0, 340.0, j.air), p.z)/r0;
+    // Burning is never steady: the whole flame flickers a little, and streaks run down it.
+    let flicker = 1.0 + 0.07*sin(t*53.0) + 0.05*sin(t*37.0 + 1.3) + 0.10*(noise(vec3<f32>(t*17.0, 3.0, 7.0)) - 0.5);
+    let around = atan2(p.z, p.x);
+    let streak = noise(vec3<f32>(around*3.0, (z - t*1400.0)/(r0*7.0), r/r0*1.5))*0.6 + noise(vec3<f32>(around*9.0 + 5.0, (z - t*2100.0)/(r0*3.0), 2.0))*0.4;
     let rough = noise(flow*vec3<f32>(0.85, 0.38, 0.85))*0.55 + noise(flow*vec3<f32>(2.2, 1.0, 2.2))*0.30 + noise(flow*vec3<f32>(5.5, 2.6, 5.5))*0.15;
     let ragged = clamp(s*2.6, 0.0, 1.0)*j.air;
     let x = r/(wide*(1.0 + 1.5*(rough - 0.5)*ragged));
@@ -97,8 +145,15 @@ fn gas(p: vec3<f32>, j: Jet) -> vec4<f32> {
         + vec3<f32>(1.0, 0.72, 0.42)*core*2.0 + vec3<f32>(0.95, 0.85, 1.0)*knot*3.0
         + vec3<f32>(0.30, 0.42, 1.0)*exp(-s*22.0)*body*1.2;
     let shell = exp(-pow((x - 0.8)/0.16, 2.0));
-    let thin = (vec3<f32>(0.22, 0.38, 1.0)*(0.25*body + 0.35*shell) + vec3<f32>(0.75, 0.8, 1.0)*exp(-x*x*9.0)*1.2)*pow(r0/wide, 1.3)*(1.0 - s)*(1.0 - s)*(0.55 + 0.9*rough)*1.5;
-    let light = mix(thin*0.30, dense*0.85, j.air)*mat.brightness*j.throttle;
+    let thin = (vec3<f32>(0.22, 0.38, 1.0)*(0.25*body + 0.35*shell) + vec3<f32>(0.75, 0.8, 1.0)*exp(-x*x*9.0)*1.2)*pow(r0/wide, 1.3)*(1.0 - s)*(1.0 - s)*(0.55 + 0.9*rough)*1.5*(0.45 + 1.25*streak);
+    // The engines' own jets, until they have merged.
+    let own = jets(p, z, j.air); let merge = mat.nozzle_m*mix(55.0, 30.0, j.air);
+    let near = exp(-z/merge);
+    let hot = (vec3<f32>(1.0, 0.78, 0.5)*own.x*3.2 + vec3<f32>(0.95, 0.9, 1.0)*own.y*4.5*exp(-z/(merge*0.5)))*near;
+    let cold = (vec3<f32>(0.55, 0.68, 1.0)*own.x*5.5 + vec3<f32>(1.0, 0.75, 0.9)*own.x*own.x*6.0)*exp(-z/(merge*2.2));
+    // Where the jets are still apart the cluster's own glow is weak.
+    let joined = 1.0 - 0.75*near;
+    let light = (mix(thin*0.62, dense*0.85, j.air)*joined + mix(cold, hot, j.air)*r0/mat.nozzle_m*0.35*(0.8 + 0.4*streak))*mat.brightness*j.throttle*flicker;
     return vec4<f32>(light/r0, j.air*body*fade*(1.0 - smoothstep(0.35, 0.8, s))*0.9*j.throttle/r0);
 }
 
