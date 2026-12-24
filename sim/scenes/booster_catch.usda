@@ -17,7 +17,7 @@ def Xform "BoosterCatch"
         prepend references = @lunco://lighting/sun.usda@</Sun>
     )
     {
-        double3 xformOp:rotateXYZ = (-25.0, -44.0, 0.0)
+        double3 xformOp:rotateXYZ = (-25.37, -43.86, 0.0)
         color3f inputs:color = (1, 0.93, 0.84)
         float inputs:shadow:distance = 1500
         float lunco:shadow:firstCascadeFarBound = 120

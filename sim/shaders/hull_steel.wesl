@@ -4,7 +4,7 @@ import super::air::{sunward};
 import lunco::shaders::pbr_lit::{lit_n};
 
 //! Stainless steel hull: rings welded one on another, a little uneven. Local frame: metres, +Y to the nose.
-//!@default base_color 0.20,0.21,0.23
+//!@default base_color 0.09,0.095,0.105
 //!@default ring_m     1.83
 //!@default roughness  0.09
 //!@default metallic   0.95
@@ -55,13 +55,20 @@ fn fragment(input: VertexOutput, @builtin(front_facing) front: bool) -> @locatio
     // A mirror cylinder shows the horizon as a thin bright line, clear blue above it and dark land below: each ring of
     // sheet leans a little, so each shows its own piece of that picture.
     let above = mix(mix(vec3<f32>(1.5, 1.5, 1.5), vec3<f32>(0.17, 0.34, 0.78), smoothstep(0.0, 0.09, high)), vec3<f32>(0.04, 0.11, 0.36), smoothstep(0.09, 0.7, high));
-    let below = mix(mix(vec3<f32>(0.62, 0.56, 0.5), vec3<f32>(0.11, 0.10, 0.085), smoothstep(0.0, 0.06, -high)), vec3<f32>(0.025, 0.027, 0.03), smoothstep(0.06, 0.5, -high));
+    // Below the horizon the steel shows the land: pale haze at the horizon, then patches of green and brown that get
+    // larger and darker towards straight down. The patches are noise, not the real ground.
+    let spot = back.xz/(0.25 - high); let land = noise(spot*2.2)*0.6 + noise(spot*6.0 + 3.0)*0.4;
+    let ground = mix(vec3<f32>(0.07, 0.10, 0.065), vec3<f32>(0.30, 0.26, 0.20), smoothstep(0.3, 0.75, land));
+    let below = mix(mix(vec3<f32>(0.62, 0.62, 0.62), ground, smoothstep(0.0, 0.07, -high)), ground*0.35, smoothstep(0.25, 0.95, -high));
     let around_it = mix(below, above, smoothstep(-0.015, 0.015, high));
     let glance = 0.42 + 0.95*pow(1.0 - clamp(dot(bent, eye), 0.0, 1.0), 3.0);
     // The mirror picture is not lit by anything, so the side away from the sun is darkened here: it sees the dark half of its surroundings.
-    let shade = mix(0.16, 1.0, smoothstep(-0.3, 0.5, dot(n, normalize(sunward()))));
+    let shade = mix(0.07, 1.0, smoothstep(-0.2, 0.4, dot(n, normalize(sunward()))));
     // Polished steel: the sun itself shows in it, as a narrow bright line along the hull.
-    let glint = pow(max(dot(back, normalize(sunward())), 0.0), 140.0)*9.0 + pow(max(dot(back, normalize(sunward())), 0.0), 12.0)*0.5;
+    // On a cylinder that line runs the whole length: wherever the hull faces halfway between the sun and the eye, seen across the axis.
+    let half_way = normalize(normalize(sunward()) + eye); let across = half_way - axis*dot(half_way, axis);
+    let line = pow(max(dot(n, normalize(across + vec3<f32>(1.0e-5))), 0.0), 70.0)*smoothstep(0.05, 0.4, length(across));
+    let glint = pow(max(dot(back, normalize(sunward())), 0.0), 140.0)*9.0 + pow(max(dot(back, normalize(sunward())), 0.0), 12.0)*0.5 + line*3.0;
     let shine = (around_it + vec3<f32>(1.0, 0.97, 0.9)*glint)*glance*shade*mat.mirror*mat.metallic*(1.0 - 0.6*weld)*(0.85 + 0.3*sheet)*select(0.0, 1.0, front);
     return lit_n(input, front, bent, mix(color, vec3<f32>(0.93, 0.95, 0.97), clamp(iced, 0.0, 1.0)), clamp(mat.roughness + 0.10*(brushed - 0.5) + 0.25*weld, 0.1, 1.0), mat.metallic*(1.0 - 0.8*clamp(iced, 0.0, 1.0)), shine*(1.0 - 0.7*clamp(iced, 0.0, 1.0)));
 }

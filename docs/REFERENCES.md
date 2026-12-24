@@ -63,3 +63,4 @@ are the official ones as quoted by 16; the burn lengths of the landings come fro
 | # | Source | Used for |
 |---|---|---|
 | 15 | NASA Visible Earth, [Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble), public domain | Globe. Downloaded by LunCoSim, address in `Assets.toml` |
+| 16 | NOAA Global Monitoring Laboratory, [Solar calculation details](https://gml.noaa.gov/grad/solcalc/calcdetails.html) | Sun's direction over the site at each scene's date |

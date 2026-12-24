@@ -370,7 +370,9 @@ def booster():
             fin.beam((dx*r-dz*w/2, 0, dz*r-dx*w/2), (dx*r+dz*w/2, 0, dz*r+dx*w/2), t, 0.3)
         fin.beam((dx*4.3, 0, dz*4.3), (dx*5.2, 0, dz*5.2), 1.3)
         body += prim("Xform", name, 'custom token starship:part = "grid fin: turns about the line from the hull outwards"\n' + xform((0, y, 0), (0, 0, 0)) + fin.usd("Grid", L + "/Fin"))
-    for s in (1, -1): pins.beam((s*4.4, 35.3, 0), (s*6.1, 35.3, 0), 0.6)
+    # The two pins the arms carry the booster by, just under the grid fins, each on a bracket from the hull. Sizes by eye.
+    for s in (1, -1):
+        pins.beam((s*4.4, 35.3, 0), (s*6.1, 35.3, 0), 0.6); pins.beam((s*4.45, 33.6, 0), (s*5.7, 35.1, 0), 0.5, 0.9); pins.box((s*4.7, 35.2, 0), (0.7, 1.2, 1.5))
     body += pins.usd("CatchPins", L + "/Dark")
     body += nozzles(ring(*BOOSTER_RINGS[2][:2]), b+1.0).usd("OuterEngines", L + "/Nozzle")
     inner = nozzles(ring(*BOOSTER_RINGS[1]), 0).usd("RingEngines", L + "/Nozzle") + nozzles(ring(*BOOSTER_RINGS[0]), 0).usd("CentreEngines", L + "/Nozzle")
@@ -390,7 +392,9 @@ def ship():
     inside = Mesh(); inside.lathe([(4.45, b), (4.45, b+3), (0.1, b+3)], 32)
     body += hull.usd("LeewardHull", L + "/Stainless", smooth=True) + tiles.usd("HeatShield", L + "/Tiles", smooth=True) + inside.usd("Skirt", L + "/Dark")
     pins = Mesh()
-    for s in (1, -1): pins.beam((s*4.3, 20.25, 0), (s*5.0, 20.25, 0), 0.3)
+    # The ship's two catch pins under the forward flaps, each with its fairing on the hull. Sizes by eye.
+    for s in (1, -1):
+        pins.beam((s*4.3, 20.25, 0), (s*5.6, 20.25, 0), 0.42); pins.beam((s*4.4, 18.9, 0), (s*5.2, 20.1, 0), 0.35, 0.7); pins.box((s*4.55, 20.2, 0), (0.5, 0.9, 1.1))
     body += pins.usd("CatchPins", L + "/Dark")
     # Round covers over the aft flaps' hinges, two cable runs on the steel side and the payload door: sizes by eye.
     trim = Mesh(); slot = Mesh()
@@ -493,7 +497,7 @@ def camera(name, at, rot=None, focal=24.0, look=None):
 def scene(name, c, doc):
     W = "/" + name
     b = prim("PhysicsScene", "Physics", f"vector3f physics:gravityDirection = (0, -1, 0)\nfloat physics:gravityMagnitude = {G0}\n")
-    b += prim("DistantLight", "Sun", f"double3 xformOp:rotateXYZ = {vec(c['sun'])}\ncolor3f inputs:color = (1, 0.93, 0.84)\nfloat inputs:shadow:distance = 1500\nfloat lunco:shadow:firstCascadeFarBound = 120\n", refs="@lunco://lighting/sun.usda@</Sun>")
+    b += prim("DistantLight", "Sun", f"double3 xformOp:rotateXYZ = {vec(sun_turn(LIFTOFF_JD + c['clock_s']/86400))}\ncolor3f inputs:color = (1, 0.93, 0.84)\nfloat inputs:shadow:distance = 1500\nfloat lunco:shadow:firstCascadeFarBound = 120\n", refs="@lunco://lighting/sun.usda@</Sun>")
     b += prim("DomeLight", "SkyLight", "float inputs:intensity = 15000\ncolor3f inputs:color = (0.62, 0.74, 1)\n")
     b += air(W)
     b += prim("Xform", "Starbase", "", refs="@../components/starbase_pad2.usda@</Starbase>")
@@ -508,10 +512,10 @@ def scene(name, c, doc):
     head = 'int lunco:anchor:body = 399\ndouble lunco:anchor:lat = 25.996766\ndouble lunco:anchor:lon = -97.158042\ndouble lunco:anchor:height = 2.5\n'
     return layer(name, prim("Xform", name, b), doc)
 
-BOOSTER = dict(mass=375000, ky=21, kr=4, position=(25, 4000, 110), velocity=(-2, -390, -5), sun=(-25, -44, 0), shape="@../components/super_heavy.usda@</SuperHeavy>", length=72.3, centre=10.15, failed=1, gimbal_y=-25, flame=(2.3, 75), flame_engines=13, rings=BOOSTER_RINGS[:2],
+BOOSTER = dict(mass=375000, ky=21, kr=4, position=(25, 4000, 110), velocity=(-2, -390, -5), clock_s=361, shape="@../components/super_heavy.usda@</SuperHeavy>", length=72.3, centre=10.15, failed=1, gimbal_y=-25, flame=(2.3, 75), flame_engines=13, rings=BOOSTER_RINGS[:2],
     guidance={}, engines={}, aero={}, arms={}, onboard=((7.5, 33, 7.5), (-78, 40, 0)))
 # USD body velocities are in the body's own axes: world (0, -90, 15), belly down.
-SHIP = dict(mass=156000, ky=14.5, kr=4, position=(6, 1700, -90), velocity=(0, -15, -90), rotation=(-90, 0, 0), sun=(-37, -23, 0), shape="@../components/ship.usda@</Ship>", length=52.1, centre=5.05, failed=0,
+SHIP = dict(mass=156000, ky=14.5, kr=4, position=(6, 1700, -90), velocity=(0, -15, -90), rotation=(-90, 0, 0), clock_s=81107, shape="@../components/ship.usda@</Ship>", length=52.1, centre=5.05, failed=0,
     guidance=dict(belly_first=1, pin_height_m=20, engine_arm_m=20, engines_a=3, engines_b=2, engines_c=1, decel_a=14, decel_b=9, decel_c=4, speed_b=55, speed_c=12, ignition_height_m=560,
         lateral_frequency=0.5, lateral_decel=3, percussion_m=10.5, belly_drift_mps=15, max_tilt_rad=0.6, attitude_frequency=2.5, close_height_m=45),
     engines=dict(dry_mass_kg=126000, initial_propellant_kg=30000, engine_arm_m=20, gyration_long_m=14.5, gyration_roll_m=4, roll_arm_m=1.0),
@@ -578,10 +582,29 @@ def far_vehicle(name, shape, turn, distance, up, height, more):
     body += camera("Onboard", (13, 33, 13), (-72, 40, 0), 14) + more
     return prim("Xform", name, xform((0, height, 0)) + prim("Xform", "Body", xform(None, (0, 0, 0)) + body.replace('"Onboard"', f'"{name}Onboard"')) + prim("Xform", "Compass", xform(None, (0, 0, 0))) + camera(f"{name}Track", (0, 0.12*distance + up, distance), (-7, 0, 0), 30).replace("(0.5, 200000)", "(0.5, 100000000)"))
 
+LIFTOFF_JD = 2461396.384028       # Flight 16's liftoff (reference 2), as a Julian date
+SITE = (25.996766, -97.158042)    # the mount, degrees north and east
+def sun_turn(jd):
+    """The turn of a scene's sun light for the real sun over the site at that date: NOAA's solar position
+    equations (gml.noaa.gov/grad/solcalc/calcdetails.html). The far scenes also carry the date, and there
+    LunCoSim's ephemeris aims the light itself; this keeps the landing scenes, which have no sky, in step."""
+    t = (jd - 2451545.0)/36525; rad = math.radians
+    l0 = (280.46646 + t*(36000.76983 + t*0.0003032)) % 360; m = 357.52911 + t*(35999.05029 - 0.0001537*t); e = 0.016708634 - t*(0.000042037 + 0.0000001267*t)
+    c = math.sin(rad(m))*(1.914602 - t*(0.004817 + 0.000014*t)) + math.sin(rad(2*m))*(0.019993 - 0.000101*t) + math.sin(rad(3*m))*0.000289
+    lam = l0 + c - 0.00569 - 0.00478*math.sin(rad(125.04 - 1934.136*t))
+    eps = 23 + (26 + (21.448 - t*(46.815 + t*(0.00059 - t*0.001813)))/60)/60 + 0.00256*math.cos(rad(125.04 - 1934.136*t))
+    dec = math.asin(math.sin(rad(eps))*math.sin(rad(lam))); y = math.tan(rad(eps/2))**2
+    eot = 4*math.degrees(y*math.sin(2*rad(l0)) - 2*e*math.sin(rad(m)) + 4*e*y*math.sin(rad(m))*math.cos(2*rad(l0)) - 0.5*y*y*math.sin(4*rad(l0)) - 1.25*e*e*math.sin(2*rad(m)))
+    minutes = ((jd + 0.5) % 1)*1440 + eot + 4*SITE[1]; hour = rad(minutes/4 - 180); lat = rad(SITE[0])
+    el = math.asin(math.sin(lat)*math.sin(dec) + math.cos(lat)*math.cos(dec)*math.cos(hour))
+    az = math.atan2(math.sin(hour), math.cos(hour)*math.sin(lat) - math.tan(dec)*math.cos(lat)) + math.pi     # clockwise from north
+    # The light shines along its own -Z; x is east, z is south.
+    return (round(-math.degrees(el), 2), round((180 - math.degrees(az) + 180) % 360 - 180, 2), 0)
+
 def far_scene(name, flights, sun, epoch, doc, extra=lambda W: ""):
     """The far flight: a point-mass model places the vehicle over LunCoSim's own Earth."""
     W = "/" + name; V = W + "/Vehicle"
-    b = prim("DistantLight", "Sun", f"double3 xformOp:rotateXYZ = {vec(sun)}\ncolor3f inputs:color = (1, 0.95, 0.88)\nfloat inputs:shadow:distance = 1500\nfloat lunco:shadow:firstCascadeFarBound = 120\n", refs="@lunco://lighting/sun.usda@</Sun>")
+    b = prim("DistantLight", "Sun", f"double3 xformOp:rotateXYZ = {vec(sun_turn(epoch))}\ncolor3f inputs:color = (1, 0.95, 0.88)\nfloat inputs:shadow:distance = 1500\nfloat lunco:shadow:firstCascadeFarBound = 120\n", refs="@lunco://lighting/sun.usda@</Sun>")
     b += prim("DomeLight", "SkyLight", "float inputs:intensity = 15000\ncolor3f inputs:color = (0.62, 0.74, 1)\n") + air(W)
     b += prim("", "SolarSystem", "", refs="@lunco://celestial/solar_system.usda@</SolarSystem>")
     b += prim("Xform", "Starbase", "", refs="@../components/starbase_pad2.usda@</Starbase>")

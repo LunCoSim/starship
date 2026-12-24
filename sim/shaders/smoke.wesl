@@ -36,20 +36,29 @@ fn noise(p: vec3<f32>) -> f32 {
 }
 fn jitter(p: vec2<f32>) -> f32 { return fract(52.9829189*fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 
+/// The billows at a point (already to scale), carried `age` seconds outwards along `way` and upwards; `seed` tells one carrying from the next.
+fn puffs(p: vec3<f32>, way: vec2<f32>, age: f32, seed: f32) -> f32 {
+    let q = vec3<f32>(p.x - way.x*age*14.0, p.y - age*2.5, p.z - way.y*age*14.0) + seed*17.3;
+    return noise(q*0.022)*0.55 + noise(q*0.055 + 7.0)*0.3 + noise(q*0.14 + 19.0)*0.15;
+}
+
 /// Thickness of the cloud at a point (1/m), and how high the point is in the cloud (0 at the ground, 1 at its top).
 fn cloud(p: vec3<f32>) -> vec2<f32> {
     let r = length(p.xz); let reach = mat.bound_m*(0.14 + 0.46*mat.dust);
     if r > reach || p.y < 0.0 { return vec2<f32>(0.0); }
     // A smaller cloud is the same cloud to scale: `k` is how many times smaller than the 300 m one.
     let k = 300.0/mat.bound_m;
-    let out = r/reach; let roof = (10.0 + 150.0*out*(1.0 - out*out))*(0.35 + 0.65*mat.dust)/k;
+    let out = r/reach; let roof = (16.0 + 95.0*out*(1.0 - out*out))*(0.35 + 0.65*mat.dust)/k;
     if p.y > roof*1.5 { return vec2<f32>(0.0); }
-    let t = globals.time; let way = p.xz/max(r, 1.0);
-    // Billows run outwards and rise as they go.
-    let q = vec3<f32>(p.x*k - way.x*t*14.0, p.y*k - t*2.5, p.z*k - way.y*t*14.0);
-    let billow = noise(q*0.022)*0.55 + noise(q*0.055 + 7.0)*0.3 + noise(q*0.14 + 19.0)*0.15;
-    let shape = (1.0 - smoothstep(0.55, 1.0, out + (0.5 - billow)*0.5))*(1.0 - smoothstep(roof*0.35, roof*1.3, p.y + (0.5 - billow)*roof*1.6));
-    return vec2<f32>(mat.thickness*k*mat.dust*shape*smoothstep(0.36, 0.6, billow + 0.12*(1.0 - out)), clamp(p.y/roof, 0.0, 1.0));
+    let way = p.xz/max(r, 1.0);
+    // Billows run outwards and rise as they go. The pattern is carried for 7 s at a time, in two copies half a
+    // period apart that fade into each other: carried without end it would be drawn out into rings.
+    let period = 7.0; let ta = fract(globals.time/period); let tb = fract(globals.time/period + 0.5);
+    let billow = mix(puffs(p*k, way, ta*period, floor(globals.time/period)), puffs(p*k, way, tb*period, floor(globals.time/period + 0.5) + 31.0), abs(1.0 - 2.0*ta));
+    // Thick on the ground and thinner upwards, with an uneven top and edge.
+    let low = 1.0 - clamp(p.y/roof, 0.0, 1.0);
+    let shape = (1.0 - smoothstep(0.5, 1.0, out + (0.5 - billow)*0.6))*(1.0 - smoothstep(roof*0.3, roof*1.2, p.y + (0.5 - billow)*roof*1.2));
+    return vec2<f32>(mat.thickness*k*mat.dust*shape*smoothstep(0.3, 0.62, billow + 0.3*low + 0.1*(1.0 - out)), clamp(p.y/roof, 0.0, 1.0));
 }
 
 @fragment

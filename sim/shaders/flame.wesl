@@ -147,7 +147,8 @@ fn gas(p: vec3<f32>, j: Jet) -> vec4<f32> {
         + mix(vec3<f32>(0.72, 0.8, 1.0), vec3<f32>(1.0, 0.72, 0.42), many)*core*2.0 + vec3<f32>(0.95, 0.85, 1.0)*knot*3.0
         + vec3<f32>(0.30, 0.42, 1.0)*exp(-s*22.0)*body*1.2;
     let shell = exp(-pow((x - 0.8)/0.16, 2.0));
-    let thin = (vec3<f32>(0.22, 0.38, 1.0)*(0.25*body + 0.35*shell) + vec3<f32>(0.75, 0.8, 1.0)*exp(-x*x*9.0)*1.2)*pow(r0/wide, 1.3)*(1.0 - s)*(1.0 - s)*(0.55 + 0.9*rough)*1.5*(0.45 + 1.25*streak);
+    // In thin air the plume is a wide bell: a pale core, a violet body and a bright cyan edge, drawn into streaks. By eye from films.
+    let thin = (vec3<f32>(0.40, 0.33, 1.0)*0.38*body + vec3<f32>(0.42, 0.78, 1.0)*0.75*shell + vec3<f32>(0.9, 0.93, 1.0)*exp(-x*x*9.0)*1.7)*pow(r0/wide, 1.15)*(1.0 - s)*(1.0 - s)*(0.5 + 1.0*rough)*2.3*(0.3 + 1.6*streak);
     // The engines' own jets, until they have merged.
     let own = jets(p, z, j.air); let merge = mat.nozzle_m*mix(55.0, 30.0, j.air);
     let near = exp(-z/merge);

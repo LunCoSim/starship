@@ -168,6 +168,10 @@ to [REFERENCES.md](REFERENCES.md).
 | Flame's colour with the number of engines | Blue-violet and thin up to 3 engines, orange and dense from 20 | By eye from films of the catches |
 | Ship's engine bay and the gas let out of its tanks in the landing burn | Dome, 24 stiffeners, pipes; a white puff 9 m wide from the leeward side, with the throttle | By eye from films. Picture only |
 | Look-up camera `Below` of the landing scenes | 74 m from the mount on the ground | Chosen for the picture |
+| Sun over the site | From the date: liftoff at JD 2461396.384028 plus each scene's mission time, with NOAA's solar position equations in `tools/build_scenes.py` | The far scenes also carry the date, and LunCoSim's ephemeris aims their light. The landing scenes have no sky of their own, so the builder writes the same direction into them. The values agree with the earlier hand-set ones to about a degree |
+| Steel's picture of the land, and the sun's line along the hull | Patches of green and brown below the horizon; a bright line where the hull faces halfway between sun and eye | By eye. The patches are noise, not the real ground |
+| Plume in thin air | Pale core, violet body, cyan edge, streaks | By eye from films |
+| Catch pins' brackets and fairings | | Sizes by eye. The pins' places are those of `CatchArms.mo` |
 | Frost on the tanks | Up to 12 % of the way to white, over the tanks' length | By eye |
 | Flame's motion | Eddies at 300 m/s, streaks at 1400 and 2100 m/s, flicker of a tenth | By eye |
 | Fins and flaps in the far flight | 20 degrees at a nose turn of 0.06 rad/s | Chosen: they show the steering the point-mass model does; it has no surfaces of its own |

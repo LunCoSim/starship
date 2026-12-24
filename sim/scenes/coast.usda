@@ -19,7 +19,7 @@ def Xform "Coast" (
         prepend references = @lunco://lighting/sun.usda@</Sun>
     )
     {
-        double3 xformOp:rotateXYZ = (-23.0, -47.0, 0.0)
+        double3 xformOp:rotateXYZ = (-22.12, -47.47, 0.0)
         color3f inputs:color = (1, 0.95, 0.88)
         float inputs:shadow:distance = 1500
         float lunco:shadow:firstCascadeFarBound = 120
