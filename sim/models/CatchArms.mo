@@ -13,7 +13,7 @@ model CatchArms
   parameter Real hull_radius_m = 4.5 "Vehicle hull radius (m)";
   parameter Real pin_reach_m = 5.6 "Catch points from the hull axis (m)";
   parameter Real pin_height_m = 35 "Catch points above the centre of mass (m)";
-  parameter Real tower_top_m = 150 "Top of the tower (m)";
+  parameter Real tower_top_m = 150 "Height above which nothing of the tower stands but its rod: the 144.5 m tower with the hoist frame on it (m)";
   parameter Real base_below_m = 26 "Vehicle base below the centre of mass (m)";
   parameter Real rail_stiffness = 6e6 "Vertical spring of one rail (N/m)";
   parameter Real rail_damping = 1.1e6 "Vertical damper of one rail (N.s/m)";

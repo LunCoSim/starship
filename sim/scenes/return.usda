@@ -14,12 +14,12 @@ def Xform "Return" (
     double lunco:anchor:lat = 25.996766
     double lunco:anchor:lon = -97.158042
     double lunco:anchor:height = 2.5
-    double lunco:time:epochJd = 2461397.283414
+    double lunco:time:epochJd = 2461397.2840690073
     def DistantLight "Sun" (
         prepend references = @lunco://lighting/sun.usda@</Sun>
     )
     {
-        double3 xformOp:rotateXYZ = (-40.31, -6.25, 0.0)
+        double3 xformOp:rotateXYZ = (-40.29, -6.53, 0.0)
         color3f inputs:color = (1, 0.95, 0.88)
         float inputs:shadow:distance = 1500
         float lunco:shadow:firstCascadeFarBound = 120
@@ -114,16 +114,16 @@ def Xform "Return" (
     {
         uniform token info:implementationSource = "sourceAsset"
         uniform asset info:sourceAsset = @../models/ShipFlight.mo@
-        custom double parameters:start_clock_s = 77706.503
-        custom double parameters:start_x_m = 946642.8
-        custom double parameters:start_y_m = -12930047.2
-        custom double parameters:start_z_m = 541875.3
-        custom double parameters:start_vx_mps = -7246.307
-        custom double parameters:start_vy_mps = -1050.844
-        custom double parameters:start_vz_mps = -149.029
+        custom double parameters:start_clock_s = 77706.519
+        custom double parameters:start_x_m = 962518.9
+        custom double parameters:start_y_m = -12927152.9
+        custom double parameters:start_z_m = 542039.1
+        custom double parameters:start_vx_mps = -7244.455
+        custom double parameters:start_vy_mps = -1069.294
+        custom double parameters:start_vz_mps = -146.719
         custom double parameters:start_phase = 4.0
         custom double parameters:payload_kg = 0.0
-        custom double parameters:propellant_start_kg = 32893.0
+        custom double parameters:propellant_start_kg = 32892.0
         double inputs:warp = 0.0
         double outputs:clock_s
         double outputs:pace
@@ -187,7 +187,7 @@ def Xform "Return" (
     {
         uniform token info:implementationSource = "sourceAsset"
         uniform asset info:sourceAsset = @../models/EnginePlume.mo@
-        custom double parameters:engine_vacuum_n = 2697000.0
+        custom double parameters:engine_vacuum_n = 2600600.0
         custom double parameters:engine_sea_level_n = 2452000.0
         custom double parameters:nozzle_below_m = 22.0
         double inputs:engines.connect = </Return/ShipFlight.outputs:flame_engines>
@@ -204,6 +204,7 @@ def Xform "Return" (
         double outputs:length_m
         double outputs:nozzle_height_m
         double outputs:splash_m
+        double outputs:burn_off
     }
     def Xform "Stack"
     {
@@ -262,7 +263,7 @@ def Xform "Return" (
                                 float inputs:length_m = 60.0
                                 float inputs:bound_m = 10.44
                                 float inputs:full_engines = 1.0
-                                float inputs:full_thrust_n = 2697000.0
+                                float inputs:full_thrust_n = 2600600.0
                                 float inputs:nozzle_m = 0.65
                                 color3f inputs:ring_count = (3.0, 0.0, 0.0)
                                 color3f inputs:ring_radius_m = (1.05, 0.0, 0.0)
@@ -273,6 +274,7 @@ def Xform "Return" (
                                 float inputs:jet_length_m = 0.0
                                 float inputs:cell_m = 0.0
                                 float inputs:nozzle_height_m = 0.0
+                                float inputs:burn_off = 0.0
                                 token outputs:surface
                             }
                         }
@@ -303,6 +305,8 @@ def Xform "Return" (
                         double inputs:cell_m.connect = </Return/ShipPlume.outputs:cell_m>
                         custom double inputs:nozzle_height_m
                         double inputs:nozzle_height_m.connect = </Return/ShipPlume.outputs:nozzle_height_m>
+                        custom double inputs:burn_off
+                        double inputs:burn_off.connect = </Return/ShipPlume.outputs:burn_off>
                     }
                     def SphereLight "Light" (
                         prepend apiSchemas = ["ShadowAPI", "LunCoLightAPI"]

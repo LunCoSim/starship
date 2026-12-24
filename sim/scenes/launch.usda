@@ -14,12 +14,12 @@ def Xform "Launch" (
     double lunco:anchor:lat = 25.996766
     double lunco:anchor:lon = -97.158042
     double lunco:anchor:height = 2.5
-    double lunco:time:epochJd = 2461396.384028
+    double lunco:time:epochJd = 2461396.384688
     def DistantLight "Sun" (
         prepend references = @lunco://lighting/sun.usda@</Sun>
     )
     {
-        double3 xformOp:rotateXYZ = (-26.3, -42.72, 0.0)
+        double3 xformOp:rotateXYZ = (-26.15, -42.91, 0.0)
         color3f inputs:color = (1, 0.95, 0.88)
         float inputs:shadow:distance = 1500
         float lunco:shadow:firstCascadeFarBound = 120
@@ -172,7 +172,7 @@ def Xform "Launch" (
     {
         uniform token info:implementationSource = "sourceAsset"
         uniform asset info:sourceAsset = @../models/EnginePlume.mo@
-        custom double parameters:engine_vacuum_n = 2697000.0
+        custom double parameters:engine_vacuum_n = 2600600.0
         custom double parameters:engine_sea_level_n = 2452000.0
         custom double parameters:nozzle_below_m = 27.0
         double inputs:engines.connect = </Launch/BoosterFlight.outputs:flame_engines>
@@ -190,6 +190,7 @@ def Xform "Launch" (
         double outputs:length_m
         double outputs:nozzle_height_m
         double outputs:splash_m
+        double outputs:burn_off
     }
     def Scope "BoosterFog" (
         prepend apiSchemas = ["LunCoProgramAPI"]
@@ -197,7 +198,7 @@ def Xform "Launch" (
     {
         uniform token info:implementationSource = "sourceAsset"
         uniform asset info:sourceAsset = @../models/TankFog.mo@
-        custom double parameters:full_kg = 2882552.0869
+        custom double parameters:full_kg = 2845187.3766
         custom double parameters:wall_m = 61.5
         double inputs:propellant_kg.connect = </Launch/BoosterFlight.outputs:propellant_kg>
         double inputs:air_pressure_pa.connect = </Launch/BoosterFlight.outputs:air_pressure_pa>
@@ -303,8 +304,8 @@ def Xform "Launch" (
     {
         uniform token info:implementationSource = "sourceAsset"
         uniform asset info:sourceAsset = @../models/EnginePlume.mo@
-        custom double parameters:engine_vacuum_n = 2848500.0
-        custom double parameters:engine_sea_level_n = 2589737.4860956618
+        custom double parameters:engine_vacuum_n = 2648800.0
+        custom double parameters:engine_sea_level_n = 2497445.8201953396
         custom double parameters:nozzle_below_m = 22.0
         double inputs:engines.connect = </Launch/ShipFlight.outputs:flame_engines>
         double inputs:thrust_n.connect = </Launch/ShipFlight.outputs:flame_thrust_n>
@@ -320,6 +321,7 @@ def Xform "Launch" (
         double outputs:length_m
         double outputs:nozzle_height_m
         double outputs:splash_m
+        double outputs:burn_off
     }
     def Scope "ShipFog" (
         prepend apiSchemas = ["LunCoProgramAPI"]
@@ -327,7 +329,7 @@ def Xform "Launch" (
     {
         uniform token info:implementationSource = "sourceAsset"
         uniform asset info:sourceAsset = @../models/TankFog.mo@
-        custom double parameters:full_kg = 1041621.0
+        custom double parameters:full_kg = 1036488.1
         custom double parameters:wall_m = 26.0
         double inputs:propellant_kg.connect = </Launch/ShipFlight.outputs:propellant_kg>
         double inputs:air_pressure_pa.connect = </Launch/BoosterFlight.outputs:air_pressure_pa>
@@ -402,7 +404,7 @@ def Xform "Launch" (
                                     float inputs:length_m = 190.0
                                     float inputs:bound_m = 44.08
                                     float inputs:full_engines = 33.0
-                                    float inputs:full_thrust_n = 89001000.0
+                                    float inputs:full_thrust_n = 85819800.0
                                     float inputs:nozzle_m = 0.65
                                     color3f inputs:ring_count = (3.0, 10.0, 20.0)
                                     color3f inputs:ring_radius_m = (0.85, 2.45, 3.85)
@@ -413,6 +415,7 @@ def Xform "Launch" (
                                     float inputs:jet_length_m = 0.0
                                     float inputs:cell_m = 0.0
                                     float inputs:nozzle_height_m = 0.0
+                                    float inputs:burn_off = 0.0
                                     float inputs:veil = 0.0
                                     token outputs:surface
                                 }
@@ -444,6 +447,8 @@ def Xform "Launch" (
                             double inputs:cell_m.connect = </Launch/BoosterPlume.outputs:cell_m>
                             custom double inputs:nozzle_height_m
                             double inputs:nozzle_height_m.connect = </Launch/BoosterPlume.outputs:nozzle_height_m>
+                            custom double inputs:burn_off
+                            double inputs:burn_off.connect = </Launch/BoosterPlume.outputs:burn_off>
                             custom double inputs:veil
                             double inputs:veil.connect = </Launch/GroundDust.outputs:dust>
                         }
@@ -590,7 +595,7 @@ def Xform "Launch" (
                                     float inputs:length_m = 110.0
                                     float inputs:bound_m = 26.68
                                     float inputs:full_engines = 6.0
-                                    float inputs:full_thrust_n = 17091000.0
+                                    float inputs:full_thrust_n = 15892800.0
                                     float inputs:nozzle_m = 0.65
                                     color3f inputs:ring_count = (3.0, 3.0, 0.0)
                                     color3f inputs:ring_radius_m = (1.05, 2.75, 0.0)
@@ -601,6 +606,7 @@ def Xform "Launch" (
                                     float inputs:jet_length_m = 0.0
                                     float inputs:cell_m = 0.0
                                     float inputs:nozzle_height_m = 0.0
+                                    float inputs:burn_off = 0.0
                                     token outputs:surface
                                 }
                             }
@@ -631,6 +637,8 @@ def Xform "Launch" (
                             double inputs:cell_m.connect = </Launch/ShipPlume.outputs:cell_m>
                             custom double inputs:nozzle_height_m
                             double inputs:nozzle_height_m.connect = </Launch/ShipPlume.outputs:nozzle_height_m>
+                            custom double inputs:burn_off
+                            double inputs:burn_off.connect = </Launch/ShipPlume.outputs:burn_off>
                         }
                         def SphereLight "Light" (
                             prepend apiSchemas = ["ShadowAPI", "LunCoLightAPI"]

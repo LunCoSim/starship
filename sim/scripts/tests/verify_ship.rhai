@@ -21,5 +21,7 @@ fn on_tick(me, ctx) {
     let mass = catch_checks::outputs(WORLD + "/Vehicle/Engines", ["mass_kg", "propellant_kg"]);
     let name = if wind > 0.5 { "ShipCaughtInWind" }
         else if mass.mass_kg - mass.propellant_kg < 120000.0 { "ShipCaughtLight" } else { "ShipCaught" };
-    catch_checks::judge(this.source, name, this.log, "ship", [3, 2, 1], "SHIP CATCH", "STARSHIP_SHIP");
+    // Two engines at lowest throttle push a light ship harder than its profile asks, so it goes from three to one.
+    let sequence = if name == "ShipCaughtLight" { [3, 1] } else { [3, 2, 1] };
+    catch_checks::judge(this.source, name, this.log, "ship", sequence, "SHIP CATCH", "STARSHIP_SHIP");
 }

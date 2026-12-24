@@ -17,7 +17,7 @@ def Xform "ShipCatch"
         prepend references = @lunco://lighting/sun.usda@</Sun>
     )
     {
-        double3 xformOp:rotateXYZ = (-37.14, -22.42, 0.0)
+        double3 xformOp:rotateXYZ = (-37.06, -22.67, 0.0)
         color3f inputs:color = (1, 0.93, 0.84)
         float inputs:shadow:distance = 1500
         float lunco:shadow:firstCascadeFarBound = 120
@@ -160,17 +160,17 @@ def Xform "ShipCatch"
             uniform token info:implementationSource = "sourceAsset"
             uniform asset info:sourceAsset = @../models/CatchGuidance.mo@
             custom double parameters:belly_first = 1.0
-            custom double parameters:pin_height_m = 20.0
+            custom double parameters:pin_height_m = 18.5
             custom double parameters:engine_arm_m = 20.0
             custom double parameters:engines_a = 3.0
             custom double parameters:engines_b = 2.0
             custom double parameters:engines_c = 1.0
-            custom double parameters:decel_a = 14.0
-            custom double parameters:decel_b = 9.0
-            custom double parameters:decel_c = 4.0
-            custom double parameters:speed_b = 55.0
-            custom double parameters:speed_c = 12.0
-            custom double parameters:ignition_height_m = 560.0
+            custom double parameters:decel_a = 13.0
+            custom double parameters:decel_b = 4.3
+            custom double parameters:decel_c = 1.7
+            custom double parameters:speed_b = 32.6
+            custom double parameters:speed_c = 2.5
+            custom double parameters:ignition_height_m = 660.0
             custom double parameters:lateral_frequency = 0.5
             custom double parameters:lateral_decel = 3.0
             custom double parameters:percussion_m = 10.5
@@ -310,8 +310,8 @@ def Xform "ShipCatch"
             uniform token info:implementationSource = "sourceAsset"
             uniform asset info:sourceAsset = @../models/CatchArms.mo@
             custom double parameters:base_below_m = 21.0
-            custom double parameters:pin_height_m = 20.0
-            custom double parameters:pin_reach_m = 5.3
+            custom double parameters:pin_height_m = 18.5
+            custom double parameters:pin_reach_m = 5.0
             custom double parameters:rail_stiffness = 3000000.0
             custom double parameters:rail_damping = 600000.0
             double inputs:position_x.connect = </ShipCatch/Vehicle.outputs:position_x>
@@ -389,7 +389,7 @@ def Xform "ShipCatch"
         {
             uniform token info:implementationSource = "sourceAsset"
             uniform asset info:sourceAsset = @../models/EnginePlume.mo@
-            custom double parameters:engine_vacuum_n = 2697000.0
+            custom double parameters:engine_vacuum_n = 2600600.0
             custom double parameters:engine_sea_level_n = 2452000.0
             custom double parameters:nozzle_below_m = 21.0
             double inputs:engines.connect = </ShipCatch/Vehicle/Engines.outputs:engines_lit>
@@ -406,6 +406,7 @@ def Xform "ShipCatch"
             double outputs:length_m
             double outputs:nozzle_height_m
             double outputs:splash_m
+            double outputs:burn_off
         }
         def Xform "Exhausts"
         {
@@ -440,6 +441,7 @@ def Xform "ShipCatch"
                             float inputs:jet_length_m = 0.0
                             float inputs:cell_m = 0.0
                             float inputs:nozzle_height_m = 0.0
+                            float inputs:burn_off = 0.0
                             token outputs:surface
                         }
                     }
@@ -470,6 +472,8 @@ def Xform "ShipCatch"
                     double inputs:cell_m.connect = </ShipCatch/Vehicle/Plume.outputs:cell_m>
                     custom double inputs:nozzle_height_m
                     double inputs:nozzle_height_m.connect = </ShipCatch/Vehicle/Plume.outputs:nozzle_height_m>
+                    custom double inputs:burn_off
+                    double inputs:burn_off.connect = </ShipCatch/Vehicle/Plume.outputs:burn_off>
                 }
                 def SphereLight "Light" (
                     prepend apiSchemas = ["ShadowAPI", "LunCoLightAPI"]
@@ -485,6 +489,132 @@ def Xform "ShipCatch"
                     double3 xformOp:translate = (0.0, -5.0, 0.0)
                     uniform token[] xformOpOrder = ["xformOp:translate"]
                 }
+            }
+        }
+        def Xform "SkirtVentEast"
+        {
+            double3 xformOp:translate = (4.4, -20.6, 0.6)
+            double3 xformOp:rotateXYZ = (0.0, 0.0, -112.0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+            def Scope "Looks"
+            {
+                def Material "Gas"
+                {
+                    token outputs:surface.connect = </ShipCatch/Vehicle/SkirtVentEast/Looks/Gas/Shader.outputs:surface>
+                    def Shader "Shader"
+                    {
+                        uniform token info:implementationSource = "sourceAsset"
+                        asset info:wesl:sourceAsset = @../shaders/smoke.wesl@
+                        float inputs:bound_m = 6.0
+                        float inputs:top_m = 4.0
+                        float inputs:fire = 0.0
+                        float inputs:thickness = 0.03
+                        float inputs:turned = 1.0
+                        float inputs:dust = 0.0
+                        token outputs:surface
+                    }
+                }
+            }
+            def Mesh "Bounds" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                point3f[] points = [(0.001, 0.0, 0.0), (0.00092, 0.0, 0.00038), (0.00071, 0.0, 0.00071), (0.00038, 0.0, 0.00092), (0.0, 0.0, 0.001), (-0.00038, 0.0, 0.00092), (-0.00071, 0.0, 0.00071), (-0.00092, 0.0, 0.00038), (-0.001, 0.0, 0.0), (-0.00092, 0.0, -0.00038), (-0.00071, 0.0, -0.00071), (-0.00038, 0.0, -0.00092), (-0.0, 0.0, -0.001), (0.00038, 0.0, -0.00092), (0.00071, 0.0, -0.00071), (0.00092, 0.0, -0.00038), (6.0, 0.0, 0.0), (5.54328, 0.0, 2.2961), (4.24264, 0.0, 4.24264), (2.2961, 0.0, 5.54328), (0.0, 0.0, 6.0), (-2.2961, 0.0, 5.54328), (-4.24264, 0.0, 4.24264), (-5.54328, 0.0, 2.2961), (-6.0, 0.0, 0.0), (-5.54328, 0.0, -2.2961), (-4.24264, 0.0, -4.24264), (-2.2961, 0.0, -5.54328), (-0.0, 0.0, -6.0), (2.2961, 0.0, -5.54328), (4.24264, 0.0, -4.24264), (5.54328, 0.0, -2.2961), (6.0, 4.0, 0.0), (5.54328, 4.0, 2.2961), (4.24264, 4.0, 4.24264), (2.2961, 4.0, 5.54328), (0.0, 4.0, 6.0), (-2.2961, 4.0, 5.54328), (-4.24264, 4.0, 4.24264), (-5.54328, 4.0, 2.2961), (-6.0, 4.0, 0.0), (-5.54328, 4.0, -2.2961), (-4.24264, 4.0, -4.24264), (-2.2961, 4.0, -5.54328), (-0.0, 4.0, -6.0), (2.2961, 4.0, -5.54328), (4.24264, 4.0, -4.24264), (5.54328, 4.0, -2.2961), (0.001, 4.0, 0.0), (0.00092, 4.0, 0.00038), (0.00071, 4.0, 0.00071), (0.00038, 4.0, 0.00092), (0.0, 4.0, 0.001), (-0.00038, 4.0, 0.00092), (-0.00071, 4.0, 0.00071), (-0.00092, 4.0, 0.00038), (-0.001, 4.0, 0.0), (-0.00092, 4.0, -0.00038), (-0.00071, 4.0, -0.00071), (-0.00038, 4.0, -0.00092), (-0.0, 4.0, -0.001), (0.00038, 4.0, -0.00092), (0.00071, 4.0, -0.00071), (0.00092, 4.0, -0.00038)]
+                int[] faceVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+                int[] faceVertexIndices = [0, 16, 17, 1, 1, 17, 18, 2, 2, 18, 19, 3, 3, 19, 20, 4, 4, 20, 21, 5, 5, 21, 22, 6, 6, 22, 23, 7, 7, 23, 24, 8, 8, 24, 25, 9, 9, 25, 26, 10, 10, 26, 27, 11, 11, 27, 28, 12, 12, 28, 29, 13, 13, 29, 30, 14, 14, 30, 31, 15, 15, 31, 16, 0, 16, 32, 33, 17, 17, 33, 34, 18, 18, 34, 35, 19, 19, 35, 36, 20, 20, 36, 37, 21, 21, 37, 38, 22, 22, 38, 39, 23, 23, 39, 40, 24, 24, 40, 41, 25, 25, 41, 42, 26, 26, 42, 43, 27, 27, 43, 44, 28, 28, 44, 45, 29, 29, 45, 46, 30, 30, 46, 47, 31, 31, 47, 32, 16, 32, 48, 49, 33, 33, 49, 50, 34, 34, 50, 51, 35, 35, 51, 52, 36, 36, 52, 53, 37, 37, 53, 54, 38, 38, 54, 55, 39, 39, 55, 56, 40, 40, 56, 57, 41, 41, 57, 58, 42, 42, 58, 59, 43, 43, 59, 60, 44, 44, 60, 61, 45, 45, 61, 62, 46, 46, 62, 63, 47, 47, 63, 48, 32]
+                float3[] extent = [(-6.0, 0.0, -6.0), (6.0, 4.0, 6.0)]
+                uniform token subdivisionScheme = "none"
+                uniform bool doubleSided = true
+                rel material:binding = </ShipCatch/Vehicle/SkirtVentEast/Looks/Gas>
+                bool lunco:surface:additive = true
+                uniform token purpose = "render"
+                bool primvars:doNotCastShadows = true
+                custom double inputs:dust
+                double inputs:dust.connect = </ShipCatch/Vehicle/Engines.outputs:throttle_out>
+            }
+        }
+        def Xform "SkirtVentWest"
+        {
+            double3 xformOp:translate = (-4.4, -20.6, -0.6)
+            double3 xformOp:rotateXYZ = (0.0, 0.0, 112.0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+            def Scope "Looks"
+            {
+                def Material "Gas"
+                {
+                    token outputs:surface.connect = </ShipCatch/Vehicle/SkirtVentWest/Looks/Gas/Shader.outputs:surface>
+                    def Shader "Shader"
+                    {
+                        uniform token info:implementationSource = "sourceAsset"
+                        asset info:wesl:sourceAsset = @../shaders/smoke.wesl@
+                        float inputs:bound_m = 6.0
+                        float inputs:top_m = 4.0
+                        float inputs:fire = 0.0
+                        float inputs:thickness = 0.03
+                        float inputs:turned = 1.0
+                        float inputs:dust = 0.0
+                        token outputs:surface
+                    }
+                }
+            }
+            def Mesh "Bounds" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                point3f[] points = [(0.001, 0.0, 0.0), (0.00092, 0.0, 0.00038), (0.00071, 0.0, 0.00071), (0.00038, 0.0, 0.00092), (0.0, 0.0, 0.001), (-0.00038, 0.0, 0.00092), (-0.00071, 0.0, 0.00071), (-0.00092, 0.0, 0.00038), (-0.001, 0.0, 0.0), (-0.00092, 0.0, -0.00038), (-0.00071, 0.0, -0.00071), (-0.00038, 0.0, -0.00092), (-0.0, 0.0, -0.001), (0.00038, 0.0, -0.00092), (0.00071, 0.0, -0.00071), (0.00092, 0.0, -0.00038), (6.0, 0.0, 0.0), (5.54328, 0.0, 2.2961), (4.24264, 0.0, 4.24264), (2.2961, 0.0, 5.54328), (0.0, 0.0, 6.0), (-2.2961, 0.0, 5.54328), (-4.24264, 0.0, 4.24264), (-5.54328, 0.0, 2.2961), (-6.0, 0.0, 0.0), (-5.54328, 0.0, -2.2961), (-4.24264, 0.0, -4.24264), (-2.2961, 0.0, -5.54328), (-0.0, 0.0, -6.0), (2.2961, 0.0, -5.54328), (4.24264, 0.0, -4.24264), (5.54328, 0.0, -2.2961), (6.0, 4.0, 0.0), (5.54328, 4.0, 2.2961), (4.24264, 4.0, 4.24264), (2.2961, 4.0, 5.54328), (0.0, 4.0, 6.0), (-2.2961, 4.0, 5.54328), (-4.24264, 4.0, 4.24264), (-5.54328, 4.0, 2.2961), (-6.0, 4.0, 0.0), (-5.54328, 4.0, -2.2961), (-4.24264, 4.0, -4.24264), (-2.2961, 4.0, -5.54328), (-0.0, 4.0, -6.0), (2.2961, 4.0, -5.54328), (4.24264, 4.0, -4.24264), (5.54328, 4.0, -2.2961), (0.001, 4.0, 0.0), (0.00092, 4.0, 0.00038), (0.00071, 4.0, 0.00071), (0.00038, 4.0, 0.00092), (0.0, 4.0, 0.001), (-0.00038, 4.0, 0.00092), (-0.00071, 4.0, 0.00071), (-0.00092, 4.0, 0.00038), (-0.001, 4.0, 0.0), (-0.00092, 4.0, -0.00038), (-0.00071, 4.0, -0.00071), (-0.00038, 4.0, -0.00092), (-0.0, 4.0, -0.001), (0.00038, 4.0, -0.00092), (0.00071, 4.0, -0.00071), (0.00092, 4.0, -0.00038)]
+                int[] faceVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+                int[] faceVertexIndices = [0, 16, 17, 1, 1, 17, 18, 2, 2, 18, 19, 3, 3, 19, 20, 4, 4, 20, 21, 5, 5, 21, 22, 6, 6, 22, 23, 7, 7, 23, 24, 8, 8, 24, 25, 9, 9, 25, 26, 10, 10, 26, 27, 11, 11, 27, 28, 12, 12, 28, 29, 13, 13, 29, 30, 14, 14, 30, 31, 15, 15, 31, 16, 0, 16, 32, 33, 17, 17, 33, 34, 18, 18, 34, 35, 19, 19, 35, 36, 20, 20, 36, 37, 21, 21, 37, 38, 22, 22, 38, 39, 23, 23, 39, 40, 24, 24, 40, 41, 25, 25, 41, 42, 26, 26, 42, 43, 27, 27, 43, 44, 28, 28, 44, 45, 29, 29, 45, 46, 30, 30, 46, 47, 31, 31, 47, 32, 16, 32, 48, 49, 33, 33, 49, 50, 34, 34, 50, 51, 35, 35, 51, 52, 36, 36, 52, 53, 37, 37, 53, 54, 38, 38, 54, 55, 39, 39, 55, 56, 40, 40, 56, 57, 41, 41, 57, 58, 42, 42, 58, 59, 43, 43, 59, 60, 44, 44, 60, 61, 45, 45, 61, 62, 46, 46, 62, 63, 47, 47, 63, 48, 32]
+                float3[] extent = [(-6.0, 0.0, -6.0), (6.0, 4.0, 6.0)]
+                uniform token subdivisionScheme = "none"
+                uniform bool doubleSided = true
+                rel material:binding = </ShipCatch/Vehicle/SkirtVentWest/Looks/Gas>
+                bool lunco:surface:additive = true
+                uniform token purpose = "render"
+                bool primvars:doNotCastShadows = true
+                custom double inputs:dust
+                double inputs:dust.connect = </ShipCatch/Vehicle/Engines.outputs:throttle_out>
+            }
+        }
+        def Xform "Vent"
+        {
+            double3 xformOp:translate = (0.0, -8.0, 4.4)
+            double3 xformOp:rotateXYZ = (90.0, 0.0, 0.0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+            def Scope "Looks"
+            {
+                def Material "Gas"
+                {
+                    token outputs:surface.connect = </ShipCatch/Vehicle/Vent/Looks/Gas/Shader.outputs:surface>
+                    def Shader "Shader"
+                    {
+                        uniform token info:implementationSource = "sourceAsset"
+                        asset info:wesl:sourceAsset = @../shaders/smoke.wesl@
+                        float inputs:bound_m = 9.0
+                        float inputs:top_m = 14.0
+                        float inputs:fire = 0.0
+                        float inputs:thickness = 0.02
+                        float inputs:turned = 1.0
+                        float inputs:dust = 0.0
+                        token outputs:surface
+                    }
+                }
+            }
+            def Mesh "Bounds" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                point3f[] points = [(0.001, 0.0, 0.0), (0.00095, 0.0, 0.00031), (0.00081, 0.0, 0.00059), (0.00059, 0.0, 0.00081), (0.00031, 0.0, 0.00095), (0.0, 0.0, 0.001), (-0.00031, 0.0, 0.00095), (-0.00059, 0.0, 0.00081), (-0.00081, 0.0, 0.00059), (-0.00095, 0.0, 0.00031), (-0.001, 0.0, 0.0), (-0.00095, 0.0, -0.00031), (-0.00081, 0.0, -0.00059), (-0.00059, 0.0, -0.00081), (-0.00031, 0.0, -0.00095), (-0.0, 0.0, -0.001), (0.00031, 0.0, -0.00095), (0.00059, 0.0, -0.00081), (0.00081, 0.0, -0.00059), (0.00095, 0.0, -0.00031), (9.0, 0.0, 0.0), (8.55951, 0.0, 2.78115), (7.28115, 0.0, 5.29007), (5.29007, 0.0, 7.28115), (2.78115, 0.0, 8.55951), (0.0, 0.0, 9.0), (-2.78115, 0.0, 8.55951), (-5.29007, 0.0, 7.28115), (-7.28115, 0.0, 5.29007), (-8.55951, 0.0, 2.78115), (-9.0, 0.0, 0.0), (-8.55951, 0.0, -2.78115), (-7.28115, 0.0, -5.29007), (-5.29007, 0.0, -7.28115), (-2.78115, 0.0, -8.55951), (-0.0, 0.0, -9.0), (2.78115, 0.0, -8.55951), (5.29007, 0.0, -7.28115), (7.28115, 0.0, -5.29007), (8.55951, 0.0, -2.78115), (9.0, 14.0, 0.0), (8.55951, 14.0, 2.78115), (7.28115, 14.0, 5.29007), (5.29007, 14.0, 7.28115), (2.78115, 14.0, 8.55951), (0.0, 14.0, 9.0), (-2.78115, 14.0, 8.55951), (-5.29007, 14.0, 7.28115), (-7.28115, 14.0, 5.29007), (-8.55951, 14.0, 2.78115), (-9.0, 14.0, 0.0), (-8.55951, 14.0, -2.78115), (-7.28115, 14.0, -5.29007), (-5.29007, 14.0, -7.28115), (-2.78115, 14.0, -8.55951), (-0.0, 14.0, -9.0), (2.78115, 14.0, -8.55951), (5.29007, 14.0, -7.28115), (7.28115, 14.0, -5.29007), (8.55951, 14.0, -2.78115), (0.001, 14.0, 0.0), (0.00095, 14.0, 0.00031), (0.00081, 14.0, 0.00059), (0.00059, 14.0, 0.00081), (0.00031, 14.0, 0.00095), (0.0, 14.0, 0.001), (-0.00031, 14.0, 0.00095), (-0.00059, 14.0, 0.00081), (-0.00081, 14.0, 0.00059), (-0.00095, 14.0, 0.00031), (-0.001, 14.0, 0.0), (-0.00095, 14.0, -0.00031), (-0.00081, 14.0, -0.00059), (-0.00059, 14.0, -0.00081), (-0.00031, 14.0, -0.00095), (-0.0, 14.0, -0.001), (0.00031, 14.0, -0.00095), (0.00059, 14.0, -0.00081), (0.00081, 14.0, -0.00059), (0.00095, 14.0, -0.00031)]
+                int[] faceVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+                int[] faceVertexIndices = [0, 20, 21, 1, 1, 21, 22, 2, 2, 22, 23, 3, 3, 23, 24, 4, 4, 24, 25, 5, 5, 25, 26, 6, 6, 26, 27, 7, 7, 27, 28, 8, 8, 28, 29, 9, 9, 29, 30, 10, 10, 30, 31, 11, 11, 31, 32, 12, 12, 32, 33, 13, 13, 33, 34, 14, 14, 34, 35, 15, 15, 35, 36, 16, 16, 36, 37, 17, 17, 37, 38, 18, 18, 38, 39, 19, 19, 39, 20, 0, 20, 40, 41, 21, 21, 41, 42, 22, 22, 42, 43, 23, 23, 43, 44, 24, 24, 44, 45, 25, 25, 45, 46, 26, 26, 46, 47, 27, 27, 47, 48, 28, 28, 48, 49, 29, 29, 49, 50, 30, 30, 50, 51, 31, 31, 51, 52, 32, 32, 52, 53, 33, 33, 53, 54, 34, 34, 54, 55, 35, 35, 55, 56, 36, 36, 56, 57, 37, 37, 57, 58, 38, 38, 58, 59, 39, 39, 59, 40, 20, 40, 60, 61, 41, 41, 61, 62, 42, 42, 62, 63, 43, 43, 63, 64, 44, 44, 64, 65, 45, 45, 65, 66, 46, 46, 66, 67, 47, 47, 67, 68, 48, 48, 68, 69, 49, 49, 69, 70, 50, 50, 70, 71, 51, 51, 71, 72, 52, 52, 72, 73, 53, 53, 73, 74, 54, 54, 74, 75, 55, 55, 75, 76, 56, 56, 76, 77, 57, 57, 77, 78, 58, 58, 78, 79, 59, 59, 79, 60, 40]
+                float3[] extent = [(-9.0, 0.0, -9.0), (9.0, 14.0, 9.0)]
+                uniform token subdivisionScheme = "none"
+                uniform bool doubleSided = true
+                rel material:binding = </ShipCatch/Vehicle/Vent/Looks/Gas>
+                bool lunco:surface:additive = true
+                uniform token purpose = "render"
+                bool primvars:doNotCastShadows = true
+                custom double inputs:dust
+                double inputs:dust.connect = </ShipCatch/Vehicle/Engines.outputs:throttle_out>
             }
         }
         def Camera "Onboard" (
@@ -672,6 +802,48 @@ def Xform "ShipCatch"
         float exposure:time = 0.004
         double3 lunco:cameraLookAt = (0.0, 112.0, -6.0)
         double3 xformOp:translate = (45.0, 210.0, 60.0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Camera "Aerial" (
+        prepend apiSchemas = ["LunCoCameraAPI"]
+    )
+    {
+        float focalLength = 22.0
+        float2 clippingRange = (0.5, 200000)
+        float exposure:fStop = 11
+        float exposure:iso = 100
+        float exposure:responsivity = 1
+        float exposure:time = 0.004
+        double3 lunco:cameraLookAt = (0.0, 70.0, -16.0)
+        double3 xformOp:translate = (300.0, 118.0, 86.0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Camera "Side" (
+        prepend apiSchemas = ["LunCoCameraAPI"]
+    )
+    {
+        float focalLength = 24.0
+        float2 clippingRange = (0.5, 200000)
+        float exposure:fStop = 11
+        float exposure:iso = 100
+        float exposure:responsivity = 1
+        float exposure:time = 0.004
+        double3 lunco:cameraLookAt = (0.0, 100.0, -14.0)
+        double3 xformOp:translate = (-150.0, 96.0, 50.0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+    def Camera "Under" (
+        prepend apiSchemas = ["LunCoCameraAPI"]
+    )
+    {
+        float focalLength = 28.0
+        float2 clippingRange = (0.5, 200000)
+        float exposure:fStop = 11
+        float exposure:iso = 100
+        float exposure:responsivity = 1
+        float exposure:time = 0.004
+        double3 lunco:cameraLookAt = (0.0, 98.0, -6.0)
+        double3 xformOp:translate = (0.0, 30.0, 72.0)
         uniform token[] xformOpOrder = ["xformOp:translate"]
     }
     def Camera "Avatar" (

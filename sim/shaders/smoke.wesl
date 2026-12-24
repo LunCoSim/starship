@@ -30,6 +30,7 @@ import bevy_pbr::render::view_transformations::{frag_coord_to_ndc, position_ndc_
 //!@default full_thrust_n 1.0
 //!@default jet_m      0.0
 //!@default splash_m   0.0
+//!@default turned     0.0
 struct Material {
     bound_m: f32,
     top_m: f32,
@@ -43,6 +44,7 @@ struct Material {
     full_thrust_n: f32,
     jet_m: f32,
     splash_m: f32,
+    turned: f32,
 }
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> mat: Material;
 
@@ -62,7 +64,15 @@ fn jitter(p: vec2<f32>) -> f32 { return fract(sin(dot(p, vec2<f32>(12.9898, 78.2
 fn puffs(p: vec3<f32>, age: f32, seed: f32) -> f32 {
     let s = exp(-(age - 3.5)*0.13);
     let q = vec3<f32>(p.x*s, p.y*s - age*3.0, p.z*s) + seed*17.3;
-    return abs(2.0*noise(q*0.011) - 1.0)*0.52 + abs(2.0*noise(q*0.027 + 7.0) - 1.0)*0.3 + abs(2.0*noise(q*0.068 + 19.0) - 1.0)*0.18;
+    // Each layer of noise is turned its own way, so that the noise's square cells do not line up with each other
+    // or with the ground, where they showed as square patches from above.
+    // The point is first pushed about by a slow noise, which bends the cells' straight sides.
+    let w = q + 70.0*(vec3<f32>(noise(q*0.019 + 3.1), noise(q*0.019 + 11.7), noise(q*0.019 + 23.3)) - 0.5);
+    let a = vec3<f32>(0.866*w.x - 0.5*w.z, w.y, 0.5*w.x + 0.866*w.z);
+    let q1 = vec3<f32>(a.x, 0.94*a.y - 0.342*a.z, 0.342*a.y + 0.94*a.z);
+    let q2 = vec3<f32>(0.8*w.y + 0.6*w.z, -0.8*w.x + 0.36*w.y - 0.48*w.z, -0.6*w.x - 0.48*w.y + 0.64*w.z);
+    let q3 = vec3<f32>(0.8*q2.y + 0.6*q2.z, -0.8*q2.x + 0.36*q2.y - 0.48*q2.z, -0.6*q2.x - 0.48*q2.y + 0.64*q2.z);
+    return abs(2.0*noise(q1*0.011) - 1.0)*0.52 + abs(2.0*noise(q2*0.027 + 7.0) - 1.0)*0.3 + abs(2.0*noise(q3*0.068 + 19.0) - 1.0)*0.18;
 }
 
 /// Thickness of the cloud at a point (1/m), how high the point is in the cloud (0 at the ground, 1 at its top),
@@ -110,7 +120,9 @@ fn shade(input: VertexOutput, front: bool, depth: f32) -> vec4<f32> {
     let within = dot(eye.xz, eye.xz) < mat.bound_m*mat.bound_m && eye.y > 0.0 && eye.y < mat.top_m;
     if front == within || to_m <= from_m { return vec4<f32>(0.0); }
     let n = clamp(mat.steps, 8.0, 96.0); let d = (to_m - from_m)/n;
-    let sun = normalize((inverse*vec4<f32>(sunward(), 0.0)).xyz); let day = clamp(sun.y*3.0 + 0.25, 0.08, 1.0);
+    // How high the sun stands is read from the cloud's own axis, which is upright on the ground. A puff on a hull is
+    // turned (`turned` 1): it is drawn in full daylight.
+    let sun = normalize((inverse*vec4<f32>(sunward(), 0.0)).xyz); let day = mix(clamp(sun.y*3.0 + 0.25, 0.08, 1.0), 1.0, mat.turned);
     var at = from_m + d*jitter(input.position.xy); var light = vec3<f32>(0.0); var clear = 1.0;
     for (var i = 0.0; i < n; i += 1.0) {
         let p = eye + ray*at; let g = cloud(p);

@@ -12,6 +12,7 @@ model EnginePlume
   parameter Real exit_mach = 4.133 "Mach number at the nozzle's exit: what an exit 34.34 times the throat's area gives at this gamma";
   parameter Real nozzle_m = 0.65 "Exit radius of one engine (m)";
   parameter Real glow_lengths = 1.3 "Length of the flame that shows, in lengths of the supersonic core; by eye from films";
+  parameter Real burn_off_s = 3 "Seconds for which gas left in the engines burns under them once the last has stopped; by eye from films (reference 39)";
   parameter Real ground_share = 0.5 "Of the flame's length left where it meets the ground, the share that shows along the ground; by eye";
   output Real throttle "Chamber pressure against its full value";
   output Real pressure_ratio "Pressure of the gas at the exit against the air's: below 1 the air squeezes the jet, above 1 the jet spreads";
@@ -24,7 +25,9 @@ model EnginePlume
   output Real length_m "Length of the flame that shows (m)";
   output Real nozzle_height_m "Height of the nozzles above the ground (m)";
   output Real splash_m "Radius of the flame that spreads over the ground (m)";
+  output Real burn_off "Fire of the gas left in the engines after the last has stopped: near 1 as it stops, fading to 0";
 protected
+  Real warm(start = 0, fixed = true) "Follows the burning engines up at once and down slowly";
   Real burning, chamber, air, k, area_exit, area_jet, turn_exit, turn_jet;
 equation
   burning = max(0, engines);
@@ -54,4 +57,7 @@ equation
   length_m = glow_lengths*core_m;
   nozzle_height_m = ground_m - nozzle_below_m;
   splash_m = if burning > 0.01 then ground_share*max(0, length_m - max(0, nozzle_height_m)) else 0;
+  // What is left of `warm` with no engine burning is the gas that still burns off.
+  der(warm) = (min(1, burning) - warm)*(if burning > warm then 10 else 1/burn_off_s);
+  burn_off = max(0, warm - min(1, burning));
 end EnginePlume;

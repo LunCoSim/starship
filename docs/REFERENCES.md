@@ -2,7 +2,7 @@
 
 What each source gives the twin. Facts are separated from the study's own
 assumptions, which are listed in [MODEL.md](MODEL.md#assumptions).
-Read on 23 December 2026.
+Read on 23 and 24 December 2026.
 
 ## Flight 16
 
@@ -12,18 +12,21 @@ Read on 23 December 2026.
 | 2 | Spaceflight Now, [Live coverage of Flight 16](https://spaceflightnow.com/2026/12/20/live-coverage-spacex-attempts-full-rocket-recovery-with-starship-flight-16/) | Vehicle, pad, launch time |
 | 3 | Scientific American, [SpaceX catches the entire Starship](https://www.scientificamerican.com/article/spacex-catches-the-entire-starship-on-flight-16-sparking-a-new-era-for-spaceflight/) | Orbit, ship return |
 | 4 | CNBC, [SpaceX wraps Starship test flight](https://www.cnbc.com/2026/12/22/spacex-wraps-starship-test-flight-with-recovery-of-booster-and-rocket.html) | Sequence and dates |
-| 16 | exoplanet5, [Starship-FLT16](https://github.com/exoplanet5/Starship-FLT16), MIT, commit 271d117 | A public model of the flight that quotes the official timeline: every Flight 16 time in this twin. Also its orbit (30.49°, 275 km, 89.59 min), place of the deorbit burn, 24 Starlink V3, lift to drag 0.70 |
+| 16 | exoplanet5, [Starship-FLT16](https://github.com/exoplanet5/Starship-FLT16), MIT, commit 271d117 | A public model of the flight, made before it, that quotes the timeline SpaceX published on 16 December: every planned time in this twin. Also its orbit (30.49°, 275 km, 89.59 min), place of the deorbit burn, 24 Starlink V3, lift to drag 0.70 |
 | 5 | Teslarati, [First double catch](https://www.teslarati.com/spacex-completes-first-ever-double-catch-starship-booster-16/) | Cross-check |
+| 34 | The Space Devs, [Launch Library 2](https://ll.thespacedevs.com/2.2.0/launch/?search=Starship) and Next Spaceflight, [Starship Flight 16](https://nextspaceflight.com/launches/details/8435/) | Liftoff at 21:13:57 UTC on 21 December 2026 |
+| 35 | Wikipedia, [Starship flight 16](https://en.wikipedia.org/wiki/Starship_flight_16) | That the timeline is the plan published before the launch; orbit tracked at 264 x 275 km, 30.5°; 24 Starlink V3; a catch of the ship at 19:46:18 UTC, given without a source; its liftoff time, 21:14:56, differs from 34 and is not used |
+| 36 | NAVAREA IV 2021/26, as copied in [16](https://github.com/exoplanet5/Starship-FLT16/blob/main/navwarning/NAVAREA-IV-2021-26); not compared with the official notice | Sea area closed for the launch: from the pad through the Yucatán Channel to 20.7° N 81.7° W, some 107° from the pad |
 
 No official height, speed, wind or arm load for Flight 16 has been found. The times
-are the official ones as quoted by 16; the burn lengths of the landings come from earlier flights.
+are SpaceX's plan as quoted by 16 and 35, not times as flown: those have not been published.
 
 ## Timing of earlier flights
 
 | # | Source | Used for |
 |---|---|---|
 | 6 | Wikipedia, [Flight 5](https://en.wikipedia.org/wiki/Starship_flight_test_5) and [Flight 7](https://en.wikipedia.org/wiki/Starship_flight_test_7) | Booster landing burn of 24 s |
-| 7 | Wikipedia, [Flight 15](https://en.wikipedia.org/wiki/Starship_flight_test_15) | Ship landing burn: 3 to 2 engines after 5 s, 2 to 1 after 11 s, cutoff after 12 s. Times of the whole mission, 276 x 278 km orbit tilted by 30.5°, payload of 37.5 t for 22 satellites |
+| 7 | Wikipedia, [Flight 15](https://en.wikipedia.org/wiki/Starship_flight_test_15) | Ship landing burn: 3 to 2 engines after 5 s, 2 to 1 after 11 s, cutoff after 12 s. Times of the whole mission, 276 x 278 km orbit tilted by 30.5°, payload of Flight 12, 37.5 t for 22 satellites |
 
 ## Vehicle
 
@@ -53,7 +56,7 @@ are the official ones as quoted by 16; the burn lengths of the landings come fro
 | # | Source | Used for |
 |---|---|---|
 | 17 | NASA Ames, [TPSX material database](https://tpsx.arc.nasa.gov/), LI-900 | Tile: 144 kg/m³, 628 J/(kg K), emissivity 0.88, conductivity by temperature, 1590 K for reuse |
-| 18 | Wikipedia, [Starship spacecraft](https://en.wikipedia.org/wiki/SpaceX_Starship_%28spacecraft%29) | About 18 000 hexagonal tiles made for 1400 °C, steel 3.97 mm thick |
+| 18 | Wikipedia, [Starship spacecraft](https://en.wikipedia.org/wiki/SpaceX_Starship_%28spacecraft%29) | Hexagonal tiles made for 1400 °C, some 19 000 on Ship 43 of which about two came off (1); steel 3.97 mm thick |
 | 19 | Popular Mechanics, 2019, interview with Elon Musk | Steel stands 820 to 870 °C |
 | 20 | K. Sutton, R. A. Graves, NASA TR R-376, 1971 | Heating at the point the stream meets head-on |
 | 21 | T. Nishita et al., SIGGRAPH 1993; F. Kasten, A. T. Young, Applied Optics 28, 1989 | Colour of the sky (picture only) |
@@ -68,10 +71,13 @@ are the official ones as quoted by 16; the burn lengths of the landings come fro
 | 30 | Jenny Hautmann, [Tower + Booster](https://commons.wikimedia.org/wiki/File:Tower_%2B_Booster.jpg), Wikimedia Commons, CC BY-SA 4.0, 12 March 2023 | Colours of the tower's lattice, the arms and the fuelling arm. Looked at only; no part of the picture is in the twin |
 | 31 | Steve Jurvetson, [Starship Booster Return on Final Approach](https://commons.wikimedia.org/wiki/File:Starship_Booster_Return_on_Final_Approach_(54063904149).jpg), Wikimedia Commons, CC BY 2.0, 13 October 2024 | Colour and length of a landing booster's flame; tower and arms from far. Looked at only |
 | 32 | Jenny Hautmann, [Orbital Launch Mount 1 (cropped)](https://commons.wikimedia.org/wiki/File:Orbital_Launch_Mount_1_(cropped).jpg), Wikimedia Commons, CC BY-SA 4.0, 16 April 2023 | Colours of a launch mount: dark legs, a ring of weathered steel. Looked at only |
+| 33 | spacecraft-models, [starship: dimensions.md](https://github.com/spacecraft-models/starship/blob/main/dimensions.md) (a community collection of estimates from photographs, compiled 3 October 2026) | Where and how large the ship's catch fittings are; that a V3 booster has no catch pins on its hull and is carried under its two catch fins. Estimates, not published figures |
+| 38 | Two pictures of Pad 2 with Ship 43 in the arms, given by the twin's owner on 24 December 2026: an aerial view of the site, source not recorded, and a frame of Scott Manley's short film "SpaceX Starship Catch - Multi Angle" | Shape and colours of the Pad 2 site: tower with pale sheets at its foot and top, concrete mount and trench, black blast walls, pipe racks, tanks; the three camera places of the twin's views Side, Under and Aerial. Looked at only; no part of the pictures is in the twin |
+| 39 | Two short films of Ship 43's last seconds and catch, taken from the ground under the arms, given by the twin's owner on 24 December 2026; source not recorded | Look of one to three engines burning in air: separate lilac jets with cone-shaped blue-white shock diamonds, a white disc in each burning engine's mouth, a ball of orange fire as an engine stops, dark sooty bells; white vapour that clings to the skirt's rim; the arms as open trusses seen from below; that the steel side faces away from the tower in the arms. Looked at only; no part of the films is in the twin |
 
 ## Earth picture
 
 | # | Source | Used for |
 |---|---|---|
 | 15 | NASA Visible Earth, [Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble), public domain | Globe. Downloaded by LunCoSim, address in `Assets.toml` |
-| 16 | NOAA Global Monitoring Laboratory, [Solar calculation details](https://gml.noaa.gov/grad/solcalc/calcdetails.html) | Sun's direction over the site at each scene's date |
+| 37 | NOAA Global Monitoring Laboratory, [Solar calculation details](https://gml.noaa.gov/grad/solcalc/calcdetails.html) | Sun's direction over the site at each scene's date |

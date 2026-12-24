@@ -248,14 +248,15 @@ fn on_tick(me, ctx) {
         move_to(w + "/Marker", at, here.hull);
     }
 
-    // Leaving the ship: 90 m above it at first, then away, slowly at the start and at the end, to 9000 km in 3.4 s,
-    // where the whole Earth is in the picture. The ship stays in sight for the first third of the way, which takes
+    // Leaving the ship: 90 m above it at first, then away, slowly at the start and at the end, to 9000 km in 4.4 s,
+    // where the whole Earth is in the picture; from 19.5 s it drifts on by a fortieth each second. The ship stays in sight for the first third of the way, which takes
     // nearly half the time. North is up, so the ship flies to the right, as on a map.
     if this.view == "Pull" {
-        let u = (clock_snapshot().world_sim_s - 15.1) / 3.4;
+        let now_s = clock_snapshot().world_sim_s;
+        let u = (now_s - 15.1) / 4.4;
         let u = if u < 0.0 { 0.0 } else if u > 1.0 { 1.0 } else { u };
         let u = u * sqrt(sqrt(u));
-        let far = 90.0 * exp(11.5 * u * u * (3.0 - 2.0 * u));
+        let far = 90.0 * exp(11.5 * u * u * (3.0 - 2.0 * u)) * (1.0 + 0.025 * (if now_s > 19.5 { now_s - 19.5 } else { 0.0 }));
         let up = unit([at[0], at[1] + RADIUS, at[2]]);
         move_to(w + "/Out", [at[0] + up[0] * far, at[1] + up[1] * far, at[2] + up[2] * far], facing(up, cross(south_pole(), up)));
     }

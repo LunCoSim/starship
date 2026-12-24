@@ -8,7 +8,7 @@ almost a day apart: the booster is back after seven minutes, the ship after
 
 ![Hot staging: Ship 43 flies on, Booster 23 turns back](media/staging.jpg)
 
-| Event | Flight 16 | This twin |
+| Event | Flight 16, as planned | This twin |
 |---|---|---|
 | Liftoff on 33 engines | T+0:00 | T+0:00 |
 | Largest air load | 0:58 | 0:57 |
@@ -16,14 +16,17 @@ almost a day apart: the booster is back after seven minutes, the ship after
 | The booster's burn back towards the tower ends | 3:02 | 3:02 |
 | **Booster 23 is caught**; the ship is still burning | 6:29 | 6:30 |
 | The ship's engines stop | 8:08 | 8:08 |
-| A burn at the top makes the orbit round | 25:56 to 26:16 | 25:58 to 26:16 |
+| A burn at the top makes the orbit round | 25:56 to 26:16 | 25:50 to 26:09 |
 | 14 times round the Earth | 89.6 min each | 89.6 min each |
 | Deorbit burn | 21:35:27 | 21:35:27 |
 | Slowing through the speed of sound | 22:29:07 | 22:29:36 |
-| **Ship 43 is caught** | 22:32:09 | 22:32:11 |
+| **Ship 43 is caught** | 22:32:09 | 22:32:13 |
 
-The Flight 16 times are the published ones. Many were targets while tuning, so
-they show that the model is consistent, not that it predicts.
+The Flight 16 times are the plan that SpaceX published five days before the flight.
+The times as flown have not been published; the ship is reported caught at 19:46 UTC on
+22 December, 22 hours 32 minutes after the liftoff at 21:13:57 UTC. Many of the planned
+times were targets while tuning, so they show that the model is consistent, not that it
+predicts.
 
 | | |
 |---|---|
@@ -71,8 +74,8 @@ where it breaks.
 
 | | Real flights | This twin |
 |---|---|---|
-| Booster landing burn | 24 s (Flights 5 and 7) | 24.7 s |
-| Ship landing burn | 12 s (Flight 15) | 12.4 s |
+| Booster landing burn | 25 s (Flight 16's plan); 24 s on Flights 5 and 7 | 24.7 s |
+| Ship landing burn | 18 s (Flight 16's plan); 12 s on Flight 15 | 15.8 s |
 
 The burn times were targets while tuning, so they show consistency, not
 prediction.

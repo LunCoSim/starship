@@ -10,12 +10,12 @@ model ShipFlight "The ship from staging to orbit, or from orbit to its landing: 
   parameter Real start_vz_mps = 0;
   parameter Real dry_kg = 126000 "Ship without propellant (kg)";
   parameter Real payload_kg = 40900 "Payload on board (kg)";
-  parameter Real propellant_start_kg = 1041621 "Propellant at the start (kg)";
-  parameter Real sea_engine_n = 2697000 "Vacuum thrust of one sea-level engine (N)";
+  parameter Real propellant_start_kg = 1036488.1 "Propellant at the start (kg)";
+  parameter Real sea_engine_n = 2600600 "Vacuum thrust of one sea-level engine: 2452 kN at sea level times 350/330, the two specific impulses (N)";
   parameter Real sea_isp_s = 350;
-  parameter Real vacuum_engine_n = 3000000 "Thrust of one vacuum engine (N)";
+  parameter Real vacuum_engine_n = 2697000 "Thrust of one vacuum engine: 275 t, Raptor 3 (N)";
   parameter Real vacuum_isp_s = 380;
-  parameter Real ascent_throttle = 0.6039;
+  parameter Real ascent_throttle = 0.645147;
   parameter Real cutoff_height_m = 150000 "Height aimed for at engine cutoff (m)";
   parameter Real apogee_m = 274000 "Apogee aimed for, above the equator radius (m)";
   parameter Real perigee_m = -132464 "Perigee of the first orbit (m)";
@@ -25,7 +25,7 @@ model ShipFlight "The ship from staging to orbit, or from orbit to its landing: 
   parameter Real node_drift_rad_s = -1.48e-6 "The bulge turns the orbit's plane (rad/s)";
   parameter Real plane_steer = 0.3 "Largest part of the thrust used to steer into that plane";
   parameter Real insertion_lead_mps = 5 "Climb rate just before apogee at which the insertion burn starts (m/s)";
-  parameter Real single_throttle = 0.4 "Throttle of the one engine used in orbit";
+  parameter Real single_throttle = 0.414827 "Throttle of the one engine used in orbit";
   parameter Real deorbit_s = 77727 "Deorbit burn start (s)";
   parameter Real deorbit_burn_s = 9.4 "Length of the deorbit burn (s)";
   parameter Real entry_clock_s = 79801 "Time of the published 'Starship entry' (s)";

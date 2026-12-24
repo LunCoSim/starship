@@ -102,6 +102,7 @@ protected
   Real wn "Rate about the nose";
   Real roll_error;
   Real leverage "Torque per radian of gimbal (N.m)";
+  Real n_b "Engines of the second part";
   Real upright;
   Real gain;
 algorithm
@@ -153,8 +154,10 @@ equation
   ax_cmd = 2*lateral_damping*lateral_frequency*(-sv*sx/sd - svx);
   az_cmd = 2*lateral_damping*lateral_frequency*(-sv*sz/sd - svz)
     + slope*min(ay_cmd, slope_feed_max) "The aim point slows down along the slope with the vehicle";
+  // The planned deceleration belongs to the planned speed: a vehicle that comes slower needs less of it, by the
+  // square of its speed. Fed in full, it would hold a slow vehicle hovering just above the rails.
   ay_cmd = (if h > hb then decel_a elseif h > hc then decel_b else decel_c)
-    *(if h > 0 then 1 else 0) + 1.2*(vv - speed_reference_mps);
+    *(if h > 0 then 1 else 0)*min(1, (max(0, vv)/max(0.5, speed_reference_mps))^2) + 1.2*(vv - speed_reference_mps);
   fy = max(0.2*mass_kg*g, mass_kg*(g + ay_cmd) - air_force_y_n);
   // The tilt follows from the thrust there is. Taken from the demand alone, every
   // sideways correction of a light vehicle at lowest throttle would be too strong.
@@ -193,11 +196,13 @@ equation
   roll_cmd = if phase > 3.5 then 0 else max(-1, min(1, 4*(-roll_error) - 6*wn));
   // The last part burns two engines when three cannot throttle below the weight.
   n_c = if engines_c > 2.5 and 3*min_throttle*thrust_sl_n > 0.97*mass_kg*g then 2 else engines_c;
+  // The ship's second part burns one engine instead of two when two at lowest throttle push more than its profile asks.
+  n_b = if engines_b > 1.5 and engines_b < 2.5 and engines_b*min_throttle*thrust_sl_n > mass_kg*(g + decel_b) then engines_b - 1 else engines_b;
   engines_cmd = if phase < 0.5 or phase > 3.5 then 0 elseif phase < 1.5 then engines_a
-    elseif phase < 2.5 then engines_b + (if engines_b > engines_c + 1 then failed_engines else 0)
+    elseif phase < 2.5 then n_b + (if engines_b > engines_c + 1 then failed_engines else 0)
     else min(max(3, engines_c), n_c + failed_engines);
   throttle_cmd = if burning < 0.5 then min_throttle elseif upright < 0.5 then flip_throttle
-    else fy/max(0.7, ny)/(thrust_sl_n*max(1, if phase < 1.5 then engines_a - failed_engines elseif phase < 2.5 then engines_b else engines_lit));
+    else fy/max(0.7, ny)/(thrust_sl_n*max(1, if phase < 1.5 then engines_a - failed_engines elseif phase < 2.5 then n_b else engines_lit));
   surface_roll_cmd = if phase < 0.5 then roll_cmd else 0;
   close_cmd = if h < close_height_m then 1 else 0;
   phase_out = phase;

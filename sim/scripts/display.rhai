@@ -81,7 +81,7 @@ fn show(v, g, e, a, r, l) {
         vehicle: #{ Text: if this.ship { "Ship 43" } else { "Booster 23" } },
         phase: #{ Text: phase_text(g.phase_out, g.height_to_catch_m, r.caught, r.missed, this.ship) },
         // Mission time at which sim/scenes/launch.usda and return.usda hand over.
-        clock: #{ Text: clock_text((if this.ship { 81107.0 } else { 361.0 }) + clock_snapshot().world_sim_s) },
+        clock: #{ Text: clock_text((if this.ship { 81106.0 } else { 360.0 }) + clock_snapshot().world_sim_s) },
         other: #{ Text: if this.ship { "Booster 23: caught 22 hours ago" } else { "Ship 43: still burning to orbit" } },
         height_label: #{ Text: "Height above catch" }, offset_label: #{ Text: "Offset from arms" }, tilt_label: #{ Text: "Tilt" },
         burn_label: #{ Text: "Burn time" }, engine_title: #{ Text: "Landing burn" }, tower_title: #{ Text: "Tower" },

@@ -97,9 +97,9 @@ model Ship "Ship 43: belly first, flip, catch"
   extends Flight(x0 = 6, y0 = 1700, z0 = -90, vx0 = 0, vy0 = -90, vz0 = 15, pitch0 = -1.5707963,
     engines(dry_mass_kg = 126000, initial_propellant_kg = 30000, engine_arm_m = 20, gyration_long_m = 14.5, gyration_roll_m = 4, roll_arm_m = 1.0),
     aero(length_m = 52.1, surface_area_m2 = 90, axial_scale = 0.5, pressure_centre_m = 0, control_area_m2 = 40, control_arm_m = 18, control_axial = 0),
-    arms(base_below_m = 21, pin_height_m = 20, pin_reach_m = 5.3, rail_stiffness = 3e6, rail_damping = 6e5),
-    guidance(belly_first = 1, pin_height_m = 20, engine_arm_m = 20, engines_a = 3, engines_b = 2, engines_c = 1,
-      decel_a = 14, decel_b = 9, decel_c = 4, speed_b = 55, speed_c = 12, ignition_height_m = 560,
+    arms(base_below_m = 21, pin_height_m = 18.5, pin_reach_m = 5.0, rail_stiffness = 3e6, rail_damping = 6e5),
+    guidance(belly_first = 1, pin_height_m = 18.5, engine_arm_m = 20, engines_a = 3, engines_b = 2, engines_c = 1,
+      decel_a = 13, decel_b = 4.3, decel_c = 1.7, speed_b = 32.6, speed_c = 2.5, ignition_height_m = 660,
       lateral_frequency = 0.5, lateral_decel = 3.0, percussion_m = 10.5, belly_drift_mps = 15,
       max_tilt_rad = 0.6, attitude_frequency = 2.5, close_height_m = 45));
 end Ship;

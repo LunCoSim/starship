@@ -16,6 +16,7 @@ G0 = 9.80665
 RAIL = 118.0                      # rail height
 HINGE_X, HINGE_Z = 1.5, -21.0     # arm hinges
 ARM_LENGTH, ARM_INNER, ARM_WIDTH = 25.0, 3.1, 3.9
+SHIP_PIN = 18.5      # the ship's catch fittings above its landing centre of mass: 39.5 m above its base (m)
 TOWER = (-2.45, -30.9)            # Pad 2 tower centre (OSM way 1207227015)
 
 # ---------------------------------------------------------------- USD writing
@@ -174,9 +175,10 @@ def starbase():
     P = "/Starbase"; L = P + "/Looks"
     osm = json.loads((ROOT / "data/osm_starbase.json").read_text())["structures"]
     body = looks(P, picture("GroundNear", "../textures/starbase_near.jpg"), picture("GroundFar", "../textures/starbase_far.jpg"), picture("GroundRegion", "../textures/starbase_region.jpg"), picture("GroundWide", "../textures/starbase_wide.jpg"), picture("GroundCountry", "../textures/starbase_country.jpg"),
-        surface("Sea", (0.105, 0.26, 0.285), 0, 0.5), surface("Concrete", (0.56, 0.55, 0.52), 0, 0.85), surface("Scorched", (0.2, 0.19, 0.18)),
-        surface("Steel", (0.052, 0.058, 0.068), 0, 0.85), surface("ArmSteel", (0.022, 0.024, 0.028), 0.1, 0.7), surface("Galvanised", (0.3, 0.31, 0.32), 0.6, 0.5),
-        surface("MountGrey", (0.13, 0.13, 0.135), 0, 0.8), surface("Shield", (0.44, 0.44, 0.45), 0.7, 0.42), surface("Lamp", (0.95, 0.95, 0.92), 0, 0.3), surface("Rail", (0.16, 0.165, 0.175), 0.5, 0.55),
+        surface("Sea", (0.105, 0.26, 0.285), 0, 0.5), surface("Concrete", (0.34, 0.33, 0.3), 0, 0.9), surface("Joint", (0.25, 0.24, 0.22), 0, 0.9), surface("Scorched", (0.2, 0.19, 0.18)),
+        surface("Steel", (0.13, 0.137, 0.148), 0.2, 0.7), surface("ArmSteel", (0.06, 0.064, 0.072), 0.3, 0.6), surface("Galvanised", (0.3, 0.31, 0.32), 0.6, 0.5),
+        surface("Cladding", (0.36, 0.37, 0.38), 0.4, 0.55), surface("CladdingB", (0.27, 0.28, 0.295), 0.4, 0.6), surface("BlastBlack", (0.03, 0.03, 0.033), 0, 0.9),
+        surface("Shield", (0.44, 0.44, 0.45), 0.7, 0.42), surface("Lamp", (0.95, 0.95, 0.92), 0, 0.3), surface("Rail", (0.16, 0.165, 0.175), 0.5, 0.55),
         surface("TankWhite", (0.8, 0.8, 0.78), 0, 0.5), surface("Stainless", (0.78, 0.79, 0.81), 0.35, 0.36))
     body += plane("GroundNear", 1000, 0.0, L + "/GroundNear") + plane("GroundFar", 5000, 0.0, L + "/GroundFar", hole=1000)
     # From high up: the coast for 20 km around, and the country for 250 km, on the round Earth.
@@ -184,23 +186,31 @@ def starbase():
     body += plane("Horizon", 60000, -0.6, L + "/Sea", hole=19990)
     body += prim("Cube", "GroundContact", 'double size = 1.0\ntoken visibility = "invisible"\nbool physics:collisionEnabled = true\n' + xform((0, -10, 0), None, (4000, 20, 4000)), ["PhysicsCollisionAPI"])
     # The concrete of the launch site, the road to Pad 1 and the steel flame trench under the mount: outlines by eye from aerial photographs.
-    pad = Mesh(); pad.box((34, 0.15, -22), (168, 0.3, 176)); pad.box((270, 0.1, -40), (330, 0.2, 14))
+    pad = Mesh(); pad.box((47, 0.15, -22), (142, 0.3, 176)); pad.box((270, 0.1, -40), (330, 0.2, 14))
     joints = Mesh()
-    for i in range(1, 14): joints.box((34 - 84 + 12*i, 0.31, -22), (0.12, 0.02, 176))
-    for i in range(1, 14): joints.box((34, 0.31, -22 - 88 + 12.5*i), (168, 0.02, 0.12))
-    trench = Mesh(); trench.box((0, 0.33, -42), (15, 0.06, 62))
-    for x in (-8.2, 8.2): trench.box((x, 1.6, -42), (1.4, 3.2, 62))
-    trench.beam((0, 0.4, -14), (0, 6.5, -30), 15, 0.8)
-    body += pad.usd("Apron", L + "/Concrete") + joints.usd("ApronJoints", L + "/Scorched") + trench.usd("FlameTrench", L + "/Scorched")
+    for i in range(1, 12): joints.box((47 - 71 + 12*i, 0.31, -22), (0.07, 0.02, 176))
+    for i in range(1, 14): joints.box((47, 0.31, -22 - 88 + 12.5*i), (142, 0.02, 0.07))
+    def wedge(m, a, b, ha, hb, thick):
+        """A wall on the ground from a to b (x, z), ha high at a and hb at b."""
+        n = math.hypot(b[0]-a[0], b[1]-a[1]); ux, uz = (b[1]-a[1])/n*thick/2, -(b[0]-a[0])/n*thick/2
+        m.add([(a[0]-ux, ha, a[1]-uz), (a[0]+ux, ha, a[1]+uz), (a[0]+ux, 0, a[1]+uz), (a[0]-ux, 0, a[1]-uz),
+               (b[0]-ux, hb, b[1]-uz), (b[0]+ux, hb, b[1]+uz), (b[0]+ux, 0, b[1]+uz), (b[0]-ux, 0, b[1]-uz)], [[3,2,1,0],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])
+    # The mount of Pad 2: a block of concrete, closed to the north, east and west. The flame leaves to the south down a
+    # dark ramp between concrete walls that slope down with it. Black blast walls along the west side of the pad, with a
+    # gap for the road. Shapes and places by eye from a picture of the pad with the ship on the arms (docs/MODEL.md).
+    trench = Mesh(); trench.box((0, 0.33, 36), (18, 0.06, 46)); trench.beam((0, 10, -9), (0, 0.6, 16), 19.6, 0.8)
+    black = Mesh(); wings = Mesh()
+    for x in (-10.4, 10.4): wedge(wings, (x, 13), (x, 60), 11.0, 1.2, 2.2)
+    wedge(black, (-21, -42), (-21, -76), 1.5, 8.5, 1.2); wedge(black, (-21, -92), (-21, -240), 8.5, 3.0, 1.2)
+    body += pad.usd("Apron", L + "/Concrete") + joints.usd("ApronJoints", L + "/Joint") + trench.usd("FlameTrench", L + "/Scorched") + black.usd("BlastWalls", L + "/BlastBlack")
     mount = Mesh(); deck = Mesh()
     for i in range(12):      # deck ring around the 10.8 m opening mapped in OSM
         a, b = 2*math.pi*i/12, 2*math.pi*(i+1)/12
         deck.beam((7.4*math.cos(a), 17.0, 7.4*math.sin(a)), (7.4*math.cos(b), 17.0, 7.4*math.sin(b)), 2.6, 3.6)
-    for x in (-9, 9):
-        for z in (-9, 9): mount.beam((x, 0, z), (x, 15.4, z), 3.0)
-        mount.beam((x, 16, -10.5), (x, 16, 10.5), 2.4, 2.8)
-    for z in (-9, 9): mount.beam((-9, 16, z), (9, 16, z), 2.4, 2.8)
-    body += mount.usd("LaunchMount", L + "/MountGrey") + deck.usd("MountDeck", L + "/Shield")
+    for x in (-11.5, 11.5): mount.box((x, 7.6, 0), (3, 15.2, 26)); mount.box((x*0.9, 15.6, 0), (5.4, 2.8, 26))
+    mount.box((0, 7.6, -11.5), (20, 15.2, 3)); mount.box((0, 15.6, -10.3), (15.2, 2.8, 5.4)); mount.box((0, 15.6, 10.3), (15.2, 2.8, 5.4))
+    for z in (-7, 3): mount.beam((19.5, 0, z), (13.2, 12.5, z), 2.4); mount.beam((-19.5, 0, z), (-13.2, 12.5, z), 2.4)
+    body += mount.usd("LaunchMount", L + "/Concrete") + wings.usd("TrenchWalls", L + "/Concrete") + deck.usd("MountDeck", L + "/Shield")
     body += prim("Cylinder", "Deflector", 'uniform token axis = "Y"\ndouble radius = 7.0\ndouble height = 0.5\n' + xform((0, 0.45, 0)) + bind(L + "/Scorched"), ["MaterialBindingAPI"])
     # The Pad 2 tower: 144.5 m lattice, 11.5 m square, its open side to the mount.
     tx, tz = TOWER; h = 5.75
@@ -223,13 +233,19 @@ def starbase():
     for j in range(46):
         y = 1.5 + 3*j; x = tx + 1.2 + (1.6 if j % 2 else -0.2)
         decks.beam((x-1.6 if j % 2 else x, y, tz+1.8), (x if j % 2 else x+1.8, y+3, tz+1.8), 1.0, 0.12)
-    # Dark plates close the lowest section and a half on the three sides away from the mount, and three
-    # insulated pipes run up the west side to the arm that fuels the ship. By eye from photographs.
-    for x in (tx-h-0.25, tx+h+0.25): detail.box((x, 13, tz), (0.3, 26, 2*h-2.2))
-    detail.box((tx, 13, tz-h-0.25), (2*h-2.2, 26, 0.3))
+    # Pale sheets close the lowest 57.5 m and the top 16 m on all four sides, in two tones as sheets of different age
+    # have; three insulated pipes run up the west side. A plinth of concrete at the foot. By eye from the picture of the pad.
+    clad = Mesh(); clad_b = Mesh(); plinth = Mesh(); plinth.box((tx, 3.0, tz), (2*h+5, 6.0, 2*h+5)); wide = (2*h + 2.2)/4
+    for face in range(4):
+        for col in range(4):
+            for row in range(13):
+                m = clad_b if (face*7 + col*3 + row*5 + (row*col) % 3) % 4 == 0 else clad; k = -1.5*wide + col*wide
+                y = 6.0 + 5.15*(row + 0.5) if row < 10 else 124.2 + 5.27*(row - 9.5)
+                if face < 2: m.box((tx + (h+1.1)*(1 if face else -1), y, tz + k), (0.2, 5.05, wide-0.08))
+                else: m.box((tx + k, y, tz + (h+1.1)*(1 if face == 3 else -1)), (wide-0.08, 5.05, 0.2))
     for k in range(3): pipes.beam((tx-h-0.75, 1, tz-2.4+1.1*k), (tx-h-0.75, 123, tz-2.4+1.1*k), 0.38)
     rails = Mesh()
-    for x in (tx-h, tx+h): rails.box((x, 72, tz+h+1.15), (0.9, 132, 0.5))
+    for x in (tx-h, tx+h): rails.box((x, 72, tz+h+1.5), (0.9, 132, 0.5))
     # The top: a deck, the hoist frame that reaches out over the arms, two sheave housings, the winch house and the rod.
     t.box((tx, 140.6, tz), (2*h+2.6, 1.2, 2*h+2.6))
     for x in (tx-3.2, tx+3.2):
@@ -237,7 +253,7 @@ def starbase():
         t.beam((x, 141.2, tz+h-0.6), (x, 145.6, tz+h+7.0), 0.6); t.beam((x, 141.2, tz-h+0.6), (x, 145.6, tz+h-0.6), 0.5)
         detail.box((x, 146.3, tz+h+6.2), (1.5, 2.6, 2.8))
     t.beam((tx-3.2, 146.2, tz+h+7.2), (tx+3.2, 146.2, tz+h+7.2), 1.0); t.beam((tx-3.2, 146.2, tz-h+0.6), (tx+3.2, 146.2, tz-h+0.6), 1.0)
-    detail.box((tx, 143.4, tz-1.8), (5.4, 4.2, 4.6))
+    crown = Mesh(); crown.box((tx, 144.3, tz - 0.4), (2*h - 1.0, 6.2, 2*h - 2.2))       # the pale house on top
     for x, z in corners: decks.beam((x, 141.2, z), (x, 142.4, z), 0.2)
     for i in range(4):
         p, q = corners[i], corners[(i+1) % 4]; decks.beam((p[0]*1.0 + (p[0]-tx)*0.2, 142.4, p[1] + (p[1]-tz)*0.2), (q[0] + (q[0]-tx)*0.2, 142.4, q[1] + (q[1]-tz)*0.2), 0.12)
@@ -247,19 +263,21 @@ def starbase():
     # Machinery houses at the foot.
     t.box((tx-10, 3.5, tz-1), (7, 7, 12)); detail.box((tx+10.5, 2.2, tz-3), (6, 4.4, 8))
     # The arm that fuels the ship: a lattice from the tower towards the mount, with the plate of the connection at its end. Placed by eye.
-    q0 = (tx*0.9, 124, tz + h); q1 = (tx*0.35, 124, tz*0.33); run = [q1[i]-q0[i] for i in range(3)]
+    # In the picture it is just under the ship that hangs in the arms: 74.5 m here, ending 6 m short of the stack's axis.
+    QD = 74.5; q0 = (tx*0.9, QD, tz + h); q1 = (tx*0.3, QD, -7.4); run = [q1[i]-q0[i] for i in range(3)]; qd = detail
     for dy in (-1.6, 1.6):
-        for dx in (-1.2, 1.2): t.beam((q0[0]+dx, q0[1]+dy, q0[2]), (q1[0]+dx, q1[1]+dy*0.6, q1[2]), 0.4)
+        for dx in (-2.0, 2.0): qd.beam((q0[0]+dx, q0[1]+dy, q0[2]), (q1[0]+dx, q1[1]+dy*0.6, q1[2]), 0.4)
     for j in range(7):
-        f0, f1 = j/7, (j+1)/7; mid = lambda f, dx, dy: (q0[0]+run[0]*f+dx, 124+dy*(1-0.4*f), q0[2]+run[2]*f)
-        for dx in (-1.2, 1.2): t.beam(mid(f0, dx, -1.6 if j % 2 else 1.6), mid(f1, dx, 1.6 if j % 2 else -1.6), 0.22)
-        t.beam(mid(f1, -1.2, 1.6), mid(f1, 1.2, 1.6), 0.22); t.beam(mid(f1, -1.2, -1.6), mid(f1, 1.2, -1.6), 0.22)
-    t.box((q1[0], 124, q1[2]+0.6), (3.6, 3.0, 1.4)); detail.box((q1[0], 124, q1[2]+1.5), (2.2, 2.2, 0.5))
+        f0, f1 = j/7, (j+1)/7; mid = lambda f, dx, dy: (q0[0]+run[0]*f+dx, QD+dy*(1-0.4*f), q0[2]+run[2]*f)
+        for dx in (-2.0, 2.0): qd.beam(mid(f0, dx, -1.6 if j % 2 else 1.6), mid(f1, dx, 1.6 if j % 2 else -1.6), 0.22)
+        qd.beam(mid(f1, -2.0, 1.6), mid(f1, 2.0, 1.6), 0.22); qd.beam(mid(f1, -2.0, -1.6), mid(f1, 2.0, -1.6), 0.22)
+    qd.box((q1[0], QD, q1[2]+0.6), (5.2, 3.0, 1.4)); decks.beam((q0[0], QD+1.75, q0[2]), (q1[0], QD+1.1, q1[2]+1.2), 4.6, 0.14)
     body += detail.usd("TowerDetail", L + "/ArmSteel") + rails.usd("TowerRails", L + "/Rail") + decks.usd("TowerDecks", L + "/Galvanised") + pipes.usd("TowerPipes", L + "/Stainless")
+    body += clad.usd("TowerCladding", L + "/Cladding") + clad_b.usd("TowerCladdingB", L + "/CladdingB") + crown.usd("TowerCrown", L + "/Cladding") + plinth.usd("TowerPlinth", L + "/Concrete")
     body += t.usd("Tower", L + "/Steel")
     masts = Mesh(); lamps = Mesh()
     for x, z in ((-52, 58), (52, 58), (62, -20), (-62, -62)):
-        masts.beam((x, 0, z), (x, 38, z), 0.9); masts.beam((x-3.2, 38, z), (x+3.2, 38, z), 0.5)
+        masts.beam((x, 0, z), (x, 38, z), 0.55); masts.beam((x-3.2, 38, z), (x+3.2, 38, z), 0.4)
         for i in range(4): lamps.box((x - 2.4 + 1.6*i, 37.2, z), (1.2, 1.0, 0.5))
     body += masts.usd("LampMasts", L + "/ArmSteel") + lamps.usd("Lamps", L + "/Lamp")
     c = Mesh()               # carriage that carries the arms, around three sides of the tower
@@ -279,8 +297,12 @@ def starbase():
                 a.beam((x, -0.7, z0), (x, d(z1), z1), 0.4); a.beam((x, d(z0), z0), (x, -0.7, z0), 0.4)
         for j in range(7):
             z = 2 + j*23/6; a.beam((x0, -0.7, z), (x1, -0.7, z), 0.45); a.beam((x0, -4.6+1.6*j/6, z), (x1, -4.6+1.6*j/6, z), 0.45)
+            # The arm is an open truss, seen through from below (reference 39): braces cross its top and bottom.
+            if j < 6:
+                zn = z + 23/6; u, v = (x0, x1) if j % 2 == 0 else (x1, x0)
+                a.beam((u, -0.7, z), (v, -0.7, zn), 0.3); a.beam((u, -4.6+1.6*j/6, z), (v, -4.6+1.6*(j+1)/6, zn), 0.3)
         a.beam((0, -0.9, 0.3), (x1, -0.9, 2.3), 1.0); a.beam((0, -4.4, 0.3), (x1, -4.4, 2.3), 1.0); a.beam((0, -5.4, 0), (0, 0.2, 0), 2.2)
-        a.box(((x0+x1)/2, -0.5, 13.5), (abs(x1-x0)+0.7, 0.3, 23)); a.box(((x0+x1)/2, -2.8, 2.4), (abs(x1-x0)+0.9, 4.6, 2.2)); a.box(((x0+x1)/2, -1.9, ARM_LENGTH-0.4), (abs(x1-x0)+0.7, 2.6, 0.8))
+        a.box(((x0+x1)/2, -2.8, 2.4), (abs(x1-x0)+0.9, 4.6, 2.2)); a.box(((x0+x1)/2, -1.9, ARM_LENGTH-0.4), (abs(x1-x0)+0.7, 2.6, 0.8))
         rail = Mesh(); rail.box((side*(ARM_INNER+1.9), -0.16, 14.9), (1.2, 0.4, 19.4)); rail.box((side*(ARM_INNER+0.06), -1.4, 14.9), (0.24, 1.5, 19.4))
         body += prim("Xform", name, 'custom token starship:part = "catch arm: +Z runs to the tip, the origin is on the hinge at rail height"\n' + xform((side*HINGE_X, RAIL, HINGE_Z), (0, side*30, 0))
                      .replace("double3 xformOp:rotateXYZ", "double3 xformOp:rotateXYZ") + a.usd("Truss", L + "/ArmSteel") + rail.usd("CatchRail", L + "/Rail"))
@@ -290,7 +312,7 @@ def starbase():
         if s["kind"] == "Starhopper": hopper.lathe([(0.1, 17.9), (4.5, 16), (4.5, 5), (4.5, 4.5)], 24, at=(s["x"], s["z"]))
         elif "Tower" in s["kind"]: truss(other, [(s["x"]-6+q[0], s["z"]+q[1]) for q in ((-6, -6), (6, -6), (6, 6), (-6, 6))], 0, 143, 11.5, 1.6, 0.8)
         elif s["length"] < 1.6*s["width"]:
-            hh = float(s["height"] or 6); r = s["width"]/2; upright.lathe([(0.05, hh+0.36*r), (0.5*r, hh+0.3*r), (0.85*r, hh+0.15*r), (r, hh), (r, 0)], 28, at=(s["x"], s["z"]))
+            hh = float(s["height"] or (24 if 70 < s["x"] < 110 and s["width"] < 3 else 9 if s["x"] < 40 else 6)); r = s["width"]/2; upright.lathe([(0.05, hh+0.36*r), (0.5*r, hh+0.3*r), (0.85*r, hh+0.15*r), (r, hh), (r, 0)], 28, at=(s["x"], s["z"]))
         else:
             r = s["width"]/2; k = s["length"]/2
             for i in range(20):
@@ -327,7 +349,18 @@ def starbase():
         for m in members: walk.beam((m["x"]+e*k*u[0], 1.6, m["z"]+e*k*u[1]), (m["x"]+0.98*k*u[0], 1+r, m["z"]+0.98*k*u[1]), 0.3)
         mx, mz = (first["x"]+last["x"])/2, (first["z"]+last["z"])/2; across = math.hypot(last["x"]-first["x"], last["z"]-first["z"]) + 2*r + 8
         slab = Mesh(); slab.beam((mx - (k+6)*u[0], 0.2, mz - (k+6)*u[1]), (mx + (k+6)*u[0], 0.2, mz + (k+6)*u[1]), across, 0.4); cradle.p += [q for q in slab.p]; cradle.f += [[i + len(cradle.p) - len(slab.p) for i in f] for f in slab.f]
-    body += cradle.usd("TankSaddles", L + "/Concrete") + walk.usd("TankWalkways", L + "/ArmSteel")
+    # Black pipe racks between the tower and the tanks, and a long dark shed north of them: by eye from the picture of the pad.
+    racks = Mesh()
+    for i in range(5):
+        for j in range(3):
+            x, z = 30 + 5.5*i, -52 + 5.5*j; racks.beam((x, 0, z), (x, 7.6, z), 0.4)
+            if i < 4:
+                for y in (4.0, 7.4): racks.beam((x, y, z), (x + 5.5, y, z), 0.3)
+            if j < 2:
+                for y in (4.0, 7.4): racks.beam((x, y, z), (x, y, z + 5.5), 0.3)
+    for k in range(4): racks.beam((30, 4.5 + 0.9*(k % 2), -51 + 3.2*k), (52, 4.5 + 0.9*(k % 2), -51 + 3.2*k), 0.5)
+    racks.box((128, 4.2, -112), (58, 8.4, 13))
+    body += cradle.usd("TankSaddles", L + "/Concrete") + walk.usd("TankWalkways", L + "/ArmSteel") + racks.usd("PipeRacks", L + "/BlastBlack")
     body += tanks.usd("PropellantTanks", L + "/TankWhite", smooth=False) + (upright.usd("UprightTanks", L + "/TankWhite", smooth=True) if upright.p else "") + hopper.usd("Starhopper", L + "/Stainless") + other.usd("Tower1", L + "/Steel")
     return layer("Starbase", prim("Xform", "Starbase", body), "SpaceX Starbase, Pad 2: tower with catch arms, launch mount, aerial ground picture. Sources in docs/REFERENCES.md.")
 
@@ -351,7 +384,7 @@ SHIP_RINGS = ((3, 1.05, math.pi/2), (3, 2.75, math.pi/2 + math.pi/3))
 
 def booster():
     P = "/SuperHeavy"; L = P + "/Looks"; b, top = -26.0, 46.3          # 72.3 m
-    body = looks(P, shader(L, "Stainless", "hull_steel", frost_from_m=FROST["Booster"][0], frost_to_m=FROST["Booster"][1], frost=0.3, full_kg=FROST["Booster"][2], propellant_kg=0, air_pressure_pa=0), surface("Dark", (0.1, 0.1, 0.11), 0.4, 0.55), surface("Nozzle", (0.34, 0.31, 0.29), 0.85, 0.4), surface("Fin", (0.2, 0.21, 0.23), 0.9, 0.35), surface("Plain", (0.5, 0.51, 0.54), 0.95, 0.3))
+    body = looks(P, shader(L, "Stainless", "hull_steel", frost_from_m=FROST["Booster"][0], frost_to_m=FROST["Booster"][1], frost=0.3, full_kg=FROST["Booster"][2], propellant_kg=0, air_pressure_pa=0), surface("Dark", (0.1, 0.1, 0.11), 0.4, 0.55), surface("Nozzle", (0.12, 0.105, 0.095), 0.7, 0.5), surface("Fin", (0.2, 0.21, 0.23), 0.9, 0.35), surface("Plain", (0.5, 0.51, 0.54), 0.95, 0.3))
     hull = Mesh(); hull.lathe([(0.1, b+1.5), (4.4, b+1.5), (4.5, b), (4.5, top-4.5), (4.2, top-4.5), (0.1, top-3.2)], 64)
     body += hull.usd("Hull", L + "/Stainless", smooth=True)
     seams = Mesh()
@@ -381,9 +414,10 @@ def booster():
             fin.beam((dx*r-dz*w/2, 0, dz*r-dx*w/2), (dx*r+dz*w/2, 0, dz*r+dx*w/2), t, 0.3)
         fin.beam((dx*4.3, 0, dz*4.3), (dx*5.2, 0, dz*5.2), 1.3)
         body += prim("Xform", name, 'custom token starship:part = "grid fin: turns about the line from the hull outwards"\n' + xform((0, y, 0), (0, 0, 0)) + fin.usd("Grid", L + "/Fin"))
-    # The two pins the arms carry the booster by, just under the grid fins, each on a bracket from the hull. Sizes by eye.
+    # A V3 booster has no pins of its own on the hull: the arms carry it under the roots of its two side fins
+    # (docs/REFERENCES.md 33). A pad under each root, down to the height where CatchArms.mo holds it. Sizes by eye.
     for s in (1, -1):
-        pins.beam((s*4.4, 35.3, 0), (s*6.1, 35.3, 0), 0.6); pins.beam((s*4.45, 33.6, 0), (s*5.7, 35.1, 0), 0.5, 0.9); pins.box((s*4.7, 35.2, 0), (0.7, 1.2, 1.5))
+        pins.box((s*5.25, 35.4, 0), (1.7, 0.8, 1.5)); pins.box((s*5.75, 35.08, 0), (0.6, 0.16, 0.9))
     body += pins.usd("CatchPins", L + "/Dark")
     body += nozzles(ring(*BOOSTER_RINGS[2][:2]), b+1.0).usd("OuterEngines", L + "/Nozzle")
     body += prim("Xform", "Gimbal", 'custom token starship:part = "the 13 landing engines E0 to E12, each turned on its own pivot by the display program"\n' + xform((0, b+1.0, 0)) + swivelling(BOOSTER_RINGS[:2], 0, L + "/Nozzle"))
@@ -391,7 +425,7 @@ def booster():
 
 def ship():
     P = "/Ship"; L = P + "/Looks"; b, top = -21.0, 31.1               # 52.1 m
-    body = looks(P, shader(L, "Stainless", "hull_steel", frost_from_m=FROST["Ship"][0], frost_to_m=FROST["Ship"][1], frost=0.3, full_kg=FROST["Ship"][2], propellant_kg=0, air_pressure_pa=0), shader(L, "Tiles", "heat_tiles"), shader(L, "FlapTiles", "heat_tiles", flat=1), surface("Nozzle", (0.34, 0.31, 0.29), 0.85, 0.4), surface("Dark", (0.1, 0.1, 0.11), 0.4, 0.55), surface("Plain", (0.5, 0.51, 0.54), 0.95, 0.3))
+    body = looks(P, shader(L, "Stainless", "hull_steel", frost_from_m=FROST["Ship"][0], frost_to_m=FROST["Ship"][1], frost=0.3, full_kg=FROST["Ship"][2], propellant_kg=0, air_pressure_pa=0), shader(L, "Tiles", "heat_tiles"), shader(L, "FlapTiles", "heat_tiles", flat=1), surface("Nozzle", (0.12, 0.105, 0.095), 0.7, 0.5), surface("Dark", (0.1, 0.1, 0.11), 0.4, 0.55), surface("Plain", (0.5, 0.51, 0.54), 0.95, 0.3))
     base = 17.5; n = 20; long = top - base; rho = (4.5**2 + long**2)/(2*4.5)       # a tangent ogive, closed by a ball that meets it smoothly
     def ogive(f): return math.sqrt(rho**2 - (long*f)**2) + 4.5 - rho
     nose = [(ogive(0.94*i/n), base + long*0.94*i/n) for i in range(n+1)]
@@ -402,9 +436,12 @@ def ship():
     inside = Mesh(); inside.lathe([(4.45, b), (4.45, b+3), (0.1, b+3)], 32)
     body += hull.usd("LeewardHull", L + "/Stainless", smooth=True) + tiles.usd("HeatShield", L + "/Tiles", smooth=True) + inside.usd("Skirt", L + "/Dark")
     pins = Mesh()
-    # The ship's two catch pins under the forward flaps, each with its fairing on the hull. Sizes by eye.
+    # The ship's two catch fittings, one on each side of the nose 2.8 m below the forward flaps: a wedge with a flat
+    # underside, 1.5 m wide at the hull and 0.55 m at its outer end, which stands 0.5 m off the hull. After the
+    # estimates of docs/REFERENCES.md 33 (0.44 m off the hull, 39.5 m above the base).
     for s in (1, -1):
-        pins.beam((s*4.3, 20.25, 0), (s*5.6, 20.25, 0), 0.42); pins.beam((s*4.4, 18.9, 0), (s*5.2, 20.1, 0), 0.35, 0.7); pins.box((s*4.55, 20.2, 0), (0.5, 0.9, 1.1))
+        end = lambda x, half, y1: [(x, y1, -s*half), (x, y1, s*half), (x, SHIP_PIN, s*half), (x, SHIP_PIN, -s*half)]
+        pins.add(end(s*4.38, 0.75, SHIP_PIN + 0.9) + end(s*5.0, 0.275, SHIP_PIN + 0.16), [[3,2,1,0],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])
     body += pins.usd("CatchPins", L + "/Dark")
     # Round covers over the aft flaps' hinges, two cable runs on the steel side and the payload door: sizes by eye.
     trim = Mesh(); slot = Mesh()
@@ -493,11 +530,16 @@ def vehicle(world, c):
         parameter("LandingEngines", "thrust_sl_n"), ground=pose["position_y"], below=2 - c["gimbal_y"])
     flame = exhaust(f"{V}/Exhausts", "Glow", *c["flame"], f"{V}/Engines", c["flame_engines"], c["flame_engines"]*parameter("LandingEngines", "thrust_sl_n"), f"{V}/Plume", y=-2, air=False, rings=c["rings"])
     body += prim("Xform", "Exhausts", xform((0, c["gimbal_y"], 0), (0, 0, 0)) + flame)
-    if "starship" in str(c["shape"]):
+    if "ship.usda" in str(c["shape"]):
         # Cold gas let out of the tanks during the landing burn: a white puff from the ship's side, picture only.
         # Its place, size and that it goes with the throttle are by eye from films.
         puff = Mesh(); puff.lathe([(0.001, 0), (9, 0), (9, 14), (0.001, 14)], 20)
-        body += volume(V, "Vent", "smoke", puff, wires={"dust": f"{V}/Engines.outputs:throttle_out"}, at=(0, c["gimbal_y"] + 11, 4.4), rot=(90, 0, 0), bound_m=9, top_m=14, fire=0, thickness=0.02)
+        # The same cold gas round the engines, falling out of the skirt: picture only, by eye from films.
+        # It clings to the skirt's rim on both sides and trails off it (reference 39).
+        rim = Mesh(); rim.lathe([(0.001, 0), (6, 0), (6, 4), (0.001, 4)], 16)
+        for name, side in (("SkirtVentEast", 1), ("SkirtVentWest", -1)):
+            body += volume(V, name, "smoke", rim, wires={"dust": f"{V}/Engines.outputs:throttle_out"}, at=(side*4.4, c["gimbal_y"] - 1.6, 0.6*side), rot=(0, 0, -side*112), bound_m=6, top_m=4, fire=0, thickness=0.03, turned=1)
+        body += volume(V, "Vent", "smoke", puff, wires={"dust": f"{V}/Engines.outputs:throttle_out"}, at=(0, c["gimbal_y"] + 11, 4.4), rot=(90, 0, 0), bound_m=9, top_m=14, fire=0, thickness=0.02, turned=1)
     body += camera("Onboard", c["onboard"][0], c["onboard"][1], 14) + camera("Fins", (10, c["length"]*0.5 + 24, 26), (-43, 21, 0), 18)
     return prim("Xform", "Vehicle", body, ["PhysicsRigidBodyAPI", "PhysicsMassAPI"])
 
@@ -519,20 +561,20 @@ def scene(name, c, doc):
     b += prim("Scope", "Display", 'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../scripts/display.rhai@\nuniform bool lunco:program:realtimeSafe = false\n', ["LunCoProgramAPI"])
     # LunCoSim draws an object that enters another grid cell a step ahead (Hyperdrive task in docs/MODEL.md);
     # under a plain parent the moving camera has no cell.
-    b += prim("Xform", "Rig", xform((0, 0, 0)) + camera("Track", (215, 14, 175), None, 22, (0, 220, 0)) + camera("Sweep", (60, 300, 60), None, 20, (0, 250, 0))) + camera("Below", (40, 4, 62), None, 25, (-1, 100, -10)) + camera("Catch", (95, 128, 95), None, 26, (0, 104, -4)) + camera("Beach", (900, 6, 330), None, 40, (0, 160, 0)) + camera("Above", (45, 210, 60), None, 24, (0, 112, -6))
+    b += prim("Xform", "Rig", xform((0, 0, 0)) + camera("Track", (215, 14, 175), None, 22, (0, 220, 0)) + camera("Sweep", (60, 300, 60), None, 20, (0, 250, 0))) + camera("Below", (40, 4, 62), None, 25, (-1, 100, -10)) + camera("Catch", (95, 128, 95), None, 26, (0, 104, -4)) + camera("Beach", (900, 6, 330), None, 40, (0, 160, 0)) + camera("Above", (45, 210, 60), None, 24, (0, 112, -6)) + camera("Aerial", (300, 118, 86), None, 22, (0, 70, -16)) + camera("Side", (-150, 96, 50), None, 24, (0, 100, -14)) + camera("Under", (0, 30, 72), None, 28, (0, 98, -6))
     b += prim("Camera", "Avatar", "uniform bool lunco:avatar = true\ndouble3 lunco:cameraLookAt = (0, 90, 0)\nfloat focalLength = 24\n" + xform((260, 60, 260)), ["LunCoCameraAPI", "LunCoAvatarAPI"], refs="@lunco://components/cameras/lunar_surface_camera.usda@</LunarSurfaceCamera>")
     head = 'int lunco:anchor:body = 399\ndouble lunco:anchor:lat = 25.996766\ndouble lunco:anchor:lon = -97.158042\ndouble lunco:anchor:height = 2.5\n'
     return layer(name, prim("Xform", name, b), doc)
 
-BOOSTER = dict(mass=375000, ky=21, kr=4, position=(25, 4000, 110), velocity=(-2, -390, -5), clock_s=361, dust_full_n=2.6e7, shape="@../components/super_heavy.usda@</SuperHeavy>", length=72.3, centre=10.15, failed=1, gimbal_y=-25, flame=(2.3, 120), flame_engines=13, rings=BOOSTER_RINGS[:2],
+BOOSTER = dict(mass=375000, ky=21, kr=4, position=(25, 4000, 110), velocity=(-2, -390, -5), clock_s=360, dust_full_n=2.6e7, shape="@../components/super_heavy.usda@</SuperHeavy>", length=72.3, centre=10.15, failed=1, gimbal_y=-25, flame=(2.3, 120), flame_engines=13, rings=BOOSTER_RINGS[:2],
     guidance={}, engines={}, aero={}, arms={}, onboard=((7.5, 33, 7.5), (-78, 40, 0)))
 # USD body velocities are in the body's own axes: world (0, -90, 15), belly down.
-SHIP = dict(mass=156000, ky=14.5, kr=4, position=(6, 1700, -90), velocity=(0, -15, -90), rotation=(-90, 0, 0), clock_s=81107, dust_full_n=2.4e8, shape="@../components/ship.usda@</Ship>", length=52.1, centre=5.05, failed=0,
-    guidance=dict(belly_first=1, pin_height_m=20, engine_arm_m=20, engines_a=3, engines_b=2, engines_c=1, decel_a=14, decel_b=9, decel_c=4, speed_b=55, speed_c=12, ignition_height_m=560,
+SHIP = dict(mass=156000, ky=14.5, kr=4, position=(6, 1700, -90), velocity=(0, -15, -90), rotation=(-90, 0, 0), clock_s=81106, dust_full_n=2.4e8, shape="@../components/ship.usda@</Ship>", length=52.1, centre=5.05, failed=0,
+    guidance=dict(belly_first=1, pin_height_m=SHIP_PIN, engine_arm_m=20, engines_a=3, engines_b=2, engines_c=1, decel_a=13, decel_b=4.3, decel_c=1.7, speed_b=32.6, speed_c=2.5, ignition_height_m=660,
         lateral_frequency=0.5, lateral_decel=3, percussion_m=10.5, belly_drift_mps=15, max_tilt_rad=0.6, attitude_frequency=2.5, close_height_m=45),
     engines=dict(dry_mass_kg=126000, initial_propellant_kg=30000, engine_arm_m=20, gyration_long_m=14.5, gyration_roll_m=4, roll_arm_m=1.0),
     aero=dict(length_m=52.1, surface_area_m2=90, axial_scale=0.5, pressure_centre_m=0, control_area_m2=40, control_arm_m=18, control_axial=0),
-    arms=dict(base_below_m=21, pin_height_m=20, pin_reach_m=5.3, rail_stiffness=3e6, rail_damping=6e5),
+    arms=dict(base_below_m=21, pin_height_m=SHIP_PIN, pin_reach_m=5.0, rail_stiffness=3e6, rail_damping=6e5),
     gimbal_y=-19, flame=(1.25, 60), flame_engines=3, rings=SHIP_RINGS[:1], onboard=((0, 14, 9), (-80, 0, 0)))
 
 def outputs(model):
@@ -589,7 +631,7 @@ def mist(W, stage, model):
     return volume(W, "Mist", "mist", m, wires={k: f"{model}.outputs:{k}" for k in ("fog_per_m", "layer_m", "stream_mps", "edge", "trail_m")}, from_m=low, to_m=high, low_m=tail, bound_m=15,
         wind_x_mps=BREEZE[0], wind_z_mps=BREEZE[1])
 
-PLUME_OUT = ("throttle", "pressure_ratio", "jet_mach", "widen", "radius_m", "spread_deg", "cell_m", "core_m", "length_m", "nozzle_height_m", "splash_m")
+PLUME_OUT = ("throttle", "pressure_ratio", "jet_mach", "widen", "radius_m", "spread_deg", "cell_m", "core_m", "length_m", "nozzle_height_m", "splash_m", "burn_off")
 def plume(name, engines, thrust, vacuum, sea, air=None, ground=None, below=0):
     """EnginePlume.mo for a cluster: the engines that burn and their thrust, the air's pressure (sea level
     if not given) and the height of the stage above the ground (far away if not given)."""
@@ -606,7 +648,7 @@ def exhaust(W, name, radius, length, flight, engines, thrust, plume, y=0, air=Tr
     # LandingEngines.mo starts and stops its thrust itself; a far flight gives the flame's own values.
     names = ("flame_engines", "flame_thrust_n") if air else ("engines_lit", "thrust_n")
     wires = {k: f"{flight}.outputs:{v}" for k, v in zip(("engines", "thrust_n"), names)}
-    wires |= {k: f"{plume}.outputs:{v}" for k, v in (("jet_widen", "widen"), ("jet_length_m", "length_m"), ("cell_m", "cell_m"), ("nozzle_height_m", "nozzle_height_m"))}
+    wires |= {k: f"{plume}.outputs:{v}" for k, v in (("jet_widen", "widen"), ("jet_length_m", "length_m"), ("cell_m", "cell_m"), ("nozzle_height_m", "nozzle_height_m"), ("burn_off", "burn_off"))}
     # `veil` names the cloud round the mount.
     if veil: wires |= {"veil": veil}
     # The rings of engines, as the stage's shape has them; each column of `rings` is count, radius, first angle.
@@ -630,7 +672,7 @@ def far_vehicle(name, shape, turn, distance, up, height, more, flight):
     body += camera("Onboard", (13, 33, 13), (-72, 40, 0), 14) + more
     return prim("Xform", name, xform((0, height, 0)) + prim("Xform", "Body", xform(None, (0, 0, 0)) + body.replace('"Onboard"', f'"{name}Onboard"')) + prim("Xform", "Compass", xform(None, (0, 0, 0))) + camera(f"{name}Track", (0, 0.12*distance + up, distance), (-7, 0, 0), 30).replace("(0.5, 200000)", "(0.5, 100000000)"))
 
-LIFTOFF_JD = 2461396.384028       # Flight 16's liftoff (reference 2), as a Julian date
+LIFTOFF_JD = 2461396.384688       # Flight 16's liftoff, 21 December 2026 21:13:57 UTC (reference 34), as a Julian date
 SITE = (25.996766, -97.158042)    # the mount, degrees north and east
 def sun_turn(jd):
     """The turn of a scene's sun light for the real sun over the site at that date: NOAA's solar position
@@ -712,10 +754,10 @@ def orbit_elements(clock, place, velocity):
     n = (math.cos(node), math.sin(node), 0); q = cross([a/h for a in h3], n); e = [a/mu - b/r for a, b in zip(cross(v, h3), p)]
     return dict(start_clock_s=clock, start_momentum=h, start_ex=dot(e, n), start_ey=dot(e, q), start_inclination_rad=math.acos(h3[2]/h), start_node_rad=node, start_angle_rad=math.atan2(dot(p, q), dot(p, n)))
 # Each part starts where the tests print that the part before it ended (docs/MODEL.md, "Changing the flight").
-CLIMB = start(389.008, (682473.4, 97791.1, 204823.3), (4092.886, -400.562, 1380.072), start_phase=1, propellant_start_kg=323988,
+CLIMB = start(389.008, (685200.0, 97294.9, 211059.5), (4131.830, -405.192, 1302.420), start_phase=1, propellant_start_kg=322561,
     start_engines=6, start_thrust_n=parameter("ShipFlight", "ascent_throttle")*SHIP_JET[3])
-COAST = orbit_elements(1576.4, (6190911.0, -5216724.0, 2130062.0), (1193.507, -7214.293, 458.92)) | dict(propellant_start_kg=32893)
-ENTRY = start(77706.503, (946642.8, -12930047.2, 541875.3), (-7246.307, -1050.844, -149.029), start_phase=4, payload_kg=0, propellant_start_kg=32893)
+COAST = orbit_elements(1568.501, (6181505.9, -5165401.8, 2126064.9), (1246.808, -7205.236, 478.984)) | dict(propellant_start_kg=32892)
+ENTRY = start(77706.519, (962518.9, -12927152.9, 542039.1), (-7244.455, -1069.294, -146.719), start_phase=4, payload_kg=0, propellant_start_kg=32892)
 def heat_shield(W):
     """The tile at the hottest place, fed by the ship's flight."""
     return program("HeatShield", "../models/HeatShield.mo", None, None, outputs("HeatShield"), {"heating_w_m2": f"{W}/ShipFlight.outputs:heating_w_m2", "pace": f"{W}/ShipFlight.outputs:pace"})
@@ -738,10 +780,10 @@ LAYERS = {
     "sim/components/starbase_pad2.usda": starbase, "sim/components/super_heavy.usda": booster, "sim/components/ship.usda": ship,
     "sim/scenes/booster_catch.usda": lambda: scene("BoosterCatch", BOOSTER, "Flight 16: Booster 23 returns to the Pad 2 arms with one centre engine out."),
     "sim/scenes/ship_catch.usda": lambda: scene("ShipCatch", SHIP, "Flight 16: Ship 43 flips and lands in the Pad 2 arms."),
-    "sim/scenes/launch.usda": lambda: far_scene("Launch", [booster_flight(), ship_flight(RIDING, RIDE)], (-27, -44, 0), 2461396.384028, "Flight 16 from liftoff to the start of the booster's landing."),
-    "sim/scenes/orbit.usda": lambda: far_scene("Orbit", [ship_flight(CLIMB)], (-27, -44, 0), 2461396.388530, "Flight 16's ship, still burning when the booster is caught, reaches orbit."),
-    "sim/scenes/coast.usda": lambda: far_scene("Coast", [ship_flight(COAST, model="OrbitCoast")], (-23, -47, 0), 2461396.402248, "Flight 16's ship goes round the Earth 14 times, in time-lapse."),
-    "sim/scenes/return.usda": lambda: far_scene("Return", [ship_flight(ENTRY, {}, (0.9, 60, 1, parameter("ShipFlight", "sea_engine_n"), SHIP_RINGS[:1]))], (-37, -23, 0), 2461397.283414, "Flight 16's ship from its last orbit to the start of its landing.", heat_shield),
+    "sim/scenes/launch.usda": lambda: far_scene("Launch", [booster_flight(), ship_flight(RIDING, RIDE)], (-27, -44, 0), LIFTOFF_JD, "Flight 16 from liftoff to the start of the booster's landing."),
+    "sim/scenes/orbit.usda": lambda: far_scene("Orbit", [ship_flight(CLIMB)], (-27, -44, 0), LIFTOFF_JD + CLIMB["start_clock_s"]/86400, "Flight 16's ship, still burning when the booster is caught, reaches orbit."),
+    "sim/scenes/coast.usda": lambda: far_scene("Coast", [ship_flight(COAST, model="OrbitCoast")], (-23, -47, 0), LIFTOFF_JD + COAST["start_clock_s"]/86400, "Flight 16's ship goes round the Earth 14 times, in time-lapse."),
+    "sim/scenes/return.usda": lambda: far_scene("Return", [ship_flight(ENTRY, {}, (0.9, 60, 1, parameter("ShipFlight", "sea_engine_n"), SHIP_RINGS[:1]))], (-37, -23, 0), LIFTOFF_JD + ENTRY["start_clock_s"]/86400, "Flight 16's ship from its last orbit to the start of its landing.", heat_shield),
     "sim/scenes/mission_booster_catch.usda": lambda: layer("BoosterCatch", prim("Xform", "BoosterCatch", prim("", "Display", "custom double lunco:param:go_on = 1.0\n", over=True), refs="@booster_catch.usda@"), "The booster's landing as part of the whole mission: the ship's flight to orbit follows."),
     "sim/scenes/tests/verify_launch.usda": lambda: verify("Launch", "launch", "verify_launch", {}, "Liftoff, staging and both stages' flights until the booster lands."),
     "sim/scenes/tests/verify_orbit.usda": lambda: verify("Orbit", "orbit", "verify_orbit", {}, "The ship's climb to orbit."),
@@ -753,7 +795,7 @@ LAYERS = {
     "sim/scenes/tests/verify_booster_nominal.usda": lambda: verify("BoosterCatch", "booster_catch", "verify_booster", {n: {"inputs:failed_engines": 0} for n in ("Guidance", "Engines", "EngineGroups")}, "Booster catch with all 13 engines."),
     "sim/scenes/tests/verify_booster_wind.usda": lambda: verify("BoosterCatch", "booster_catch", "verify_booster", {"Aero": {"inputs:wind_x": 12}}, "Booster catch in a 12 m/s crosswind."),
     "sim/scenes/tests/verify_ship_wind.usda": lambda: verify("ShipCatch", "ship_catch", "verify_ship", {"Aero": {"inputs:wind_x": 10}}, "Ship catch in a 10 m/s crosswind."),
-    "sim/scenes/tests/verify_ship_light.usda": lambda: verify("ShipCatch", "ship_catch", "verify_ship", {"Engines": {"parameters:dry_mass_kg": 110000}}, "Ship catch at 110 t dry mass, where three engines at lowest throttle push far more than asked."),
+    "sim/scenes/tests/verify_ship_light.usda": lambda: verify("ShipCatch", "ship_catch", "verify_ship", {"Engines": {"parameters:dry_mass_kg": 110000}}, "Ship catch at 110 t dry mass, where three engines at lowest throttle push far more than asked and two are too many for the second part."),
     "sim/scenes/tests/verify_ship_engine_out.usda": lambda: verify("ShipCatch", "ship_catch", "verify_miss", {"Engines": {"inputs:failed_engines": 3}}, "Ship without engines: the twin must report a miss."),
 }
 

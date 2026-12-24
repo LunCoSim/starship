@@ -14,12 +14,12 @@ def Xform "Orbit" (
     double lunco:anchor:lat = 25.996766
     double lunco:anchor:lon = -97.158042
     double lunco:anchor:height = 2.5
-    double lunco:time:epochJd = 2461396.38853
+    double lunco:time:epochJd = 2461396.3891904075
     def DistantLight "Sun" (
         prepend references = @lunco://lighting/sun.usda@</Sun>
     )
     {
-        double3 xformOp:rotateXYZ = (-25.3, -43.95, 0.0)
+        double3 xformOp:rotateXYZ = (-25.15, -44.12, 0.0)
         color3f inputs:color = (1, 0.95, 0.88)
         float inputs:shadow:distance = 1500
         float lunco:shadow:firstCascadeFarBound = 120
@@ -115,16 +115,16 @@ def Xform "Orbit" (
         uniform token info:implementationSource = "sourceAsset"
         uniform asset info:sourceAsset = @../models/ShipFlight.mo@
         custom double parameters:start_clock_s = 389.008
-        custom double parameters:start_x_m = 682473.4
-        custom double parameters:start_y_m = 97791.1
-        custom double parameters:start_z_m = 204823.3
-        custom double parameters:start_vx_mps = 4092.886
-        custom double parameters:start_vy_mps = -400.562
-        custom double parameters:start_vz_mps = 1380.072
+        custom double parameters:start_x_m = 685200.0
+        custom double parameters:start_y_m = 97294.9
+        custom double parameters:start_z_m = 211059.5
+        custom double parameters:start_vx_mps = 4131.83
+        custom double parameters:start_vy_mps = -405.192
+        custom double parameters:start_vz_mps = 1302.42
         custom double parameters:start_phase = 1.0
-        custom double parameters:propellant_start_kg = 323988.0
+        custom double parameters:propellant_start_kg = 322561.0
         custom double parameters:start_engines = 6.0
-        custom double parameters:start_thrust_n = 10321254.9
+        custom double parameters:start_thrust_n = 10253192.241600001
         double inputs:warp = 0.0
         double outputs:clock_s
         double outputs:pace
@@ -188,8 +188,8 @@ def Xform "Orbit" (
     {
         uniform token info:implementationSource = "sourceAsset"
         uniform asset info:sourceAsset = @../models/EnginePlume.mo@
-        custom double parameters:engine_vacuum_n = 2848500.0
-        custom double parameters:engine_sea_level_n = 2589737.4860956618
+        custom double parameters:engine_vacuum_n = 2648800.0
+        custom double parameters:engine_sea_level_n = 2497445.8201953396
         custom double parameters:nozzle_below_m = 22.0
         double inputs:engines.connect = </Orbit/ShipFlight.outputs:flame_engines>
         double inputs:thrust_n.connect = </Orbit/ShipFlight.outputs:flame_thrust_n>
@@ -205,6 +205,7 @@ def Xform "Orbit" (
         double outputs:length_m
         double outputs:nozzle_height_m
         double outputs:splash_m
+        double outputs:burn_off
     }
     def Xform "Stack"
     {
@@ -263,7 +264,7 @@ def Xform "Orbit" (
                                 float inputs:length_m = 110.0
                                 float inputs:bound_m = 26.68
                                 float inputs:full_engines = 6.0
-                                float inputs:full_thrust_n = 17091000.0
+                                float inputs:full_thrust_n = 15892800.0
                                 float inputs:nozzle_m = 0.65
                                 color3f inputs:ring_count = (3.0, 3.0, 0.0)
                                 color3f inputs:ring_radius_m = (1.05, 2.75, 0.0)
@@ -274,6 +275,7 @@ def Xform "Orbit" (
                                 float inputs:jet_length_m = 0.0
                                 float inputs:cell_m = 0.0
                                 float inputs:nozzle_height_m = 0.0
+                                float inputs:burn_off = 0.0
                                 token outputs:surface
                             }
                         }
@@ -304,6 +306,8 @@ def Xform "Orbit" (
                         double inputs:cell_m.connect = </Orbit/ShipPlume.outputs:cell_m>
                         custom double inputs:nozzle_height_m
                         double inputs:nozzle_height_m.connect = </Orbit/ShipPlume.outputs:nozzle_height_m>
+                        custom double inputs:burn_off
+                        double inputs:burn_off.connect = </Orbit/ShipPlume.outputs:burn_off>
                     }
                     def SphereLight "Light" (
                         prepend apiSchemas = ["ShadowAPI", "LunCoLightAPI"]

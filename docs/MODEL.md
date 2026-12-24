@@ -44,7 +44,7 @@ no flight. Quiet stretches run up to 40 times faster, and the orbits 1200 times,
 by a longer step of the models.
 
 **Launch.** The stack climbs straight up for 10 s, then turns to the east-southeast
-(100 degrees). Throttle drops after the largest air load, from 58 to 76 s. The engines
+(107.5 degrees, the direction of the sea area closed for the launch, 36, and the direct way into the orbit's plane). Throttle drops after the largest air load, at 58 s. All but five engines
 stop at 138 s and the ship leaves at 140 s. The booster turns over and burns 33, then 13
 engines until its predicted fall ends at the pad.
 
@@ -185,7 +185,15 @@ LunCoSim's rigid-body engine integrates one body with six degrees of freedom at
 13, 5, 3; with one centre engine out 12, 5, 2.
 
 **Ship guidance.** The ship falls belly first at about 88 m/s, starts three
-engines 560 m above the catch, flips, and goes from 3 to 2 to 1 engine.
+engines 660 m above the catch, flips, and goes from 3 to 2 to 1 engine: 13 m/s²
+down to 32.6 m/s, 4.3 m/s² to 2.5 m/s, 1.7 m/s² to the rails. Where two engines at
+lowest throttle push more than the second part asks (a ship of 110 t dry mass), it
+burns one engine there instead.
+
+**Speed profile.** Both stages follow a planned speed for each height, with the planned
+deceleration fed in ahead. A vehicle slower than planned gets less of that deceleration,
+by the square of its speed against the planned one; fed in full, it held a slow, light
+ship hovering 0.4 m above the rails until its propellant was gone.
 
 **Steering.** The loop steers the point the engines push straight along the
 nose (the centre of percussion), not the centre of mass. That removes the
@@ -223,22 +231,24 @@ to [REFERENCES.md](REFERENCES.md).
 | Flame's start and end | 0.25 s | Chosen, as the landing engines' start |
 | Flame that shows | 1.3 lengths of the supersonic core. Where it meets the ground, half of the length that is left spreads over the ground, which is taken as flat | By eye from films. The core's length is `EnginePlume.mo`'s. The real pad's trench steers the flame along itself |
 | Flame is a full fan | Where the jet has widened to 9 times its exit radius (some 40 km) | By eye; the widening is `EnginePlume.mo`'s |
-| Engine's chamber, nozzle and gas (`EnginePlume.mo`) | 350 bar at full thrust; exit area 34.34 throats, exit radius 0.65 m; ratio of specific heats 1.2 | Reference 9. The ratio is assumed, a usual value for the exhaust of methane and oxygen. Every engine is taken as a sea-level one, the ship's vacuum engines too |
+| Engine's chamber, nozzle and gas (`EnginePlume.mo`) | 350 bar at full thrust; exit area 34.34 throats, exit radius 0.65 m; ratio of specific heats 1.2 | Assumed: no figure for Raptor 3's chamber or nozzle is published. 34.34 is the ratio of the first Raptor (9); 350 bar was claimed for a test in 2023; the radius is by eye from pictures. The ratio of specific heats is a usual value for the exhaust of methane and oxygen. Every engine is taken as a sea-level one, the ship's vacuum engines too |
 | One engine's jet: widening, and where the jets have merged | 3.5 % of the way in air, 75 % in space; 22 to 55 nozzle radii; a clear edge for up to 3 engines in air, none from 20 | By eye |
+| Flame's edge and end in air | The edge waves by a quarter of the flame's width in long tongues (7 to 10 flame radii long); over its last half the flame draws in to a fifth of its width and fades out. In thin air the plume is smooth, with fine streaks | By eye from films |
+| Lumps of the dust cloud | Three layers of noise, each turned its own way and bent by a slower noise, so that the noise's square cells do not show from above | By eye |
 | Steel's mirror picture | Blue sky, pale horizon, dark ground; 11000 cd/m² | By eye; the surroundings are not drawn again for it |
-| Launch site's concrete, flame trench, tank saddles, walkways and pipes | 168 m by 176 m of concrete with joints every 12 m, a 15 m wide trench, three saddles a tank | By eye from aerial photographs; the tanks' places and sizes are the mapped ones |
+| Launch site's concrete, mount, flame trench, blast walls, pipe racks, tank saddles and walkways | 142 m by 176 m of concrete with joints every 12 m. The mount is a block of concrete, closed to the north, east and west; the flame leaves to the south down a ramp between walls that slope from 11 m to the ground over 47 m. Black walls up to 8.5 m high along the west side, with a gap for the road. Black pipe racks and a dark shed by the tanks; upright tanks 24 m high | By eye from two pictures of Pad 2 with the ship in the arms (38); the tanks' places and sizes are the mapped ones. Which way the real trench leaves the mount was read from one picture only |
 | Dust and steam at liftoff and at a catch (`GroundDust.mo`, `smoke.wesl`) | Liftoff: full cloud at the thrust of 33 engines, builds in 4 s, spreads to 300 m and 140 m high, mostly sand-coloured. Booster catch: full cloud at 2.6e7 N, mostly white steam. Ship catch: full cloud at 2.4e8 N, so only wisps (its engines are some 100 m up). Exhaust reaches the ground from 320 m; the cloud thins in 16 s. Seen from the side the flame inside the cloud is hidden; seen from above, down the jet, it shows, and the jet keeps a shaft of 3 jet radii clear. While the flame reaches the ground the cloud glows from inside as far as the flame spreads | By eye from films of Flight 10's liftoff and Flight 16's catches (references 22, 23). Picture only: it puts no force on anything |
 | Steel's mirror picture | Bright line at the horizon, blue above, dark land below, smooth, with only a trace of the rings of sheet | By eye from photographs of the stages |
 | Tower's sections, decks, lift, hoist frame, lightning rod and the lattice of the fuelling arm | Eight sections of 17.25 m with both diagonals, rod to 163 m | By eye from photographs; height and footprint are the mapped ones |
-| Colours of the tower, arms and mount | Dark grey matt lattice, black arms and carriage, galvanised decks and stairs, dark plates round the lowest 26 m, three bright pipes up the west side; mount with dark legs and a ring of weathered steel | By eye from photographs (references 30 to 32). The mount in them is Pad 1's |
+| Colours of the tower, arms and mount | Mid-grey lattice, dark grey arms and carriage (the arms open trusses, as films from below show them: reference 39), galvanised decks and stairs, pale sheets in two tones round the lowest 57.5 m and the top 16 m, three bright pipes up the west side; mount of pale concrete with a ring of steel | By eye from pictures of Pad 2 (38); the arms and the fuelling arm also from 30 |
 | Flying camera `Sweep` of the landing scenes | From 118 m beside and 95 m above the stage, round it and down to 40 m above | Chosen for the picture |
-| Flame's colour | Clear blue-violet at the nozzles, orange where the gas burns with air; paler and thinner up to 3 engines, dense from 20 | By eye from a photograph of a landing booster (reference 31) and films of the catches |
-| Ship's engine bay and the gas let out of its tanks in the landing burn | Dome, 24 stiffeners, pipes; a white puff 9 m wide from the leeward side, with the throttle | By eye from films. Picture only |
+| Flame's colour | A large cluster: clear blue-violet at the nozzles, orange where the gas burns with air, dense from 20 engines. One to three engines: separate lilac jets with cone-shaped blue-white shock diamonds, a white disc in each burning engine's mouth, almost no orange. A ball of orange fire under an engine while it starts or stops, and for some 3 s after the last has stopped the gas left in the engines burns under them (`burn_off_s`) | By eye from a photograph of a landing booster (reference 31) and films of the catches (reference 39) |
+| Ship's engine bay and the gas let out of its tanks in the landing burn | Dome, 24 stiffeners, pipes, dark sooty bells; a white puff 9 m wide from the leeward side and white vapour that clings to the skirt's rim on both sides, with the throttle | By eye from films (reference 39). Picture only |
 | Look-up camera `Below` of the landing scenes | 74 m from the mount on the ground | Chosen for the picture |
-| Sun over the site | From the date: liftoff at JD 2461396.384028 plus each scene's mission time, with NOAA's solar position equations in `tools/build_scenes.py` | The far scenes also carry the date, and LunCoSim's ephemeris aims their light. The landing scenes have no sky of their own, so the builder writes the same direction into them. The values agree with the earlier hand-set ones to about a degree |
+| Sun over the site | From the date: liftoff at JD 2461396.384688 (21:13:57 UTC, 34) plus each scene's mission time, with NOAA's solar position equations in `tools/build_scenes.py` | The far scenes also carry the date, and LunCoSim's ephemeris aims their light. The landing scenes have no sky of their own, so the builder writes the same direction into them. The values agree with the earlier hand-set ones to about a degree |
 | Steel's picture of the land, and the sun's line along the hull | Patches of green and brown below the horizon; a bright line where the hull faces halfway between sun and eye | By eye. The patches are noise, not the real ground |
 | Plume in thin air | Pale core, violet body, cyan edge, streaks | By eye from films |
-| Catch pins' brackets and fairings | | Sizes by eye. The pins' places are those of `CatchArms.mo` |
+| Catch fittings | Ship: a wedge on each side of the nose, flat below, 1.5 m wide at the hull and 0.55 m at its end, 0.5 m off the hull, 39.5 m above the base. Booster: no pins of its own; a pad under the root of each side fin | After the estimates of reference 33 (ship: 0.44 m off the hull at about 39.5 m; a V3 booster is carried under its two catch fins). The places are those of `CatchArms.mo` |
 | Frost on the tanks (`hull_steel.wesl`) | White over the tanks' length (booster -23.5 to 38 m, ship -17 to 9 m along the hull) while a stage holds more than 30 % of its propellant, gone below 2 %; a quarter of it is left in thin air (below 200 Pa); a thin frost at any time | By eye from the same films: the stack is white at liftoff and bare steel at the catches. The share of propellant is the flight model's |
 | Air at the pad for the fog (`TankFog.mo`) | 22 °C, 65 % relative humidity at every height, 6.5 K colder for each km; a breeze of 3.6 m/s across the hull | Assumed: a usual December afternoon there (reference 29). The flight model itself flies in the standard atmosphere, without wind |
 | Frost's surface; mix with the most fog; widening of the fog past the wall | 110 K; 35 % of fully cooled air; 0.1 m for each metre, 0.25 where the breeze carries it off | Assumed: a little above the boiling points of oxygen (90 K) and methane (112 K); the peak of the mixing curve for air this damp; usual for a jet along a wall and for one in a cross wind |
@@ -253,12 +263,12 @@ to [REFERENCES.md](REFERENCES.md).
 | Flaps' shape | Rounded bodies, 0.48 m thick at the hinge and 0.2 m at the tip; the forward pair follows the nose | By eye |
 | Hot-staging ring | Two round rims and 24 pairs of struts 0.13 m wide | By eye |
 | Grid fins | 6 m square lattices of 8 by 10 cells, 0.3 m deep | By eye |
-| Camera that leaves the ship (`Pull`) | From 90 m to 9000 km in 3.4 s, slow at both ends, starting 15.1 s into the scene; 14 mm lens; north is up | Chosen for the film; further out LunCoSim's Earth loses its land |
+| Camera that leaves the ship (`Pull`) | From 90 m to 9000 km in 4.4 s, slow at both ends, starting 15.1 s into the scene, then drifting on by a fortieth each second; 14 mm lens; north is up | Chosen for the film; further out LunCoSim's Earth loses its land |
 | Grid fins' turn on screen | 20 degrees at the guidance's full demand | Chosen; the force is in `CatchAero.mo` and does not use the angle |
 | Ground pictures from high up | 40 km and 500 km squares, on a sphere 10 % flatter than the Earth | Reference 12b; flatter so that it stays above LunCoSim's globe |
 | Age of the booster's values at the riding ship | 0.53 steps of 1/60 s | Measured: the ship stood that share of a step's way behind its place |
 | Ship's size in the view from space | 12000 times | Chosen, so that it can be seen |
-| Fuelling arm on the tower, four lamp masts | | Placed by eye; not in the map data |
+| Fuelling arm on the tower, four lamp masts | The arm at 74.5 m, just under a ship that hangs in the arms | Placed by eye (38); not in the map data |
 | Ground pictures | Contrast 1.25, colour 1.35, brightness 0.86 of the sources | By eye: the sources are pale |
 | Light from a flame | 0.02 % of the jet power, 200 lm/W | LunCoSim's `PlumePhotometry` defaults |
 | Light of the hot air | In proportion to the heating | Chosen; the true light rises faster with speed |
@@ -267,15 +277,17 @@ to [REFERENCES.md](REFERENCES.md).
 
 | Quantity | Value | Basis |
 |---|---|---|
-| Booster propellant | 2883 t | Fitted to the published times. Below the 3650 t the tanks hold (9): with full tanks and published thrust the booster cannot reach staging so early |
-| Ship propellant at staging | 1042 t of 1500 t | Fitted, to arrive in orbit with what the return needs |
-| Payload | 40.9 t | 37.5 t for 22 satellites on Flight 15 (7), scaled to the 24 of Flight 16 (16) |
-| Throttle on the way up | 80 %, 58 % from 58 to 76 s, 65 %; ship 60 % | Fitted to the times of 16 |
-| Boostback | 33, then 13 engines at 42 % | Times of 16; the rest chosen |
+| Booster propellant | 2845 t | Fitted to the planned times, together with the throttle. Below the 3650 t the tanks hold (9); see the known differences |
+| Ship propellant at staging | 1036 t of the 1600 t the tanks hold (9) | Fitted, to arrive in orbit with what the return needs; see the known differences |
+| Payload | 40.9 t | 37.5 t for the 22 satellites and stand-ins of Flight 12 (7), scaled to the 24 satellites of Flight 16 (35). An assumption: no mass is published for Flight 16 |
+| Engine thrust | Sea-level engine 2452 kN at sea level and 2601 kN in vacuum; vacuum engine 2697 kN | Raptor 3: 250 t and 275 t (9). No vacuum figure is published for the sea-level engine: here its sea-level thrust times 350/330, the two specific impulses (9). 380 s for the vacuum engine is assumed |
+| Throttle on the way up | 79 % to 58 s, then 66 to 67 %; ship 65 % | Fitted to the times of 16 |
+| Direction of the climb | 107.5° from north | The closed sea area runs through the Yucatán Channel (36); an orbit tilted by 30.5° from this latitude needs 106.5° |
+| Boostback | 33, then 13 engines at 44 % | Times of 16; the rest chosen |
 | Drag of the falling booster | 1.89 times the engines-first value of 8 | Fitted: it flies at an angle with grid fins out |
 | Ship drag area in reentry | 870 m² above Mach 3 with the belly square, 440 m² below 0.8 | Fitted to the times of 16 |
 | Belly to the air stream | 51° | Chosen: a lift to drag ratio of 0.81, against 0.70 in 16 |
-| Deorbit burn | 9.4 s, one engine at 40 % | 10 s (16); one engine (1) |
+| Deorbit burn | 9.4 s, one engine at 41 % | 10 s (16); one engine (1) |
 | Tile | 40 mm of LI-900 (17) on 3.97 mm of steel (18) | Thickness chosen; SpaceX's own tile data are not published |
 | Heating at the hottest tile | That of a 4.5 m sphere, head-on | Chosen; nose tip and flap edges are hotter |
 
@@ -283,34 +295,55 @@ to [REFERENCES.md](REFERENCES.md).
 
 ### Far flight
 
-| | Flight 16 (16) | LunCoSim |
+| | Flight 16, planned (16) | LunCoSim |
 |---|---|---|
-| Largest air load | 0:58 | 0:56.9, 38 kPa |
+| Largest air load | 0:58 | 0:57.4, 36 kPa |
+| Most engines stop | 2:18 | 2:18 |
+| Staging | 2:20 | 2:20 |
+| Boostback starts | 2:25 | 2:25 |
 | Boostback ends | 3:02 | 3:02 |
-| Booster's landing burn starts | 6:04 | 6:06 |
-| Ship engines stop | 8:08 | 8:08.05 |
-| Insertion burn | 25:56 to 26:16 | 25:58 to 26:16 |
-| Orbit | 275 km, 89.59 min, 30.49° | 271 x 263 km, 89.55 min, 30.53° |
+| Booster's landing burn starts | 6:04 | 6:05 |
+| Booster caught | 6:29 | 6:30 |
+| Ship engines stop | 8:08 | 8:08.04 |
+| Insertion burn | 25:56 to 26:16 | 25:50 to 26:08.5 |
+| Orbit | Tracked: 264 x 275 km, 30.5° (35). 89.59 min in the model of 16 | 264 x 270.5 km, 89.56 min, 30.52° |
 | Orbits | 14 | 14.17 from insertion to deorbit burn |
-| Height at "entry", 22:10:01 | not given | 81.2 km |
+| Height at "entry", 22:10:01 | not given | 81.0 km |
 | Slowing through the speed of sound | 22:29:07 | 22:29:36 |
-| Landing burn starts | 22:31:51 | 22:31:58 |
+| Landing burn starts | 22:31:51 | 22:31:57 |
+| Ship's burn goes from 3 to 2 engines | 22:32:01 | 22:32:05 |
+| From 2 engines to 1 | 22:32:08 | 22:32:12 |
+| Ship caught | 22:32:09. Reported as flown: 22:32:21, from a catch at 19:46:18 UTC that 35 gives without a source | 22:32:13 |
 
 OpenModelica with a Runge-Kutta method flies the same models to the same place: the
-handover to the ship's landing is at 81107 s in both. Its Euler method is wrong
+handover to the ship's landing is at 81106 s in both. Its Euler method is wrong
 by up to 600 km, because one step then covers up to 0.7 s of flight.
 
-The hottest tile reaches 1100 °C and the steel behind it 165 °C. Without a tile the steel
+The hottest tile reaches 1105 °C and the steel behind it 164 °C. Without a tile the steel
 reaches 1104 °C, far above what it can bear, and the test must report it. NASA reused LI-900
 up to 1317 °C (17); the steel is said to stand 820 to 870 °C (19).
 
 With 4 t more or less mass, or 30 m² more or less drag area, the ship still reaches the start of its landing.
 
+The planned times are what SpaceX published on 16 December (16, 35). Times as flown, heights and speeds
+have not been published, so the twin is fitted to the plan.
+
 Known differences from the real flight:
 
-- **The booster starts with 770 t less propellant than its tanks hold.** Either it
-  was not full, or it is heavier or throttled differently than assumed here.
+- **How full the tanks were is not published.** The twin lifts off with 4349 t at 79 % throttle, so its thrust
+  is 1.5 times its weight; the real stack weighs some 5300 t with full tanks (9), which at full thrust is 1.55
+  times. Propellant and throttle were fitted together to the planned times, so a fuller, harder-pushed stack that
+  flies the same way cannot be told apart here. The booster starts with 2845 t of the 3650 t its tanks hold,
+  the ship with 1036 t of 1600 t.
+- **One of the booster's three centre engines did not light for its landing.** Here the booster then burns 12, 5 and 2
+  engines, the two left doing the work of three (1: the others made up for it). Another report has a further engine
+  take its place (35), which would be 12, 5 and 3.
 - **The ship turns subsonic half a minute late** and its landing burn starts a few seconds late.
+- **The ship's landing burn is 2 s shorter than planned.** The timeline has three engines for 10 s,
+  two for 7 s and one for the last second. Here three engines burn for 8 s: at 156 t and with
+  40 % as the lowest throttle they slow the ship by at least 9 m/s² once it is upright, so they
+  cannot burn longer without stopping it too high. The real ship is heavier at its landing or
+  throttles deeper than assumed here.
 - **The approach.** The reentry comes from the west over Mexico; the landing scene brings the
   ship in from the south over its last 1.7 km.
 
@@ -319,7 +352,7 @@ Known differences from the real flight:
 | | Real flights | LunCoSim | OpenModelica |
 |---|---|---|---|
 | Booster landing burn | 24 s (Flights 5 and 7) | 24.7 s | 24.4 s |
-| Ship landing burn | 12 s (Flight 15) | 12.4 s | 12.3 s |
+| Ship landing burn | 18 s: 3 engines for 10 s, 2 for 7 s, 1 for 1 s (16) | 15.8 s: 7.9 s, 7.1 s, 0.8 s | 15.8 s |
 | Booster engines with one out | 5 seen on approach (Flight 16) | 12, 5, 2 | 12, 5, 2 |
 
 The OpenModelica column flies the same models with a separate body and solver

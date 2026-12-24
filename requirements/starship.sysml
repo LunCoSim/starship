@@ -33,7 +33,7 @@ package Starship {
 
     constraint def NoFailedChecks { in failedChecks : Integer; failedChecks == 0 }
     constraint def BoosterBurnTime { in burnS : Real; burnS >= 22.0 and burnS <= 26.0; }
-    constraint def ShipBurnTime { in burnS : Real; burnS >= 10.0 and burnS <= 14.0; }
+    constraint def ShipBurnTime { in burnS : Real; burnS >= 14.0 and burnS <= 20.0; }
     constraint def CatchSpeed { in speedMps : Real; speedMps >= 0.0 and speedMps <= 3.0; }
     constraint def RailsHold { in heldS : Real; in offsetM : Real; in shakeMps2 : Real; heldS >= 60.0 and offsetM >= 0.0 and offsetM <= 3.0 and shakeMps2 >= 0.0 and shakeMps2 <= 0.5; }
     constraint def PeakLoad { in weights : Real; weights >= 0.9 and weights <= 2.0; }
@@ -56,7 +56,7 @@ package Starship {
         require BoosterBurnTime;
     }
     requirement def ShipBurn {
-        doc /* The ship landing burn shall last 10 to 14 s from the first engine to cutoff. Rationale: Flight 15 burned for 12 s. Verification: test. */
+        doc /* The ship landing burn shall last 14 to 20 s from the first engine to cutoff. Rationale: the published timeline of Flight 16 has 18 s, with 3 to 2 engines after 10 s and 2 to 1 after 17 s. Verification: test. */
         require ShipBurnTime;
     }
     requirement def SoftCatch {
@@ -84,7 +84,7 @@ package Starship {
         require ClearOfTower;
     }
     requirement def EngineSequence {
-        doc /* The booster shall burn 13, then 5, then 3 engines; with one centre engine out it shall burn 12, then 5, then 2. The ship shall burn 3, then 2, then 1. Rationale: the sequences seen on Flights 15 and 16 and described for the design. Verification: test. */
+        doc /* The booster shall burn 13, then 5, then 3 engines; with one centre engine out it shall burn 12, then 5, then 2. The ship shall burn 3, then 2, then 1; a ship so light that two engines at lowest throttle push more than its profile asks shall go from 3 to 1. Rationale: the sequences seen on Flights 15 and 16 and described for the design. Verification: test. */
         require NoFailedChecks;
     }
     requirement def MissReported {
@@ -97,23 +97,23 @@ package Starship {
         require ArrivesWhereLandingStarts;
     }
     requirement def BoosterTimes {
-        doc /* The boostback burn shall end and the landing shall start within 15 s of the times of Flight 16, 182 s and 361 s. Rationale: SpaceX published the burn at 2:25 to 3:02 and the catch at 6:29; the landing scene takes 28 s. Verification: test. */
+        doc /* The boostback burn shall end and the landing shall start within 15 s of the planned times of Flight 16, 182 s and 361 s. Rationale: SpaceX's plan has the burn at 2:25 to 3:02 and the catch at 6:29; the landing scene takes 28 s. Verification: test. */
         require CloseToFlight16;
     }
     requirement def StagingHandover {
-        doc /* After staging the two stages shall fly apart, each under its own model. When the tower catches the booster, 389 s after liftoff, the ship shall be above 100 km, still on its way to orbit. Every part of the ship's flight shall start within 2 km and 20 m/s of where the part before it ended. Rationale: the ship burned until 8:08, long after the booster's catch at 6:29; the parts must make one flight. Verification: test. */
+        doc /* After staging the two stages shall fly apart, each under its own model. When the tower catches the booster, 389 s after liftoff, the ship shall be above 100 km, still on its way to orbit. Every part of the ship's flight shall start within 2 km and 20 m/s of where the part before it ended. Rationale: the ship was to burn until 8:08, long after the booster's catch at 6:29; the parts must make one flight. Verification: test. */
         require SameClimb;
     }
     requirement def Orbit {
-        doc /* The ship shall reach a 275 km orbit within 20 km, tilted 30.49 degrees within 0.2 degrees. Rationale: the reported height of Flight 16 and the plane tracked on Flight 15; the bulge of the Earth alone moves the highest and lowest point by 15 km. Verification: test. */
+        doc /* The ship shall reach a 275 km orbit within 20 km, tilted 30.49 degrees within 0.2 degrees. Rationale: Flight 16 was tracked at 264 x 275 km, tilted 30.5 degrees, the plane of Flight 15; the bulge of the Earth alone moves the highest and lowest point by 15 km. Verification: test. */
         require OrbitOfFlight16;
     }
     requirement def ShipTimes {
-        doc /* Engine cutoff and the end of the insertion burn shall be within 15 s of the published times of Flight 16, 488 s and 1576 s. Verification: test. */
+        doc /* Engine cutoff and the end of the insertion burn shall be within 15 s of the planned times of Flight 16, 488 s and 1576 s. Verification: test. */
         require CloseToFlight16;
     }
     requirement def Reentry {
-        doc /* At the published "Starship entry", 22:10:01, the ship shall be within 3 km of 81 km; it shall become transonic within 60 s of 22:29:07 and start its landing within 60 s of 22:31:41, with no more than 3 g. Rationale: the timeline of Flight 16, with the height an independent model gives for it; study limit for the load. Verification: test. */
+        doc /* At the planned "Starship entry", 22:10:01, the ship shall be within 3 km of 81 km; it shall become transonic within 60 s of 22:29:07 and reach the start of its landing scene within 60 s of 22:31:41, 10 s before the planned landing burn, with no more than 3 g. Rationale: the planned timeline of Flight 16, with the height an independent model gives for it; study limit for the load. Verification: test. */
         require ReentryLikeFlight16;
     }
     requirement def LargestAirLoad {
@@ -318,7 +318,7 @@ package Starship {
     part tiles : EvidenceSource { attribute redefines role = EvidenceSourceRole::Reference; attribute redefines locator = "https://tpsx.arc.nasa.gov/Material?id=1"; }
     part study : EvidenceSource { attribute redefines role = EvidenceSourceRole::StudyAssumption; attribute redefines locator = "docs/MODEL.md"; }
     part boosterBurnEvidence : RequirementEvidence { ref redefines targetRequirement = boosterBurn; ref part redefines sources = (flight5, flight7); }
-    part shipBurnEvidence : RequirementEvidence { ref redefines targetRequirement = shipBurn; ref part redefines sources = (flight15); }
+    part shipBurnEvidence : RequirementEvidence { ref redefines targetRequirement = shipBurn; ref part redefines sources = (flight16Model); }
     part boosterTimesEvidence : RequirementEvidence { ref redefines targetRequirement = boosterTimes; ref part redefines sources = (flight16Model); }
     part orbitEvidence : RequirementEvidence { ref redefines targetRequirement = orbit; ref part redefines sources = (flight16Model, flight15, spaceflightNow); }
     part shipTimesEvidence : RequirementEvidence { ref redefines targetRequirement = shipTimes; ref part redefines sources = (flight16Model); }

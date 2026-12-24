@@ -40,7 +40,7 @@ model LandingEngines
   output Real gimbal_x_rad "Thrust tilt toward body +X (rad)";
   output Real gimbal_z_rad "Thrust tilt toward body +Z (rad)";
   output Real throttle_out "Delivered throttle, fraction of full thrust";
-  output Real flame_light_lm "Light of the flames: 0.02 % of the jet power, 200 lm for each watt of it, the values of LunCo.Propulsion.PlumePhotometry (lm)";
+  output Real flame_light_lm "Light of the flames: 0.02 % of the jet power, 200 lm for each watt of it, the values of LunCo.Propulsion.PlumePhotometry; a tenth of that for up to three engines, whose jets are clear (lm)";
   Real lit(start=0, fixed=true) "Engines burning, with start-up and shutdown";
   Real throttle(start=0.4, fixed=true);
   Real gx(start=0, fixed=true);
@@ -67,7 +67,9 @@ equation
   thrust_n = thrust_sl_n*throttle*engines_lit;
   flow_kgs = thrust_n/(isp_sl_s*g0);
   // Jet power: half the flow times the square of the exhaust speed, here thrust*Isp*g0/2.
-  flame_light_lm = 0.5*max(0, thrust_n)*isp_sl_s*g0*0.0002*200;
+  // The orange fire of a large cluster gives most of its light; the clear jets of one to three engines light nothing
+  // round them that shows in daylight (by eye from films, reference 39).
+  flame_light_lm = 0.5*max(0, thrust_n)*isp_sl_s*g0*0.0002*200*min(1, max(0.1, 0.1 + (engines_lit - 3)/10));
   der(used) = flow_kgs;
   force_x_n = thrust_n*sin(gx);
   force_z_n = thrust_n*sin(gz);

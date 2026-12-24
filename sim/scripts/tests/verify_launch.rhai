@@ -25,7 +25,7 @@ fn on_tick(me, ctx) {
     print("MISSION LAUNCH: " + f + " ship " + ship);
     // booster_catch.usda starts 4 km up, 25 m east and 110 m south, falling at 390 m/s; orbit.usda with CLIMB of tools/build_scenes.py.
     let gap = mission_checks::gap(f, [25.0, 4000.0, 110.0], [-2.0, -390.0, -5.0]);
-    let climb = mission_checks::gap(ship, [682473.4, 97791.1, 204823.3], [4092.886, -400.562, 1380.072]);
+    let climb = mission_checks::gap(ship, [685200.0, 97294.9, 211059.5], [4131.830, -405.192, 1302.420]);
     catch_checks::report(this.source, [
         catch_checks::requirement("SS-011", "LaunchFlown", "boosterReturn", "ArrivesWhereLandingStarts", #{ metres: gap.metres, speedMps: gap.mps }),
         catch_checks::requirement("SS-012", "LaunchFlown", "boosterTimes", "CloseToFlight16", #{ firstErrorS: (f.boostback_end_s - 182.0).abs(), secondErrorS: (f.handover_time_s - 361.0).abs() }),

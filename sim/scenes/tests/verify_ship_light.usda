@@ -1,7 +1,7 @@
 #usda 1.0
 (
     defaultPrim = "ShipCatch"
-    doc = "Ship catch at 110 t dry mass, where three engines at lowest throttle push far more than asked."
+    doc = "Ship catch at 110 t dry mass, where three engines at lowest throttle push far more than asked and two are too many for the second part."
     metersPerUnit = 1.0
     upAxis = "Y"
 )
