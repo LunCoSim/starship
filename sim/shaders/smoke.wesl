@@ -11,6 +11,12 @@ import bevy_pbr::render::view_transformations::{frag_coord_to_ndc, position_ndc_
 //! swells outwards along the ground and billows up at its edge: white steam at the mount, sand-coloured
 //! dust further out (`sand`, 0 to 1), lit orange from inside while the engines burn (`thrust_n` of
 //! `full_thrust_n`). Its shape, speed and colour are set by eye from films of launches (docs/MODEL.md).
+//!
+//! EnginePlume.mo says where the flame is: `jet_m`, the radius of the jet, which keeps a shaft through the cloud
+//! clear; and `splash_m`, the radius of the flame that spreads over the ground from where the jet meets it. That
+//! flame is a sheet a few metres thick (a tenth of its distance from the centre, as a jet along a wall widens),
+//! brightest at the centre, drawn out into streaks that run outwards; it lights the cloud from inside as far as
+//! it reaches. Its colour, brightness and the streaks' speed are by eye.
 
 //!@default bound_m    420.0
 //!@default top_m      150.0
@@ -22,6 +28,8 @@ import bevy_pbr::render::view_transformations::{frag_coord_to_ndc, position_ndc_
 //!@default sand       0.0
 //!@default thrust_n   0.0
 //!@default full_thrust_n 1.0
+//!@default jet_m      0.0
+//!@default splash_m   0.0
 struct Material {
     bound_m: f32,
     top_m: f32,
@@ -33,6 +41,8 @@ struct Material {
     sand: f32,
     thrust_n: f32,
     full_thrust_n: f32,
+    jet_m: f32,
+    splash_m: f32,
 }
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> mat: Material;
 
@@ -70,7 +80,9 @@ fn cloud(p: vec3<f32>) -> vec3<f32> {
     // Full at the mount on the ground, nothing at the edge and at the top; the lumps decide where it ends, so the
     // surface is lumps and folds, not a smooth dome.
     let high = p.y/roof; let full = 1.0 - max(out*out, high);
-    return vec3<f32>(mat.thickness*k*mat.dust*smoothstep(0.0, 0.22, full + 0.95*lump - 0.74), clamp(high*2.0, 0.0, 1.0), out);
+    // The jet keeps its own shaft clear.
+    let shaft = smoothstep(1.2, 3.0, r/max(mat.jet_m, 0.01));
+    return vec3<f32>(mat.thickness*k*mat.dust*shaft*smoothstep(0.0, 0.22, full + 0.95*lump - 0.74), clamp(high*2.0, 0.0, 1.0), out);
 }
 
 @fragment
@@ -110,12 +122,27 @@ fn shade(input: VertexOutput, front: bool, depth: f32) -> vec4<f32> {
             let body = mix(vec3<f32>(1.0, 0.97, 0.93), vec3<f32>(0.84, 0.66, 0.47), mat.sand*smoothstep(0.08, 0.5, g.z));
             let white = body*(0.86*day*exp(-shaded*1.7) + vec3<f32>(0.5, 0.58, 0.72)*0.2*day*(0.6 + 0.4*g.y));
             let burning = sqrt(clamp(mat.thrust_n/max(mat.full_thrust_n, 1.0), 0.0, 1.0));
-            let fire = vec3<f32>(1.0, 0.5, 0.17)*3.4*mat.fire*burning*mat.dust*exp(-length(p)*k/60.0);
+            // The flame on the ground lights the cloud as far as it reaches; a flame that ends above the ground lights nothing.
+            let fire = vec3<f32>(1.0, 0.5, 0.17)*3.4*mat.fire*burning*mat.dust*smoothstep(0.0, 10.0, mat.splash_m)*exp(-length(p)/max(0.75*mat.splash_m, 8.0));
             let part = 1.0 - exp(-g.x*d);
             light += (white + fire)*mat.brightness*part*clear; clear *= 1.0 - part;
             if clear < 0.03 { break; }
         }
         at += d;
+    }
+    // The flame that spreads over the ground, seen through what cloud lies in front of it.
+    if mat.splash_m > 1.0 && ray.y < -0.01 && clear > 0.03 {
+        let to_ground = (0.6 - eye.y)/ray.y; let g = eye + ray*to_ground; let r = length(g.xz);
+        if to_ground > 0.0 && solid > to_ground - 4.0 && r < mat.splash_m {
+            let burning = sqrt(clamp(mat.thrust_n/max(mat.full_thrust_n, 1.0), 0.0, 1.0));
+            let out = r/mat.splash_m; let around = atan2(g.z, g.x);
+            // Streaks run outwards at some 150 m/s and break up further out.
+            let streak = noise(vec3<f32>(around*7.0, (r - globals.time*150.0)*0.05, 1.0))*0.6 + noise(vec3<f32>(around*19.0 + 3.0, (r - globals.time*220.0)*0.11, 5.0))*0.4;
+            let sheet = (2.0 + 0.1*r)/max(-ray.y, 0.25);
+            let glow = (1.0 - smoothstep(0.25, 1.0, out + 0.5*(streak - 0.5)*out))*(0.35 + 1.3*streak*streak)*sheet*0.22;
+            light += mix(vec3<f32>(1.0, 0.36, 0.09), vec3<f32>(1.0, 0.86, 0.6), clamp(1.0 - out*1.6, 0.0, 1.0))*glow*mat.fire*burning*mat.brightness*clear;
+            clear *= 1.0 - clamp(0.6*glow, 0.0, 0.9);
+        }
     }
     return vec4<f32>(light, 1.0 - clear);
 }

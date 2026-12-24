@@ -1,0 +1,57 @@
+model EnginePlume
+  "Shape of the exhaust of a cluster of engines, from the gas at the nozzles and the air round it: picture only, no force on anything"
+  input Real engines = 0 "Engines that burn";
+  input Real thrust_n = 0 "Their thrust together (N)";
+  input Real air_pressure_pa = 101325 "Pressure of the air round the stage (Pa)";
+  input Real ground_m = 1e6 "Height of the stage's reference point above the ground (m)";
+  parameter Real nozzle_below_m = 0 "Nozzles below that reference point (m)";
+  parameter Real engine_vacuum_n = 2697000 "Thrust of one engine at full throttle in vacuum (N)";
+  parameter Real engine_sea_level_n = 2452000 "The same at sea level (N)";
+  parameter Real chamber_pa = 3.5e7 "Pressure in the chamber at full throttle: Raptor 3, 350 bar (Pa)";
+  parameter Real gamma = 1.2 "Ratio of specific heats of the exhaust";
+  parameter Real exit_mach = 4.133 "Mach number at the nozzle's exit: what an exit 34.34 times the throat's area gives at this gamma";
+  parameter Real nozzle_m = 0.65 "Exit radius of one engine (m)";
+  parameter Real glow_lengths = 1.3 "Length of the flame that shows, in lengths of the supersonic core; by eye from films";
+  parameter Real ground_share = 0.5 "Of the flame's length left where it meets the ground, the share that shows along the ground; by eye";
+  output Real throttle "Chamber pressure against its full value";
+  output Real pressure_ratio "Pressure of the gas at the exit against the air's: below 1 the air squeezes the jet, above 1 the jet spreads";
+  output Real jet_mach "Mach number of the gas once it has the air's pressure";
+  output Real widen "Radius of the jet at the air's pressure against its radius at the exit";
+  output Real radius_m "Radius of the merged jet at the air's pressure (m)";
+  output Real spread_deg "Turn of the jet's edge at the nozzle's lip, outwards positive (deg)";
+  output Real cell_m "Spacing of the shock diamonds in one engine's jet (m)";
+  output Real core_m "Length of the merged jet's supersonic core (m)";
+  output Real length_m "Length of the flame that shows (m)";
+  output Real nozzle_height_m "Height of the nozzles above the ground (m)";
+  output Real splash_m "Radius of the flame that spreads over the ground (m)";
+protected
+  Real burning, chamber, air, k, area_exit, area_jet, turn_exit, turn_jet;
+equation
+  burning = max(0, engines);
+  // Thrust is the chamber's pressure less the air's push on the exit: the difference between the two rated thrusts.
+  throttle = if burning > 0.01 then max(0.2, min(1.2, (thrust_n/burning + (engine_vacuum_n - engine_sea_level_n)*air_pressure_pa/101325)/engine_vacuum_n)) else 0.2;
+  chamber = throttle*chamber_pa;
+  // Thinner air than 2 Pa (some 80 km) changes nothing that shows.
+  air = max(2, air_pressure_pa);
+  pressure_ratio = chamber*(1 + 0.5*(gamma - 1)*exit_mach^2)^(-gamma/(gamma - 1))/air;
+  // Gas that expands without loss from the chamber to the air's pressure.
+  jet_mach = sqrt(2/(gamma - 1)*((chamber/air)^((gamma - 1)/gamma) - 1));
+  // Area of a stream tube against its throat, at the exit and at the air's pressure.
+  k = (gamma + 1)/(2*(gamma - 1));
+  area_exit = (2/(gamma + 1)*(1 + 0.5*(gamma - 1)*exit_mach^2))^k/exit_mach;
+  area_jet = (2/(gamma + 1)*(1 + 0.5*(gamma - 1)*jet_mach^2))^k/jet_mach;
+  widen = sqrt(area_jet/area_exit);
+  // Jets that have merged carry the area of all of them.
+  radius_m = nozzle_m*sqrt(max(burning, 0.01))*widen;
+  // Prandtl-Meyer turn from the exit's Mach number to the jet's.
+  turn_exit = sqrt((gamma + 1)/(gamma - 1))*atan(sqrt((gamma - 1)/(gamma + 1)*(exit_mach^2 - 1))) - atan(sqrt(exit_mach^2 - 1));
+  turn_jet = sqrt((gamma + 1)/(gamma - 1))*atan(sqrt((gamma - 1)/(gamma + 1)*(jet_mach^2 - 1))) - atan(sqrt(jet_mach^2 - 1));
+  spread_deg = (turn_jet - turn_exit)*57.29578;
+  // Prandtl and Pack: the cells of a jet that is nearly at the air's pressure are 1.306 diameters long for each unit of sqrt(M^2 - 1).
+  cell_m = 1.306*2*nozzle_m*widen*sqrt(jet_mach^2 - 1);
+  // Lau, Morris and Fisher: the supersonic core is 4.2 + 1.1 M^2 diameters long.
+  core_m = 2*radius_m*(4.2 + 1.1*jet_mach^2);
+  length_m = glow_lengths*core_m;
+  nozzle_height_m = ground_m - nozzle_below_m;
+  splash_m = if burning > 0.01 then ground_share*max(0, length_m - max(0, nozzle_height_m)) else 0;
+end EnginePlume;

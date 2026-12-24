@@ -10,7 +10,8 @@ cat > build_$model.mos <<M
 loadFile("$here/../../sim/models/LandingEngines.mo"); loadFile("$here/../../sim/models/StageAero.mo");
 loadFile("$here/../../sim/models/CatchArms.mo"); loadFile("$here/../../sim/models/CatchGuidance.mo");
 loadFile("$here/Flight.mo");
-loadFile("$here/../../sim/models/LaunchFlight.mo"); loadFile("$here/../../sim/models/ShipFlight.mo"); loadFile("$here/../../sim/models/OrbitCoast.mo"); loadFile("$here/../../sim/models/HeatShield.mo"); loadFile("$here/Mission.mo"); getErrorString();
+loadFile("$here/../../sim/models/LaunchFlight.mo"); loadFile("$here/../../sim/models/ShipFlight.mo"); loadFile("$here/../../sim/models/OrbitCoast.mo"); loadFile("$here/../../sim/models/HeatShield.mo");
+loadFile("$here/../../sim/models/TankFog.mo"); loadFile("$here/../../sim/models/EnginePlume.mo"); loadFile("$here/Mission.mo"); getErrorString();
 buildModel($model, stopTime=$stop, numberOfIntervals=$((stop * 40)), method="euler", outputFormat="csv"); getErrorString();
 M
 omc build_$model.mos

@@ -7,6 +7,9 @@ model Launch "Liftoff to the booster's handover, the ship riding along and then 
     carrier_x_m = booster.place_x_m, carrier_vx_mps = booster.velocity_x_mps, carrier_nose_x = booster.nose_x, carrier_heading_x = booster.heading_x,
     carrier_y_m = booster.place_y_m, carrier_vy_mps = booster.velocity_y_mps, carrier_nose_y = booster.nose_y, carrier_heading_y = booster.heading_y,
     carrier_z_m = booster.place_z_m, carrier_vz_mps = booster.velocity_z_mps, carrier_nose_z = booster.nose_z, carrier_heading_z = booster.heading_z);
+  // Picture only: the fog off the booster's tanks and the shape of its flame, as the launch scene wires them.
+  TankFog fog(propellant_kg = booster.propellant_kg, air_pressure_pa = booster.air_pressure_pa, height_m = booster.height_m, speed_mps = booster.speed_mps, mach = booster.mach);
+  EnginePlume plume(engines = booster.flame_engines, thrust_n = booster.flame_thrust_n, air_pressure_pa = booster.air_pressure_pa, ground_m = booster.height_m, nozzle_below_m = 27);
 end Launch;
 
 model Orbit "The ship from the booster's catch to its orbit"

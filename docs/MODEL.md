@@ -68,16 +68,75 @@ Their colours, and the brightness at full thrust and at the largest heating, are
 | Shader | Draws | Follows |
 |---|---|---|
 | `entry_glow.wesl` | Glowing air on the tiled side, wake, hot tiles | `ShipFlight.heating_w_m2` and `HeatShield.surface_k` |
-| `flame.wesl` | Engine flames: narrow with shock diamonds near the ground, a fan in space | Engines that burn, thrust and air pressure of the stage's flight model |
+| `flame.wesl` | Engine flames: narrow with shock diamonds near the ground, a fan in space; the flame ends where it meets the ground | Engines that burn and thrust of the stage's flight model; its shape from `EnginePlume.mo` |
 | `sky.wesl`, `haze.wesl`, `air.wesl` | Sky, stars, blue rim and veil over the ground | Camera height and sun |
 | `hull_steel.wesl`, `heat_tiles.wesl` | Welded rings with a plain mirror picture of sky and ground, frost over the tanks, hexagonal tiles | Frost: propellant and air pressure of the stage's flight model |
-| `smoke.wesl` | Dust and steam round the mount at liftoff and at a catch | `GroundDust.dust` and the stage's thrust |
-| `mist.wesl` | Vapour off the frosted hulls on the way up | Propellant and air pressure of the booster's flight model |
+| `smoke.wesl` | Dust and steam round the mount at liftoff and at a catch, and the flame that spreads over the ground under them | `GroundDust.dust`, the stage's thrust, and `EnginePlume.splash_m` and `radius_m` |
+| `mist.wesl` | Fog off the frosted hulls on the way up | `TankFog.mo` of each stage |
 
 Each stage has one flame and the ship one glow. A connection in the scene carries the
 model's value to the shader at every step, so the picture changes as smoothly as the
 model does. No script sets them. LunCoSim takes such a connection on the mesh that the
 material is bound to, for a value that the material declares.
+
+Two models work out what two of these shaders draw. Like the shaders they put no force on
+anything, and no other model reads them.
+
+**Shape of the flames.** `EnginePlume.mo` takes the engines that burn, their thrust, the
+air's pressure and the height above the ground. The chamber holds 350 bar at full thrust,
+and less in proportion. A nozzle whose exit has 34.34 times the area of its throat lets gas
+with a ratio of specific heats of 1.2 out at Mach 4.13 and at 1/395 of the chamber's
+pressure: 0.89 bar at full thrust. Where the air's pressure is higher, the air squeezes the
+jet; where it is lower, the jet spreads. From there on these are textbook relations:
+
+| Value | From |
+|---|---|
+| Mach number of the gas once it has the air's pressure, and the area of its stream | Expansion without loss from the chamber |
+| Radius of the merged jet | That area, for all burning engines together |
+| Turn of the jet's edge at the nozzle's lip | Prandtl-Meyer angle between the two Mach numbers |
+| Spacing of the shock diamonds | Prandtl and Pack: 1.306 √(M² − 1) jet diameters (reference 28) |
+| Length of the supersonic core | Lau, Morris and Fisher: 4.2 + 1.1 M² diameters of the merged jet (reference 27) |
+| Flame that shows | 1.3 cores, by eye from films |
+| Flame on the ground | Half of the flame's length that is left where it meets the ground, by eye |
+
+For the booster's climb (`tools/openmodelica/run.sh Launch`, columns `plume.*`):
+
+| | Liftoff | 30 s, 2.6 km | 60 s, 12 km | 90 s, 28 km | Staging, 63 km |
+|---|---|---|---|---|---|
+| Exit pressure against the air's | 0.72 | 0.97 | 2.7 | 35 | 3900 |
+| Jet's radius against the exit's | 0.88 | 0.99 | 1.5 | 4.2 | 28 |
+| Diamonds of one engine's jet (m) | 5.7 | 6.7 | 11.5 | 44 | 475 |
+| Supersonic core (m) | 141 | 169 | 314 | 1470 | 23700 |
+
+At liftoff the flame that shows is 183 m long and spreads 75 m over the ground; 8 s after
+liftoff, with the nozzles 180 m up, it no longer reaches the ground. Three landing engines
+at 73 % give a core of 39 m and a flame of 51 m. `flame.wesl` draws no flame longer than its
+mesh (190 m for the booster), so in thin air only the width follows the model.
+
+**Fog off the tanks.** `TankFog.mo` works out the fog that damp air makes on a frosted tank
+wall, as breath does on a cold day. Air that touches the frost (110 K) is cooled right
+down and leaves its water there. Mixed with the air round it, it gives air that is colder
+but still carries most of its water, and what that air cannot hold as vapour condenses
+(saturation by the Magnus formula, reference 26; the heat that condensing gives off is
+allowed for). The mix with the most fog has about a third of fully cooled air. Kunkel's
+fit (reference 25) gives the light that fog of so much water stops. The cooled air is
+heavier and falls down the wall as a turbulent layer (Eckert and Jackson, reference 24);
+in flight the air stream sweeps the layer along instead (turbulent layer on a flat plate,
+0.37 x Re^(-1/5)). Past the wall the layer takes in dry air, and the fog is gone when
+the mix has become too thin to hold any. Higher up the air holds less water, and air
+stopped against the hull is warmed by its own speed. For the booster (columns `fog.*`):
+
+| | On the mount | 10 s, 0.3 km | 20 s, 1.1 km | 30 s, 2.6 km | 40 s, 4.8 km | 50 s, 7.9 km |
+|---|---|---|---|---|---|---|
+| Water in the thickest fog (g/m³) | 10 | 9 | 6.4 | 3.3 | 1.0 | 0 |
+| Light lost in a metre of it | 1.1 | 1.0 | 0.74 | 0.41 | 0.15 | 0 |
+| Layer at the wall's lower end (m) | 1.1 | 0.56 | 0.43 | 0.36 | 0.31 | |
+| Speed along the hull (m/s) | 7 | 37 | 79 | 129 | 188 | |
+| Lasts past the wall (m) | 31 | 13 | 6 | 3 | 1.6 | |
+
+A natural fog holds 0.05 to 0.5 g/m³, so this one is far thicker, as the white streams
+off a fuelled rocket are. `mist.wesl` draws the layer (docs in the file) and a breeze that
+carries the fog off one side.
 
 - **Flame.** Its radius goes with the square root of the engines that burn (the exit
   area adds up), its brightness with the thrust of each. The shape goes from the column
@@ -158,12 +217,13 @@ to [REFERENCES.md](REFERENCES.md).
 | Start of each scene | 4 km at 390 m/s; 1.7 km at 90 m/s | Chosen to match the burn times |
 | Approach from the south, slope 1 in 10 | | Chosen |
 | Flame's start and end | 0.25 s | Chosen, as the landing engines' start |
-| Flame length with n of N engines | (n/N)^(1/3) | Chosen, between separate jets (no change) and one merged jet (square root) |
-| Flame is a full fan below | 403 Pa (38 km) | By eye |
+| Flame that shows | 1.3 lengths of the supersonic core. Where it meets the ground, half of the length that is left spreads over the ground, which is taken as flat | By eye from films. The core's length is `EnginePlume.mo`'s. The real pad's trench steers the flame along itself |
+| Flame is a full fan | Where the jet has widened to 9 times its exit radius (some 40 km) | By eye; the widening is `EnginePlume.mo`'s |
+| Engine's chamber, nozzle and gas (`EnginePlume.mo`) | 350 bar at full thrust; exit area 34.34 throats, exit radius 0.65 m; ratio of specific heats 1.2 | Reference 9. The ratio is assumed, a usual value for the exhaust of methane and oxygen. Every engine is taken as a sea-level one, the ship's vacuum engines too |
 | One engine's jet: widening, and where the jets have merged | 3.5 % of the way in air, 75 % in space; 30 to 55 nozzle radii | By eye |
 | Steel's mirror picture | Blue sky, pale horizon, dark ground; 11000 cd/m² | By eye; the surroundings are not drawn again for it |
 | Launch site's concrete, flame trench, tank saddles, walkways and pipes | 168 m by 176 m of concrete with joints every 12 m, a 15 m wide trench, three saddles a tank | By eye from aerial photographs; the tanks' places and sizes are the mapped ones |
-| Dust and steam at liftoff and at a catch (`GroundDust.mo`, `smoke.wesl`) | Liftoff: full cloud at the thrust of 33 engines, builds in 4 s, spreads to 300 m and 140 m high, mostly sand-coloured. Booster catch: full cloud at 2.6e7 N, mostly white steam. Ship catch: full cloud at 2.4e8 N, so only wisps (its engines are some 100 m up). Exhaust reaches the ground from 320 m; the cloud thins in 16 s. Inside the cloud the flame itself is hidden and the cloud glows with the thrust | By eye from films of Flight 10's liftoff and Flight 16's catches (references 22, 23). Picture only: it puts no force on anything |
+| Dust and steam at liftoff and at a catch (`GroundDust.mo`, `smoke.wesl`) | Liftoff: full cloud at the thrust of 33 engines, builds in 4 s, spreads to 300 m and 140 m high, mostly sand-coloured. Booster catch: full cloud at 2.6e7 N, mostly white steam. Ship catch: full cloud at 2.4e8 N, so only wisps (its engines are some 100 m up). Exhaust reaches the ground from 320 m; the cloud thins in 16 s. Seen from the side the flame inside the cloud is hidden; seen from above, down the jet, it shows, and the jet keeps a shaft of 3 jet radii clear. While the flame reaches the ground the cloud glows from inside as far as the flame spreads | By eye from films of Flight 10's liftoff and Flight 16's catches (references 22, 23). Picture only: it puts no force on anything |
 | Steel's mirror picture | Bright line at the horizon, blue above, dark land below, smooth, with only a trace of the rings of sheet | By eye from photographs of the stages |
 | Tower's sections, decks, lift, hoist frame, lightning rod and the lattice of the fuelling arm | Eight sections of 17.25 m with both diagonals, rod to 163 m | By eye from photographs; height and footprint are the mapped ones |
 | Flying camera `Sweep` of the landing scenes | From 118 m beside and 95 m above the stage, round it and down to 40 m above | Chosen for the picture |
@@ -175,7 +235,10 @@ to [REFERENCES.md](REFERENCES.md).
 | Plume in thin air | Pale core, violet body, cyan edge, streaks | By eye from films |
 | Catch pins' brackets and fairings | | Sizes by eye. The pins' places are those of `CatchArms.mo` |
 | Frost on the tanks (`hull_steel.wesl`) | White over the tanks' length (booster -23.5 to 38 m, ship -17 to 9 m along the hull) while a stage holds more than 30 % of its propellant, gone below 2 %; a quarter of it is left in thin air (below 200 Pa); a thin frost at any time | By eye from the same films: the stack is white at liftoff and bare steel at the catches. The share of propellant is the flight model's |
-| Vapour off the frosted hulls on the way up (`mist.wesl`) | On both stages of the launch, as much as the booster's tanks are full and the air is thick (pressure to the power 0.7); runs down the hull at 9 m/s, up to 5 m wide | By eye from the same films. Picture only |
+| Air at the pad for the fog (`TankFog.mo`) | 22 °C, 65 % relative humidity at every height, 6.5 K colder for each km; a breeze of 3.6 m/s across the hull | Assumed: a usual December afternoon there (reference 29). The flight model itself flies in the standard atmosphere, without wind |
+| Frost's surface; mix with the most fog; widening of the fog past the wall | 110 K; 35 % of fully cooled air; 0.1 m for each metre, 0.25 where the breeze carries it off | Assumed: a little above the boiling points of oxygen (90 K) and methane (112 K); the peak of the mixing curve for air this damp; usual for a jet along a wall and for one in a cross wind |
+| Fog in the layer (`TankFog.mo`, `mist.wesl`) | Rides at 0.3 of Eckert and Jackson's reference speed; most at the wall and none beyond the share `edge` of the layer, with power 1.3; the layer thickens with power 0.7 of the distance down the wall | Fitted to that layer's profiles of speed and temperature (seventh root). The billows and wisps are noise, sized by eye |
+| Light lost in the fog | Kunkel's fit used up to 10 g/m³ | It was measured in natural fogs, up to about 0.5 g/m³ |
 | Flame's motion | Eddies at 300 m/s, streaks at 1400 and 2100 m/s, flicker of a tenth | By eye |
 | Fins and flaps in the far flight | 20 degrees at a nose turn of 0.06 rad/s | Chosen: they show the steering the point-mass model does; it has no surfaces of its own |
 | Ship's fairings, cable runs and payload door; booster's cable runs and engine shield | | Sizes by eye |
@@ -278,7 +341,10 @@ These are limits of this guidance, not of the real vehicle.
 - Heat flowing sideways between tiles, gaps, melting, and heating of flaps and nose tip.
 - Air drag in orbit, and the pull of the Moon and the Sun.
 - Propellant slosh, bending of the hull, arms and tower.
-- Engine exhaust hitting the ground, the mount or the tower; ground effect.
+- Engine exhaust hitting the ground, the mount or the tower; ground effect. Only the picture
+  has the flame spread over the ground.
+- Frost that grows, melts or falls off, and the vents of the tanks. The frost is there while
+  the tanks hold propellant.
 - Gusts and wind that changes with height; the wind is steady and starts calm.
 - Contact between hull and tower. The hull touches only the arms and the ground.
 - Separate engines: each ring's thrust acts on the centre line, so an engine out

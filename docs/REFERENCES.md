@@ -59,6 +59,12 @@ are the official ones as quoted by 16; the burn lengths of the landings come fro
 | 21 | T. Nishita et al., SIGGRAPH 1993; F. Kasten, A. T. Young, Applied Optics 28, 1989 | Colour of the sky (picture only) |
 | 22 | VideoFromSpace, [SpaceX Starship's 10th launch in slow motion](https://www.youtube.com/watch?v=PaPm0a8SIUM) (film) | How the liftoff looks: frost on the stack, vapour off it, size and colour of the cloud (picture only, by eye) |
 | 23 | VideoFromSpace, [SpaceX catches both Starship and Super Heavy](https://www.youtube.com/watch?v=GHs8kwK20pc) (film of Flight 16) | How the catches look: steam at the booster's catch, clear air at the ship's, bare steel, pale flames (picture only, by eye) |
+| 24 | E. R. G. Eckert, T. W. Jackson, [NACA Report 1015](https://ntrs.nasa.gov/citations/19930092070), 1951 | Layer of cooled air that falls down a cold wall: thickness 0.565 x Gr^(-1/10) Pr^(-8/15) (1 + 0.494 Pr^(2/3))^(1/10), reference speed 1.185 (ν/x) Gr^(1/2) (1 + 0.494 Pr^(2/3))^(-1/2) |
+| 25 | B. A. Kunkel, J. Climate Appl. Meteor. 23, 1984, 34–41; as given by I. Gultepe, J. A. Milbrandt, S. Belair, [AMS 2006](https://ams.confex.com/ams/pdfpapers/103909.pdf) | Light lost in fog from its liquid water W (g/m³): 144.7 W^0.88 for each km |
+| 26 | O. A. Alduchov, R. E. Eskridge, J. Appl. Meteor. 35, 1996, 601–609 | Saturation pressure of water vapour: 610.94 Pa exp(17.625 t/(t + 243.04)), t in °C |
+| 27 | J. C. Lau, P. J. Morris, M. J. Fisher, J. Fluid Mech. 93, 1979, 1–27 | Length of a jet's supersonic core: 4.2 + 1.1 M² diameters |
+| 28 | D. C. Pack, Q. J. Mech. Appl. Math. 3, 1950, 173–181, on Prandtl's formula; Ames Research Staff, NACA Report 1135, 1953 | Spacing of shock diamonds: 1.306 √(M² − 1) diameters. Flow without loss and the Prandtl-Meyer angle |
+| 29 | WeatherSpark, [Brownsville, year round](https://weatherspark.com/y/7911/Average-Weather-in-Brownsville-Texas-United-States-Year-Round) | Usual winter afternoon at the site, about 22 °C. Humidity and breeze are assumed (docs/MODEL.md) |
 
 ## Earth picture
 

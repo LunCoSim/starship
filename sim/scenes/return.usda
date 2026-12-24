@@ -181,6 +181,30 @@ def Xform "Return" (
         double outputs:largest_load
         double outputs:largest_heating_w_m2
     }
+    def Scope "ShipPlume" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @../models/EnginePlume.mo@
+        custom double parameters:engine_vacuum_n = 2697000.0
+        custom double parameters:engine_sea_level_n = 2452000.0
+        custom double parameters:nozzle_below_m = 22.0
+        double inputs:engines.connect = </Return/ShipFlight.outputs:flame_engines>
+        double inputs:thrust_n.connect = </Return/ShipFlight.outputs:flame_thrust_n>
+        double inputs:air_pressure_pa.connect = </Return/ShipFlight.outputs:air_pressure_pa>
+        double outputs:throttle
+        double outputs:pressure_ratio
+        double outputs:jet_mach
+        double outputs:widen
+        double outputs:radius_m
+        double outputs:spread_deg
+        double outputs:cell_m
+        double outputs:core_m
+        double outputs:length_m
+        double outputs:nozzle_height_m
+        double outputs:splash_m
+    }
     def Xform "Stack"
     {
         double3 xformOp:translate = (0.0, 0.0, 0.0)
@@ -245,7 +269,10 @@ def Xform "Return" (
                                 color3f inputs:ring_phase = (1.5708, 0.0, 0.0)
                                 float inputs:engines = 0.0
                                 float inputs:thrust_n = 0.0
-                                float inputs:air_pressure_pa = 0.0
+                                float inputs:jet_widen = 0.0
+                                float inputs:jet_length_m = 0.0
+                                float inputs:cell_m = 0.0
+                                float inputs:nozzle_height_m = 0.0
                                 token outputs:surface
                             }
                         }
@@ -268,8 +295,14 @@ def Xform "Return" (
                         double inputs:engines.connect = </Return/ShipFlight.outputs:flame_engines>
                         custom double inputs:thrust_n
                         double inputs:thrust_n.connect = </Return/ShipFlight.outputs:flame_thrust_n>
-                        custom double inputs:air_pressure_pa
-                        double inputs:air_pressure_pa.connect = </Return/ShipFlight.outputs:air_pressure_pa>
+                        custom double inputs:jet_widen
+                        double inputs:jet_widen.connect = </Return/ShipPlume.outputs:widen>
+                        custom double inputs:jet_length_m
+                        double inputs:jet_length_m.connect = </Return/ShipPlume.outputs:length_m>
+                        custom double inputs:cell_m
+                        double inputs:cell_m.connect = </Return/ShipPlume.outputs:cell_m>
+                        custom double inputs:nozzle_height_m
+                        double inputs:nozzle_height_m.connect = </Return/ShipPlume.outputs:nozzle_height_m>
                     }
                     def SphereLight "Light" (
                         prepend apiSchemas = ["ShadowAPI", "LunCoLightAPI"]
