@@ -107,7 +107,7 @@ fn show(v, g, e, a, r, l) {
 fn on_tick(me, ctx) {
     let at = this.world + "/Vehicle";
     let v = ports(find_path(at), ["position_x", "position_y", "position_z", "velocity_x", "velocity_y", "velocity_z", "quat_x", "quat_y", "quat_z", "quat_w"]);
-    let g = ports(find_path(at + "/Guidance"), ["phase_out", "height_to_catch_m", "miss_m", "tilt_deg", "burn_time_s", "surface_x_cmd", "surface_z_cmd"]);
+    let g = ports(find_path(at + "/Guidance"), ["phase_out", "height_to_catch_m", "miss_m", "tilt_deg", "burn_time_s", "surface_x_cmd", "surface_z_cmd", "roll_cmd"]);
     let e = ports(find_path(at + "/Engines"), ["engines_lit", "throttle_out", "thrust_n", "propellant_kg", "gimbal_x_rad", "gimbal_z_rad"]);
     let a = ports(find_path(at + "/Aero"), ["mach", "wind_x"]);
     let r = ports(find_path(at + "/Arms"), ["arm_angle_rad", "arm_angle_deg", "load_n", "caught", "missed"]);
@@ -117,7 +117,15 @@ fn on_tick(me, ctx) {
     turn(this.world + "/Starbase/ArmEast", about_y(r.arm_angle_rad));
     turn(this.world + "/Starbase/ArmWest", about_y(-r.arm_angle_rad));
     let gimbal = quat_mul(about_x(e.gimbal_z_rad), about_z(-e.gimbal_x_rad));
-    turn(at + "/Shape/Gimbal", gimbal);
+    // Every landing engine swivels on its own pivot: all the same way to steer, and each up to 3 degrees round the
+    // stage's axis for roll (LandingEngines.mo). The engines stand as in tools/build_scenes.py: three in the
+    // middle, and round them the booster's ten.
+    let roll = if g.roll_cmd == () { 0.0 } else { -0.0523 * (if g.roll_cmd > 1.0 { 1.0 } else if g.roll_cmd < -1.0 { -1.0 } else { g.roll_cmd }) };
+    let count = if this.ship { 3 } else { 13 };
+    for i in 0..count {
+        let a = if i < 3 { 1.5707963 + 2.0943951 * i } else { 0.31415927 + 0.62831853 * (i - 3) };
+        turn(at + "/Shape/Gimbal/E" + i, quat_mul(gimbal, [cos(a) * sin(roll / 2.0), 0.0, sin(a) * sin(roll / 2.0), cos(roll / 2.0)]));
+    }
     if !this.ship {
         // Grid fins: each turns about its own arm, as far as the guidance asks, up to 20 degrees.
         let fx = if g.surface_x_cmd == () { 0.0 } else { 0.35 * g.surface_x_cmd };

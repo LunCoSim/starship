@@ -147,6 +147,10 @@ carries the fog off one side.
 - **Engine jets.** Near the nozzles each burning engine has its own jet, where the
   stage's shape has that engine (rings of 3, 10 and 20; the ship 3 and 3). They light
   from the middle outwards and merge into the one flame further down.
+- **Engines that swivel.** In the landing scenes each landing engine (the booster's 13,
+  the ship's 3) turns on its own pivot above its throat: all the same way by the gimbal
+  angles of `LandingEngines.mo`, and each up to 3° round the stage's axis by the roll
+  demand, which is how that model makes its roll torque. The flame turns with them.
 - **Flame light.** The lamp in the flame gives `flame_light_lm`: 0.02 % of the jet power
   as light, 200 lm for each watt of it, the values of LunCoSim's
   `LunCo.Propulsion.PlumePhotometry`.
@@ -220,14 +224,15 @@ to [REFERENCES.md](REFERENCES.md).
 | Flame that shows | 1.3 lengths of the supersonic core. Where it meets the ground, half of the length that is left spreads over the ground, which is taken as flat | By eye from films. The core's length is `EnginePlume.mo`'s. The real pad's trench steers the flame along itself |
 | Flame is a full fan | Where the jet has widened to 9 times its exit radius (some 40 km) | By eye; the widening is `EnginePlume.mo`'s |
 | Engine's chamber, nozzle and gas (`EnginePlume.mo`) | 350 bar at full thrust; exit area 34.34 throats, exit radius 0.65 m; ratio of specific heats 1.2 | Reference 9. The ratio is assumed, a usual value for the exhaust of methane and oxygen. Every engine is taken as a sea-level one, the ship's vacuum engines too |
-| One engine's jet: widening, and where the jets have merged | 3.5 % of the way in air, 75 % in space; 30 to 55 nozzle radii | By eye |
+| One engine's jet: widening, and where the jets have merged | 3.5 % of the way in air, 75 % in space; 22 to 55 nozzle radii; a clear edge for up to 3 engines in air, none from 20 | By eye |
 | Steel's mirror picture | Blue sky, pale horizon, dark ground; 11000 cd/m² | By eye; the surroundings are not drawn again for it |
 | Launch site's concrete, flame trench, tank saddles, walkways and pipes | 168 m by 176 m of concrete with joints every 12 m, a 15 m wide trench, three saddles a tank | By eye from aerial photographs; the tanks' places and sizes are the mapped ones |
 | Dust and steam at liftoff and at a catch (`GroundDust.mo`, `smoke.wesl`) | Liftoff: full cloud at the thrust of 33 engines, builds in 4 s, spreads to 300 m and 140 m high, mostly sand-coloured. Booster catch: full cloud at 2.6e7 N, mostly white steam. Ship catch: full cloud at 2.4e8 N, so only wisps (its engines are some 100 m up). Exhaust reaches the ground from 320 m; the cloud thins in 16 s. Seen from the side the flame inside the cloud is hidden; seen from above, down the jet, it shows, and the jet keeps a shaft of 3 jet radii clear. While the flame reaches the ground the cloud glows from inside as far as the flame spreads | By eye from films of Flight 10's liftoff and Flight 16's catches (references 22, 23). Picture only: it puts no force on anything |
 | Steel's mirror picture | Bright line at the horizon, blue above, dark land below, smooth, with only a trace of the rings of sheet | By eye from photographs of the stages |
 | Tower's sections, decks, lift, hoist frame, lightning rod and the lattice of the fuelling arm | Eight sections of 17.25 m with both diagonals, rod to 163 m | By eye from photographs; height and footprint are the mapped ones |
+| Colours of the tower, arms and mount | Dark grey matt lattice, black arms and carriage, galvanised decks and stairs, dark plates round the lowest 26 m, three bright pipes up the west side; mount with dark legs and a ring of weathered steel | By eye from photographs (references 30 to 32). The mount in them is Pad 1's |
 | Flying camera `Sweep` of the landing scenes | From 118 m beside and 95 m above the stage, round it and down to 40 m above | Chosen for the picture |
-| Flame's colour with the number of engines | Blue-violet and thin up to 3 engines, orange and dense from 20 | By eye from films of the catches |
+| Flame's colour | Clear blue-violet at the nozzles, orange where the gas burns with air; paler and thinner up to 3 engines, dense from 20 | By eye from a photograph of a landing booster (reference 31) and films of the catches |
 | Ship's engine bay and the gas let out of its tanks in the landing burn | Dome, 24 stiffeners, pipes; a white puff 9 m wide from the leeward side, with the throttle | By eye from films. Picture only |
 | Look-up camera `Below` of the landing scenes | 74 m from the mount on the ground | Chosen for the picture |
 | Sun over the site | From the date: liftoff at JD 2461396.384028 plus each scene's mission time, with NOAA's solar position equations in `tools/build_scenes.py` | The far scenes also carry the date, and LunCoSim's ephemeris aims their light. The landing scenes have no sky of their own, so the builder writes the same direction into them. The values agree with the earlier hand-set ones to about a degree |
@@ -244,11 +249,11 @@ to [REFERENCES.md](REFERENCES.md).
 | Ship's fairings, cable runs and payload door; booster's cable runs and engine shield | | Sizes by eye |
 | Flaps under power and in orbit | 29 and 9 degrees from straight out | Chosen |
 | Steel's dark side and sun glint | Mirror picture down to 16 % away from the sun; the sun as a narrow bright line | By eye: the mirror picture is not lit by anything, so the shading is added by hand |
-| Heat shield from far | Rows every 1.8 m, patches of lighter and darker tiles, eight pale tiles in a thousand | By eye |
+| Heat shield | Black glass with a soft shine (roughness 0.3); single tiles show from five pixels a tile, with four pale ones in a thousand; from far, rows every 1.8 m and faint patches | By eye |
 | Flaps' shape | Rounded bodies, 0.48 m thick at the hinge and 0.2 m at the tip; the forward pair follows the nose | By eye |
 | Hot-staging ring | Two round rims and 24 pairs of struts 0.13 m wide | By eye |
 | Grid fins | 6 m square lattices of 8 by 10 cells, 0.3 m deep | By eye |
-| Camera that leaves the ship (`Pull`) | From 170 m to 8000 km, e times as far every half second, starting 15 s into the scene | Chosen for the film; further out LunCoSim's Earth loses its land |
+| Camera that leaves the ship (`Pull`) | From 90 m to 9000 km in 3.4 s, slow at both ends, starting 15.1 s into the scene; 14 mm lens; north is up | Chosen for the film; further out LunCoSim's Earth loses its land |
 | Grid fins' turn on screen | 20 degrees at the guidance's full demand | Chosen; the force is in `CatchAero.mo` and does not use the angle |
 | Ground pictures from high up | 40 km and 500 km squares, on a sphere 10 % flatter than the Earth | Reference 12b; flatter so that it stays above LunCoSim's globe |
 | Age of the booster's values at the riding ship | 0.53 steps of 1/60 s | Measured: the ship stood that share of a step's way behind its place |

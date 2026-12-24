@@ -110,7 +110,8 @@ fn jet() -> Jet {
 fn jets(p: vec3<f32>, z: f32, air: f32) -> vec2<f32> {
     let re = mat.nozzle_m;
     // A jet widens slowly in air and fast in space.
-    let rj = re*(1.0 + mix(0.75, 0.035, air)*z/re);
+    // In air that is thicker than the gas at the exit the jet draws in a little below the nozzle (EnginePlume.mo's `widen`).
+    let rj = re*(mix(1.0, clamp(mat.jet_widen, 0.72, 1.0), air*clamp(z/re, 0.0, 1.0)) + mix(0.75, 0.035, air)*z/re);
     let angle = atan2(p.z, p.x); var lit = mat.engines; var sum = vec2<f32>(0.0);
     for (var k = 0; k < 3; k += 1) {
         let n = mat.ring_count[k];
@@ -125,7 +126,10 @@ fn jets(p: vec3<f32>, z: f32, air: f32) -> vec2<f32> {
             if on <= 0.0 { continue; }
             let a = mat.ring_phase[k] + index*6.2831853/n;
             let d = length(p.xz - mat.ring_radius_m[k]*vec2<f32>(cos(a), sin(a)));
-            let x = d/rj; let core = exp(-x*x*2.6)*(re/rj)*(re/rj);
+            // In air a jet has a clear edge; in space it thins out sideways.
+            // In air the jet of a single engine has a clear edge; in space, and in a large cluster whose jets
+            // touch at once, it thins out sideways.
+            let x = d/rj; let core = mix(exp(-x*x*2.6), exp(-x*x*x*x*3.2), air*(1.0 - smoothstep(3.0, 20.0, mat.engines)))*(re/rj)*(re/rj);
             let cell = fract(z/max(mat.cell_m, 0.5)); let knot = exp(-pow((cell - 0.55)/0.16, 2.0))*exp(-d*d/(re*re*0.2));
             sum += on*vec2<f32>(core, knot);
         }
@@ -156,7 +160,8 @@ fn gas(p: vec3<f32>, j: Jet, steep: f32) -> vec4<f32> {
     let around = atan2(p.z, p.x);
     let streak = noise(vec3<f32>(around*3.0, (z - t*1400.0)/(r0*7.0), r/r0*1.5))*0.6 + noise(vec3<f32>(around*9.0 + 5.0, (z - t*2100.0)/(r0*3.0), 2.0))*0.4;
     let rough = noise(flow*vec3<f32>(0.85, 0.38, 0.85))*0.55 + noise(flow*vec3<f32>(2.2, 1.0, 2.2))*0.30 + noise(flow*vec3<f32>(5.5, 2.6, 5.5))*0.15;
-    let ragged = clamp(s*2.6, 0.0, 1.0)*j.air;
+    // The edge of the flame is smooth for a few metres below the nozzles and ragged from there on.
+    let ragged = clamp(s*2.6 + z/(5.0*r0), 0.0, 1.0)*j.air;
     let x = r/(wide*(1.0 + 1.5*(rough - 0.5)*ragged));
     if x >= 1.0 { return vec4<f32>(0.0); }
     let body = 1.0 - smoothstep(0.35, 1.0, x);
@@ -165,10 +170,12 @@ fn gas(p: vec3<f32>, j: Jet, steep: f32) -> vec4<f32> {
     // Shock diamonds: bright knots along the axis, fading downstream.
     let cell = fract(z/cells); let knot = exp(-pow((cell - 0.5)/0.17, 2.0))*exp(-r*r/(r0*r0*0.22))*exp(-5.0*s);
     let core = exp(-x*x*5.0)*exp(-2.4*s);
-    // A few engines in daylight burn thin and blue-violet; a large cluster is bright and orange. By eye from films.
+    // Methane burns clean: at the nozzles the gas is a clear blue-violet, and where it has mixed and burns with air
+    // the flame is orange. A few engines give a paler, thinner flame than a large cluster. By eye from photographs
+    // of a landing booster (docs/REFERENCES.md 31).
     let many = smoothstep(3.0, 20.0, mat.engines);
-    let dense = mix(vec3<f32>(0.42, 0.34, 1.0), vec3<f32>(1.0, 0.36, 0.085), many)*body*(0.12 + 1.75*rough*rough + 0.35*rough)*fade*(1.0 - 0.35*exp(-s*16.0))
-        + mix(vec3<f32>(0.72, 0.8, 1.0), vec3<f32>(1.0, 0.72, 0.42), many)*core*2.0 + vec3<f32>(0.95, 0.85, 1.0)*knot*3.0
+    let dense = mix(vec3<f32>(1.0, 0.5, 0.2), vec3<f32>(1.0, 0.36, 0.085), many)*body*(0.12 + 1.75*rough*rough + 0.35*rough)*fade*(1.0 - 0.35*exp(-s*16.0))
+        + mix(vec3<f32>(1.0, 0.84, 0.66), vec3<f32>(1.0, 0.72, 0.42), many)*core*2.0 + vec3<f32>(0.95, 0.85, 1.0)*knot*3.0
         + vec3<f32>(0.30, 0.42, 1.0)*exp(-s*22.0)*body*1.2;
     // Streaks run down the dense flame too, so that it reads as gas in motion from any side.
     let lined = dense*(0.72 + 0.56*streak);
@@ -176,12 +183,14 @@ fn gas(p: vec3<f32>, j: Jet, steep: f32) -> vec4<f32> {
     // In thin air the plume is a wide bell: a pale core, a violet body and a bright cyan edge, drawn into streaks. By eye from films.
     let thin = (vec3<f32>(0.40, 0.33, 1.0)*0.38*body + vec3<f32>(0.42, 0.78, 1.0)*0.75*shell + vec3<f32>(0.9, 0.93, 1.0)*exp(-x*x*9.0)*1.7)*pow(r0/wide, 1.15)*(1.0 - s)*(1.0 - s)*(0.5 + 1.0*rough)*2.3*(0.3 + 1.6*streak);
     // The engines' own jets, until they have merged.
-    let own = jets(p, z, j.air); let merge = mat.nozzle_m*mix(55.0, 30.0, j.air);
+    let own = jets(p, z, j.air); let merge = mat.nozzle_m*mix(55.0, 22.0, j.air);
     let near = exp(-z/merge);
-    let hot = (mix(vec3<f32>(0.7, 0.78, 1.0), vec3<f32>(1.0, 0.78, 0.5), many)*own.x*3.2 + vec3<f32>(0.95, 0.9, 1.0)*own.y*4.5*exp(-z/(merge*0.5)))*near;
+    // A jet leaves its nozzle blue-violet and turns orange as it takes in air.
+    let young = exp(-z/(merge*0.45));
+    let hot = (mix(mix(vec3<f32>(1.0, 0.7, 0.42), vec3<f32>(0.66, 0.7, 1.0), young), vec3<f32>(1.0, 0.78, 0.5), many)*own.x*3.6 + vec3<f32>(0.95, 0.9, 1.0)*own.y*4.5*exp(-z/(merge*0.5)))*near;
     let cold = (vec3<f32>(0.55, 0.68, 1.0)*own.x*5.5 + vec3<f32>(1.0, 0.75, 0.9)*own.x*own.x*6.0)*exp(-z/(merge*2.2));
-    // Where the jets are still apart the cluster's own glow is weak.
-    let joined = 1.0 - 0.75*near;
+    // Where the jets are still apart the cluster's own glow is weak; a large cluster's jets touch at the nozzles.
+    let joined = 1.0 - mix(0.92, 0.5, many)*near;
     // Inside the cloud round the mount the flame is hidden from the side; the cloud glows there instead. Seen from
     // above, down the jet (`steep`, the downward part of the line of sight), nothing hides it.
     let top = 50.0*(0.35 + 0.65*mat.veil);

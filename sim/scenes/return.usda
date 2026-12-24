@@ -424,7 +424,7 @@ def Xform "Return" (
             prepend apiSchemas = ["LunCoCameraAPI"]
         )
         {
-            float focalLength = 24.0
+            float focalLength = 14.0
             float2 clippingRange = (5, 200000000)
             float exposure:fStop = 11
             float exposure:iso = 100

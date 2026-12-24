@@ -65,6 +65,9 @@ are the official ones as quoted by 16; the burn lengths of the landings come fro
 | 27 | J. C. Lau, P. J. Morris, M. J. Fisher, J. Fluid Mech. 93, 1979, 1–27 | Length of a jet's supersonic core: 4.2 + 1.1 M² diameters |
 | 28 | D. C. Pack, Q. J. Mech. Appl. Math. 3, 1950, 173–181, on Prandtl's formula; Ames Research Staff, NACA Report 1135, 1953 | Spacing of shock diamonds: 1.306 √(M² − 1) diameters. Flow without loss and the Prandtl-Meyer angle |
 | 29 | WeatherSpark, [Brownsville, year round](https://weatherspark.com/y/7911/Average-Weather-in-Brownsville-Texas-United-States-Year-Round) | Usual winter afternoon at the site, about 22 °C. Humidity and breeze are assumed (docs/MODEL.md) |
+| 30 | Jenny Hautmann, [Tower + Booster](https://commons.wikimedia.org/wiki/File:Tower_%2B_Booster.jpg), Wikimedia Commons, CC BY-SA 4.0, 12 March 2023 | Colours of the tower's lattice, the arms and the fuelling arm. Looked at only; no part of the picture is in the twin |
+| 31 | Steve Jurvetson, [Starship Booster Return on Final Approach](https://commons.wikimedia.org/wiki/File:Starship_Booster_Return_on_Final_Approach_(54063904149).jpg), Wikimedia Commons, CC BY 2.0, 13 October 2024 | Colour and length of a landing booster's flame; tower and arms from far. Looked at only |
+| 32 | Jenny Hautmann, [Orbital Launch Mount 1 (cropped)](https://commons.wikimedia.org/wiki/File:Orbital_Launch_Mount_1_(cropped).jpg), Wikimedia Commons, CC BY-SA 4.0, 16 April 2023 | Colours of a launch mount: dark legs, a ring of weathered steel. Looked at only |
 
 ## Earth picture
 
