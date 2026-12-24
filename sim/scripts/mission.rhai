@@ -48,7 +48,7 @@ fn on_start(me, ctx) {
     this.both = this.world == "/Launch";
     this.stack = this.world + (if this.both { "/Rig/Stack" } else { "/Stack" });
     this.stage = if this.both { "Booster" } else { "Ship" };       // the one the camera and the panel follow
-    this.view = "Pad";
+    this.view = if this.both { "Pad" } else { this.chase() };
     this.opened = false; this.left = false; this.sea = true; this.country = true;
     this.noses = #{ Ship: (), Booster: () }; this.surfaces = #{ Ship: [0.0, 0.0], Booster: [0.0, 0.0] };
     this.shown_at = -1.0; this.done_at = -1.0; this.sun_at = -1.0e9;
@@ -212,16 +212,6 @@ fn on_tick(me, ctx) {
     if ship == () || (this.both && booster == ()) { return; }
     let f = if this.stage == "Ship" { ship } else { booster };
     let lead = if this.both { booster } else { ship };
-    {
-        let now_s = clock_snapshot().world_sim_s;
-        if this.both { print("TLM," + now_s + ",Booster," + booster.clock_s + "," + booster.height_m + "," + booster.speed_mps + "," + booster.engines_lit + "," + booster.pace + "," + booster.phase_out + ",0," + booster.pitch_deg + ",x"); }
-        print("TLM," + now_s + ",Ship," + ship.clock_s + "," + ship.height_m + "," + ship.speed_mps + "," + ship.engines_lit + "," + ship.pace + "," + ship.phase_out + ",0," + ship.pitch_deg + ",x");
-    }
-    {
-        let now_s = clock_snapshot().world_sim_s;
-        if this.both { print("TLM," + now_s + ",Booster," + booster.clock_s + "," + booster.height_m + "," + booster.speed_mps + "," + booster.engines_lit + "," + booster.pace + "," + booster.phase_out + ",0," + booster.pitch_deg + ",x"); }
-        print("TLM," + now_s + ",Ship," + ship.clock_s + "," + ship.height_m + "," + ship.speed_mps + "," + ship.engines_lit + "," + ship.pace + "," + ship.phase_out + ",0," + ship.pitch_deg + ",x");
-    }
 
     // The carrier of all stages goes first; see tools/build_scenes.py.
     move_to(this.stack, [lead.place_x_m, lead.place_y_m, lead.place_z_m], [0.0, 0.0, 0.0, 1.0]);
@@ -300,7 +290,7 @@ fn on_tick(me, ctx) {
 }
 
 /// A window follows with the avatar, which the mouse turns; a recording uses the fixed camera.
-fn chase() { "Onboard" }
+fn chase() { if is_unattended() { "Track" } else { "Follow" } }
 
 fn look(name) {
     this.view = name;
