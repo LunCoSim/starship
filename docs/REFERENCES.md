@@ -39,7 +39,7 @@ are the official ones as quoted by 16; the burn lengths of the landings come fro
 |---|---|---|
 | 11 | [OpenStreetMap way 1207227015](https://www.openstreetmap.org/way/1207227015) and its surroundings, ODbL | Tower 2 position and 144.5 m height, arms, launch mount, tanks, Tower 1, Starhopper |
 | 12 | USGS, [NAIPPlus image service](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer), public domain | Ground picture. It is older than Pad 2; its date was not found |
-| 12b | EOX, [Sentinel-2 cloudless 2016](https://s2maps.eu) (contains modified Copernicus Sentinel data 2016 and 2017), CC BY 4.0 | Ground pictures of the region, 40 km and 500 km across, with their colours matched to picture 12 |
+| 12b | EOX, [Sentinel-2 cloudless 2016](https://s2maps.eu) (contains modified Copernicus Sentinel data 2016 and 2017), CC BY 4.0 | Ground pictures of the region, 40 km, 160 km and 500 km across, with their colours matched to picture 12 |
 
 ## Atmosphere
 

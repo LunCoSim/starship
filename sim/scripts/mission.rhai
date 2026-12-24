@@ -262,7 +262,7 @@ fn on_tick(me, ctx) {
     if sea != this.sea { this.sea = sea; move_to(w + "/Starbase/Horizon", [0.0, if sea { 0.0 } else { -200000.0 }, 0.0], [0.0, 0.0, 0.0, 1.0]); }
     // From 45 km up LunCoSim's own Earth is the better picture, and the country's square would show its edge.
     let country = f.height_m < 45000.0 && !whole;
-    if this.country != country { this.country = country; move_to(w + "/Starbase/GroundWide", [0.0, if country { 0.0 } else { -200000.0 }, 0.0], [0.0, 0.0, 0.0, 1.0]); }
+    if this.country != country { this.country = country; move_to(w + "/Starbase/GroundWide", [0.0, if country { 0.0 } else { -200000.0 }, 0.0], [0.0, 0.0, 0.0, 1.0]); move_to(w + "/Starbase/GroundCountry", [0.0, if country { 0.0 } else { -200000.0 }, 0.0], [0.0, 0.0, 0.0, 1.0]); }
 
     // The pad camera follows the vehicle from the ground.
     let dx = at[0] - 620.0; let dy = at[1] + 20.0 - 9.0; let dz = at[2] - 520.0;

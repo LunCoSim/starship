@@ -1,0 +1,89 @@
+//!@capability lunco.volume-depth.v1
+import bevy_pbr::render::{mesh_functions, forward_io::VertexOutput, mesh_view_bindings::{view, globals}};
+import super::air::{sunward};
+@if((DEPTH_PREPASS))
+import bevy_pbr::prepass::utils::prepass_depth;
+import bevy_pbr::render::view_transformations::{frag_coord_to_ndc, position_ndc_to_world};
+
+//! Dust and steam that the exhaust raises round the mount, drawn by marching each pixel's ray through
+//! a low cylinder on the ground. Local frame: metres, the mount's centre on the ground at the origin, +Y up.
+//! `dust` (0 to 1, from GroundDust.mo) sets how far the cloud has spread and how thick it is. The cloud
+//! runs outwards along the ground and billows up at its edge. Its shape, speed and colour are set by eye.
+
+//!@default bound_m    300.0
+//!@default top_m      130.0
+//!@default dust       0.0
+//!@default thickness  0.06
+//!@default brightness 1.0
+//!@default steps      40.0
+struct Material {
+    bound_m: f32,
+    top_m: f32,
+    dust: f32,
+    thickness: f32,
+    brightness: f32,
+    steps: f32,
+}
+@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> mat: Material;
+
+fn hash(p: vec3<f32>) -> f32 { return fract(sin(dot(p, vec3<f32>(12.9898, 78.233, 37.719)))*43758.547); }
+fn noise(p: vec3<f32>) -> f32 {
+    let i = floor(p); let f = fract(p); let u = f*f*(3.0 - 2.0*f);
+    return mix(mix(mix(hash(i), hash(i + vec3<f32>(1.0, 0.0, 0.0)), u.x), mix(hash(i + vec3<f32>(0.0, 1.0, 0.0)), hash(i + vec3<f32>(1.0, 1.0, 0.0)), u.x), u.y),
+               mix(mix(hash(i + vec3<f32>(0.0, 0.0, 1.0)), hash(i + vec3<f32>(1.0, 0.0, 1.0)), u.x), mix(hash(i + vec3<f32>(0.0, 1.0, 1.0)), hash(i + vec3<f32>(1.0, 1.0, 1.0)), u.x), u.y), u.z);
+}
+fn jitter(p: vec2<f32>) -> f32 { return fract(52.9829189*fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+
+/// Thickness of the cloud at a point (1/m), and how high the point is in the cloud (0 at the ground, 1 at its top).
+fn cloud(p: vec3<f32>) -> vec2<f32> {
+    let r = length(p.xz); let reach = mat.bound_m*(0.14 + 0.46*mat.dust);
+    if r > reach || p.y < 0.0 { return vec2<f32>(0.0); }
+    let out = r/reach; let roof = (10.0 + 150.0*out*(1.0 - out*out))*(0.35 + 0.65*mat.dust);
+    if p.y > roof*1.5 { return vec2<f32>(0.0); }
+    let t = globals.time; let way = p.xz/max(r, 1.0);
+    // Billows run outwards and rise as they go.
+    let q = vec3<f32>(p.x - way.x*t*14.0, p.y - t*2.5, p.z - way.y*t*14.0);
+    let billow = noise(q*0.022)*0.55 + noise(q*0.055 + 7.0)*0.3 + noise(q*0.14 + 19.0)*0.15;
+    let shape = (1.0 - smoothstep(0.55, 1.0, out + (0.5 - billow)*0.5))*(1.0 - smoothstep(roof*0.35, roof*1.3, p.y + (0.5 - billow)*roof*1.6));
+    return vec2<f32>(mat.thickness*mat.dust*shape*smoothstep(0.36, 0.6, billow + 0.12*(1.0 - out)), clamp(p.y/roof, 0.0, 1.0));
+}
+
+@fragment
+fn fragment(input: VertexOutput, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+    @if((!DEPTH_PREPASS)) return vec4<f32>(0.0);
+    @if((DEPTH_PREPASS)) return shade(input, front, prepass_depth(input.position, 0u));
+}
+
+fn shade(input: VertexOutput, front: bool, depth: f32) -> vec4<f32> {
+    if mat.dust < 0.01 { return vec4<f32>(0.0); }
+    let inverse = mesh_functions::get_local_from_world(input.instance_index);
+    let ndc = frag_coord_to_ndc(input.position);
+    let near_world = position_ndc_to_world(vec3<f32>(ndc.xy, 1.0));
+    let eye = (inverse*vec4<f32>(near_world, 1.0)).xyz;
+    let ray = normalize((inverse*vec4<f32>(near_world - view.world_position, 0.0)).xyz);
+    var solid = 1.0e30;
+    if depth > 0.0 { solid = dot((inverse*vec4<f32>(position_ndc_to_world(vec3<f32>(ndc.xy, depth)), 1.0)).xyz - eye, ray); }
+    let a = max(dot(ray.xz, ray.xz), 1.0e-9); let b = dot(eye.xz, ray.xz); let c = dot(eye.xz, eye.xz) - mat.bound_m*mat.bound_m;
+    let h = b*b - a*c; if h <= 0.0 { return vec4<f32>(0.0); }
+    let y = select(-1.0, 1.0, ray.y >= 0.0)*max(abs(ray.y), 1.0e-6);
+    let y0 = -eye.y/y; let y1 = (mat.top_m - eye.y)/y;
+    let from_m = max(0.0, max((-b - sqrt(h))/a, min(y0, y1))); let to_m = min(solid, min((-b + sqrt(h))/a, max(y0, y1)));
+    let within = dot(eye.xz, eye.xz) < mat.bound_m*mat.bound_m && eye.y > 0.0 && eye.y < mat.top_m;
+    if front == within || to_m <= from_m { return vec4<f32>(0.0); }
+    let n = clamp(mat.steps, 8.0, 96.0); let d = (to_m - from_m)/n;
+    let sun = normalize((inverse*vec4<f32>(sunward(), 0.0)).xyz); let day = clamp(sun.y*3.0 + 0.25, 0.08, 1.0);
+    var at = from_m + d*jitter(input.position.xy); var light = vec3<f32>(0.0); var clear = 1.0;
+    for (var i = 0.0; i < n; i += 1.0) {
+        let p = eye + ray*at; let g = cloud(p);
+        if g.x > 0.0 {
+            // Bright where the sun reaches: at the top and on the sunward side; the flames light its heart.
+            let toward = cloud(p + sun*14.0).x; let lit = (0.25 + 0.75*g.y)*exp(-toward*70.0)*day + 0.13*day;
+            let fire = vec3<f32>(1.0, 0.5, 0.2)*5.0*exp(-length(p)/30.0);
+            let part = 1.0 - exp(-g.x*d);
+            light += (vec3<f32>(0.86, 0.83, 0.79)*lit + fire)*mat.brightness*part*clear; clear *= 1.0 - part;
+            if clear < 0.02 { break; }
+        }
+        at += d;
+    }
+    return vec4<f32>(light, 1.0 - clear);
+}

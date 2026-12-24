@@ -6,7 +6,7 @@ Licensed under the Apache License, Version 2.0 (see LICENSE), except:
 - data/osm_starbase.json and the site geometry taken from it (tower, arms,
   launch mount, tanks): © OpenStreetMap contributors, Open Database License
   (ODbL) 1.0, https://www.openstreetmap.org/copyright
-- sim/textures/starbase_region.jpg and starbase_wide.jpg: Sentinel-2 cloudless
+- sim/textures/starbase_region.jpg, starbase_country.jpg and starbase_wide.jpg: Sentinel-2 cloudless
   2016 by EOX IT Services GmbH, https://s2maps.eu (contains modified Copernicus
   Sentinel data 2016 and 2017), CC BY 4.0. Resampled, colours changed.
 - sim/textures/starbase_near.jpg and starbase_far.jpg: USDA NAIP aerial imagery served by the U.S. Geological

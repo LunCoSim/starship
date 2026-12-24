@@ -148,6 +148,18 @@ fn on_tick(me, ctx) {
             rotation: quat_mul(about_y(atan(-dx, -dz)), about_x(atan(dy, sqrt(dx * dx + dz * dz)))) }));
     }
 
+    // A camera that flies with the stage: it starts above and beside it, swings round it and comes down towards it, with the ground behind.
+    // Its path is chosen for the picture.
+    let sweep = find_path(this.world + "/Rig/Sweep");
+    if known(sweep) {
+        let t = clock_snapshot().world_sim_s; let ang = 0.5 + 0.32 * t; let far = if t < 8.0 { 118.0 - 5.0 * t } else { 78.0 };
+        let rise = if t < 5.0 { 95.0 - 11.0 * t } else { 40.0 };
+        let px = v.position_x + far * sin(ang); let py = v.position_y + rise; let pz = v.position_z + far * cos(ang);
+        let sx = v.position_x - px; let sy = v.position_y + 4.0 - py; let sz = v.position_z - pz;
+        check("Camera", cmd("TransformEntity", #{ entity_id: sweep, translation: [px, if py > 4.0 { py } else { 4.0 }, pz],
+            rotation: quat_mul(about_y(atan(-sx, -sz)), about_x(atan(sy, sqrt(sx * sx + sz * sz)))) }));
+    }
+
     // The flame takes its size and brightness from the engines' model, through the scene.
     turn(at + "/Exhausts", gimbal);
 
