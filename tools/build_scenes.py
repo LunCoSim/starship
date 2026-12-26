@@ -165,7 +165,7 @@ def plane(name, half, y, material, hole=None, cells=1):
                 o = len(pts)
                 pts += [(x0, drop(x0, z1), z1), (x1, drop(x1, z1), z1), (x1, drop(x1, z0), z0), (x0, drop(x0, z0), z0)]
                 idx += [o, o+1, o+2, o+3]
-    for x, _, z in pts: st.append(((x+half)/(2*half), 1-(z+half)/(2*half)))
+    for x, _, z in pts: st.append(((x+half)/(2*half), 1-(z+half)/(2*half)))      # north (-z) at t = 1, the picture's top row (USD)
     return prim("Mesh", name, f"point3f[] points = [{', '.join(map(vec, pts))}]\nint[] faceVertexCounts = [{', '.join(['4']*(len(pts)//4))}]\nint[] faceVertexIndices = [{', '.join(map(str, idx))}]\n"
         f"normal3f[] normals = [{', '.join(['(0, 1, 0)']*len(pts))}] (\n    interpolation = \"vertex\"\n)\ntexCoord2f[] primvars:st = [{', '.join(map(vec, st))}] (\n    interpolation = \"vertex\"\n)\n"
         'uniform token subdivisionScheme = "none"\nuniform bool doubleSided = true\n' + bind(material), ["MaterialBindingAPI"])
@@ -174,13 +174,13 @@ def plane(name, half, y, material, hole=None, cells=1):
 def starbase():
     P = "/Starbase"; L = P + "/Looks"
     osm = json.loads((ROOT / "data/osm_starbase.json").read_text())["structures"]
-    body = looks(P, picture("GroundNear", "../textures/starbase_near.jpg"), picture("GroundFar", "../textures/starbase_far.jpg"), picture("GroundRegion", "../textures/starbase_region.jpg"), picture("GroundWide", "../textures/starbase_wide.jpg"), picture("GroundCountry", "../textures/starbase_country.jpg"),
+    body = looks(P, picture("GroundPad", "../textures/starbase_pad.jpg"), picture("GroundNear", "../textures/starbase_near.jpg"), picture("GroundFar", "../textures/starbase_far.jpg"), picture("GroundRegion", "../textures/starbase_region.jpg"), picture("GroundWide", "../textures/starbase_wide.jpg"), picture("GroundCountry", "../textures/starbase_country.jpg"),
         surface("Sea", (0.105, 0.26, 0.285), 0, 0.5), surface("Concrete", (0.34, 0.33, 0.3), 0, 0.9), surface("Joint", (0.25, 0.24, 0.22), 0, 0.9), surface("Scorched", (0.2, 0.19, 0.18)),
         surface("Steel", (0.13, 0.137, 0.148), 0.2, 0.7), surface("ArmSteel", (0.06, 0.064, 0.072), 0.3, 0.6), surface("Galvanised", (0.3, 0.31, 0.32), 0.6, 0.5),
         surface("Cladding", (0.36, 0.37, 0.38), 0.4, 0.55), surface("CladdingB", (0.27, 0.28, 0.295), 0.4, 0.6), surface("BlastBlack", (0.03, 0.03, 0.033), 0, 0.9),
         surface("Shield", (0.44, 0.44, 0.45), 0.7, 0.42), surface("Lamp", (0.95, 0.95, 0.92), 0, 0.3), surface("Rail", (0.16, 0.165, 0.175), 0.5, 0.55),
         surface("TankWhite", (0.8, 0.8, 0.78), 0, 0.5), surface("Stainless", (0.78, 0.79, 0.81), 0.35, 0.36))
-    body += plane("GroundNear", 1000, 0.0, L + "/GroundNear") + plane("GroundFar", 5000, 0.0, L + "/GroundFar", hole=1000)
+    body += plane("GroundPad", 300, 0.0, L + "/GroundPad") + plane("GroundNear", 1000, 0.0, L + "/GroundNear", hole=300) + plane("GroundFar", 5000, 0.0, L + "/GroundFar", hole=1000)
     # From high up: the coast for 20 km around, and the country for 250 km, on the round Earth.
     body += plane("GroundRegion", 20000, -0.3, L + "/GroundRegion", hole=5000) + plane("GroundCountry", 80000, 12.0, L + "/GroundCountry", hole=20000, cells=8) + plane("GroundWide", 250000, 30.0, L + "/GroundWide", hole=80000, cells=12)
     body += plane("Horizon", 60000, -0.6, L + "/Sea", hole=19990)

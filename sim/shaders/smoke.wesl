@@ -72,7 +72,8 @@ fn puffs(p: vec3<f32>, age: f32, seed: f32) -> f32 {
     let q1 = vec3<f32>(a.x, 0.94*a.y - 0.342*a.z, 0.342*a.y + 0.94*a.z);
     let q2 = vec3<f32>(0.8*w.y + 0.6*w.z, -0.8*w.x + 0.36*w.y - 0.48*w.z, -0.6*w.x - 0.48*w.y + 0.64*w.z);
     let q3 = vec3<f32>(0.8*q2.y + 0.6*q2.z, -0.8*q2.x + 0.36*q2.y - 0.48*q2.z, -0.6*q2.x - 0.48*q2.y + 0.64*q2.z);
-    return abs(2.0*noise(q1*0.011) - 1.0)*0.52 + abs(2.0*noise(q2*0.027 + 7.0) - 1.0)*0.3 + abs(2.0*noise(q3*0.068 + 19.0) - 1.0)*0.18;
+    let q4 = vec3<f32>(0.8*q3.y + 0.6*q3.z, -0.8*q3.x + 0.36*q3.y - 0.48*q3.z, -0.6*q3.x - 0.48*q3.y + 0.64*q3.z);
+    return abs(2.0*noise(q1*0.011) - 1.0)*0.48 + abs(2.0*noise(q2*0.027 + 7.0) - 1.0)*0.28 + abs(2.0*noise(q3*0.068 + 19.0) - 1.0)*0.16 + abs(2.0*noise(q4*0.17 + 5.0) - 1.0)*0.08;
 }
 
 /// Thickness of the cloud at a point (1/m), how high the point is in the cloud (0 at the ground, 1 at its top),
@@ -129,8 +130,13 @@ fn shade(input: VertexOutput, front: bool, depth: f32) -> vec4<f32> {
         if g.x > 0.0 {
             // Pale in the sun, blue-grey where the cloud shades itself (one look towards the sun), orange where the flames light it from inside.
             // Deep in the cloud, where little of this light gets out, the look towards the sun is skipped.
+            // The thickness of cloud the sunlight came through is summed over three looks, each twice as far as the one
+            // before: one look alone gave shade with hard, straight edges.
             let k = 420.0/mat.bound_m; var shaded = 3.0;
-            if clear > 0.2 { shaded = cloud(p + sun*30.0/k).x*52.0/k; }
+            if clear > 0.2 {
+                shaded = 0.0; var reach_m = 0.0; var stretch = 8.0/k;
+                for (var j = 0; j < 3; j += 1) { reach_m += stretch; shaded += cloud(p + sun*reach_m).x*stretch; stretch *= 2.0; }
+            }
             let body = mix(vec3<f32>(1.0, 0.97, 0.93), vec3<f32>(0.84, 0.66, 0.47), mat.sand*smoothstep(0.08, 0.5, g.z));
             let white = body*(0.86*day*exp(-shaded*1.7) + vec3<f32>(0.5, 0.58, 0.72)*0.2*day*(0.6 + 0.4*g.y));
             let burning = sqrt(clamp(mat.thrust_n/max(mat.full_thrust_n, 1.0), 0.0, 1.0));

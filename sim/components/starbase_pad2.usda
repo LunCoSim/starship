@@ -10,6 +10,34 @@ def Xform "Starbase"
 {
     def Scope "Looks"
     {
+        def Material "GroundPad"
+        {
+            token outputs:surface.connect = </Starbase/Looks/GroundPad/Shader.outputs:surface>
+            def Shader "Shader"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor.connect = </Starbase/Looks/GroundPad/Pixels.outputs:rgb>
+                float inputs:roughness = 1.0
+                float inputs:metallic = 0.0
+                token outputs:surface
+            }
+            def Shader "Pixels"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../textures/starbase_pad.jpg@
+                token inputs:sourceColorSpace = "sRGB"
+                token inputs:wrapS = "clamp"
+                token inputs:wrapT = "clamp"
+                float2 inputs:st.connect = </Starbase/Looks/GroundPad/UV.outputs:result>
+                float3 outputs:rgb
+            }
+            def Shader "UV"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+        }
         def Material "GroundNear"
         {
             token outputs:surface.connect = </Starbase/Looks/GroundNear/Shader.outputs:surface>
@@ -331,17 +359,34 @@ def Xform "Starbase"
             }
         }
     }
-    def Mesh "GroundNear" (
+    def Mesh "GroundPad" (
         prepend apiSchemas = ["MaterialBindingAPI"]
     )
     {
-        point3f[] points = [(-1000.0, 0.0, 1000.0), (1000.0, 0.0, 1000.0), (1000.0, 0.0, -1000.0), (-1000.0, 0.0, -1000.0)]
+        point3f[] points = [(-300.0, 0.0, 300.0), (300.0, 0.0, 300.0), (300.0, 0.0, -300.0), (-300.0, 0.0, -300.0)]
         int[] faceVertexCounts = [4]
         int[] faceVertexIndices = [0, 1, 2, 3]
         normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)] (
             interpolation = "vertex"
         )
         texCoord2f[] primvars:st = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] (
+            interpolation = "vertex"
+        )
+        uniform token subdivisionScheme = "none"
+        uniform bool doubleSided = true
+        rel material:binding = </Starbase/Looks/GroundPad>
+    }
+    def Mesh "GroundNear" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        point3f[] points = [(-1000.0, 0.0, -300.0), (1000.0, 0.0, -300.0), (1000.0, 0.0, -1000.0), (-1000.0, 0.0, -1000.0), (-1000.0, 0.0, 1000.0), (1000.0, 0.0, 1000.0), (1000.0, 0.0, 300.0), (-1000.0, 0.0, 300.0), (-1000.0, 0.0, 300.0), (-300.0, 0.0, 300.0), (-300.0, 0.0, -300.0), (-1000.0, 0.0, -300.0), (300.0, 0.0, 300.0), (1000.0, 0.0, 300.0), (1000.0, 0.0, -300.0), (300.0, 0.0, -300.0)]
+        int[] faceVertexCounts = [4, 4, 4, 4]
+        int[] faceVertexIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)] (
+            interpolation = "vertex"
+        )
+        texCoord2f[] primvars:st = [(0.0, 0.65), (1.0, 0.65), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0), (1.0, 0.0), (1.0, 0.35), (0.0, 0.35), (0.0, 0.35), (0.35, 0.35), (0.35, 0.65), (0.0, 0.65), (0.65, 0.35), (1.0, 0.35), (1.0, 0.65), (0.65, 0.65)] (
             interpolation = "vertex"
         )
         uniform token subdivisionScheme = "none"

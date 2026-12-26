@@ -19,7 +19,8 @@ fn slant(up: f32) -> f32 {
     return 1.0/(max(up, 0.0) + 0.50572*pow(max(96.07995 - deg, 0.5), -1.6364));
 }
 fn sunward() -> vec3<f32> {
-    var best = 0.0; var found = vec3<f32>(0.0, 1.0, 0.0);
+    // A light without power still says where the sun is (`best` starts below zero): the fallback, straight up, is for a scene with no sun at all.
+    var best = -1.0; var found = vec3<f32>(0.0, 1.0, 0.0);
     for (var i = 0u; i < lights.n_directional_lights; i += 1u) {
         let c = lights.directional_lights[i].color.rgb; let power = c.r + c.g + c.b;
         if power > best { best = power; found = lights.directional_lights[i].direction_to_light; }

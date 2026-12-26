@@ -7,7 +7,7 @@ and `docs/MODEL.md` before a change. The simulator is a separate repository,
 | Part | Owner |
 |---|---|
 | Physics, guidance, engine sequence; fog off the tanks and shape of the flames (picture only) | `sim/models/*.mo` |
-| Shapes, wiring, start state, parameters | `tools/build_scenes.py`, which writes every `.usda` |
+| Shapes, wiring, start state, parameters | `tools/build_scenes.py`, which writes every `.usda`; the ground picture near the pad is made by `tools/ground_bake.py` |
 | Landing scenes on screen: arms, gimbal, flaps, camera, panel | `sim/scripts/display.rhai`, `ui/` |
 | Far flight on screen: both stages, cameras, going on to the next part | `sim/scripts/mission.rhai` |
 | Flames, dust and steam, frost and vapour, reentry glow, sky, steel and tiles (picture only) | `sim/shaders/*.wesl` |
