@@ -1,7 +1,7 @@
 //!@capability lunco.shadow-receiver.surface.v1
 import bevy_pbr::render::{mesh_functions, forward_io::VertexOutput, mesh_view_bindings::view};
-import super::air::{sunward};
 import lunco::shaders::pbr_lit::{lit_n};
+import lunco::shaders::sun_direction::{scene_sun};
 
 //! Stainless steel hull: rings welded one on another, a little uneven. Local frame: metres, +Y to the nose.
 //!@default base_color 0.09,0.095,0.105
@@ -75,13 +75,14 @@ fn fragment(input: VertexOutput, @builtin(front_facing) front: bool) -> @locatio
     let below = mix(mix(vec3<f32>(0.62, 0.62, 0.62), ground, smoothstep(0.0, 0.07, -high)), ground*0.35, smoothstep(0.25, 0.95, -high));
     let around_it = mix(below, above, smoothstep(-0.015, 0.015, high));
     let glance = 0.42 + 0.95*pow(1.0 - clamp(dot(bent, eye), 0.0, 1.0), 3.0);
+    let to_sun = scene_sun().direction;
     // The mirror picture is not lit by anything, so the side away from the sun is darkened here: it sees the dark half of its surroundings.
-    let shade = mix(0.07, 1.0, smoothstep(-0.2, 0.4, dot(n, normalize(sunward()))));
+    let shade = mix(0.07, 1.0, smoothstep(-0.2, 0.4, dot(n, to_sun)));
     // Polished steel: the sun itself shows in it, as a narrow bright line along the hull.
     // On a cylinder that line runs the whole length: wherever the hull faces halfway between the sun and the eye, seen across the axis.
-    let half_way = normalize(normalize(sunward()) + eye); let across = half_way - axis*dot(half_way, axis);
+    let half_way = normalize(to_sun + eye); let across = half_way - axis*dot(half_way, axis);
     let line = pow(max(dot(n, normalize(across + vec3<f32>(1.0e-5))), 0.0), 70.0)*smoothstep(0.05, 0.4, length(across));
-    let glint = pow(max(dot(back, normalize(sunward())), 0.0), 140.0)*9.0 + pow(max(dot(back, normalize(sunward())), 0.0), 12.0)*0.5 + line*3.0;
+    let glint = pow(max(dot(back, to_sun), 0.0), 140.0)*9.0 + pow(max(dot(back, to_sun), 0.0), 12.0)*0.5 + line*3.0;
     let shine = (around_it + vec3<f32>(1.0, 0.97, 0.9)*glint)*glance*shade*mat.mirror*mat.metallic*(1.0 - 0.6*weld)*(0.85 + 0.3*sheet)*select(0.0, 1.0, front);
     let ice = clamp(iced, 0.0, 1.0);
     return lit_n(input, front, bent, mix(color, vec3<f32>(0.9, 0.93, 0.96), ice), clamp(mat.roughness + 0.10*(brushed - 0.5) + 0.25*weld + 0.6*ice, 0.1, 1.0), mat.metallic*(1.0 - 0.9*ice), shine*(1.0 - 0.88*ice));

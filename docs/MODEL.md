@@ -69,15 +69,29 @@ Their colours, and the brightness at full thrust and at the largest heating, are
 |---|---|---|
 | `entry_glow.wesl` | Glowing air on the tiled side, wake, hot tiles | `ShipFlight.heating_w_m2` and `HeatShield.surface_k` |
 | `flame.wesl` | Engine flames: narrow with shock diamonds near the ground, a fan in space; the flame ends where it meets the ground | Engines that burn and thrust of the stage's flight model; its shape from `EnginePlume.mo` |
-| `sky.wesl`, `haze.wesl`, `air.wesl` | Sky, stars, blue rim and veil over the ground | Camera height and sun |
 | `hull_steel.wesl`, `heat_tiles.wesl` | Welded rings with a plain mirror picture of sky and ground, frost over the tanks, hexagonal tiles | Frost: propellant and air pressure of the stage's flight model |
 | `smoke.wesl` | Dust and steam round the mount at liftoff and at a catch, and the flame that spreads over the ground under them | `GroundDust.dust`, the stage's thrust, and `EnginePlume.splash_m` and `radius_m` |
 | `mist.wesl` | Fog off the frosted hulls on the way up | `TankFog.mo` of each stage |
 
 Each stage has one flame and the ship one glow. A connection in the scene carries the
 model's value to the shader at every step, so the picture changes as smoothly as the
-model does. No script sets them. LunCoSim takes such a connection on the mesh that the
+model does. No script sets them. LunCoSim takes such a connection on the shape that the
 material is bound to, for a value that the material declares.
+
+The sky, the stars and the haze are LunCoSim's own air of the Earth, which the scenes name.
+
+The gases are volumes: a material on `outputs:volume` that fills a plain cylinder or, for the
+entry glow, a box. Their shaders give physical light. The flames and the glow were judged by
+eye with the scenes' camera (f/11, 1/250 s, ISO 100), where a value of 1 is 36300 cd/m²: that
+is `luminance_cd_m2`. Cloud, vapour and fog are lit by the scene's sun: in full light they
+are as bright as a white surface that faces it. Cloud and fog take their shapes from LunCoSim's
+`smoke_field.wesl` and `mist_field.wesl`.
+
+For the path tracer each gas is a function of the place (`medium_at`). It leaves out the
+glow of the hot tiles and the white discs in the engines' mouths, which are surfaces and no
+gas. No model gives a clock for the gases' patterns that runs with the picture: the flights'
+own clocks run faster in time-lapse. In the rasterizer the patterns move with the scene's
+time, and in the path tracer they stand still.
 
 Two models work out what two of these shaders draw. Like the shaders they put no force on
 anything, and no other model reads them.
@@ -151,7 +165,8 @@ carries the fog off one side.
   the ship's 3) turns on its own pivot above its throat: all the same way by the gimbal
   angles of `LandingEngines.mo`, and each up to 3° round the stage's axis by the roll
   demand, which is how that model makes its roll torque. The flame turns with them.
-- **Flame light.** The lamp in the flame gives `flame_light_lm`: 0.02 % of the jet power
+- **Flame light.** The path tracer lights the surroundings with the flame itself. For the
+  rasterizer the lamp in the flame gives `flame_light_lm`: 0.02 % of the jet power
   as light, 200 lm for each watt of it, the values of LunCoSim's
   `LunCo.Propulsion.PlumePhotometry`.
 - **Glow.** The air shines in proportion to the heating, full at 181.4 kW/m². The tiles
@@ -236,7 +251,7 @@ to [REFERENCES.md](REFERENCES.md).
 | Flame's edge and end in air | The edge waves by a quarter of the flame's width in long tongues (7 to 10 flame radii long); over its last half the flame draws in to a fifth of its width and fades out. In thin air the plume is smooth, with fine streaks | By eye from films |
 | Lumps of the dust cloud | Four layers of noise, each turned its own way and bent by a slower noise, so that the noise's square cells do not show from above | By eye |
 | Shade inside the dust cloud | The cloud between a point and the sun, summed over three steps that end 8 m, 24 m and 56 m away | By eye: one look 30 m away gave shade with straight edges |
-| Steel's mirror picture | Blue sky, pale horizon, dark ground; 11000 cd/m² | By eye; the surroundings are not drawn again for it |
+| Steel's mirror picture | Blue sky, pale horizon, dark ground; 17000 cd/m² | By eye; the surroundings are not drawn again for it |
 | Launch site's concrete, mount, flame trench, blast walls, pipe racks, tank saddles and walkways | 142 m by 176 m of concrete with joints every 12 m. The mount is a block of concrete, closed to the north, east and west; the flame leaves to the south down a ramp between walls that slope from 11 m to the ground over 47 m. Black walls up to 8.5 m high along the west side, with a gap for the road. Black pipe racks and a dark shed by the tanks; upright tanks 24 m high | By eye from two pictures of Pad 2 with the ship in the arms (38); the tanks' places and sizes are the mapped ones. Which way the real trench leaves the mount was read from one picture only |
 | Dust and steam at liftoff and at a catch (`GroundDust.mo`, `smoke.wesl`) | Liftoff: full cloud at the thrust of 33 engines, builds in 4 s, spreads to 300 m and 140 m high, mostly sand-coloured. Booster catch: full cloud at 2.6e7 N, mostly white steam. Ship catch: full cloud at 2.4e8 N, so only wisps (its engines are some 100 m up). Exhaust reaches the ground from 320 m; the cloud thins in 16 s. Seen from the side the flame inside the cloud is hidden; seen from above, down the jet, it shows, and the jet keeps a shaft of 3 jet radii clear. While the flame reaches the ground the cloud glows from inside as far as the flame spreads | By eye from films of Flight 10's liftoff and Flight 16's catches (references 22, 23). Picture only: it puts no force on anything |
 | Steel's mirror picture | Bright line at the horizon, blue above, dark land below, smooth, with only a trace of the rings of sheet | By eye from photographs of the stages |
@@ -246,7 +261,7 @@ to [REFERENCES.md](REFERENCES.md).
 | Flame's colour | A large cluster: clear blue-violet at the nozzles, orange where the gas burns with air, dense from 20 engines. One to three engines: separate lilac jets with cone-shaped blue-white shock diamonds, a white disc in each burning engine's mouth, almost no orange. A ball of orange fire under an engine while it starts or stops, and for some 3 s after the last has stopped the gas left in the engines burns under them (`burn_off_s`) | By eye from a photograph of a landing booster (reference 31) and films of the catches (reference 39) |
 | Ship's engine bay and the gas let out of its tanks in the landing burn | Dome, 24 stiffeners, pipes, dark sooty bells; a white puff 9 m wide from the leeward side and white vapour that clings to the skirt's rim on both sides, with the throttle | By eye from films (reference 39). Picture only |
 | Look-up camera `Below` of the landing scenes | 74 m from the mount on the ground | Chosen for the picture |
-| Sun over the site | From the date: liftoff at JD 2461396.384688 (21:13:57 UTC, 34) plus each scene's mission time, with NOAA's solar position equations in `tools/build_scenes.py` | The far scenes also carry the date, and LunCoSim's ephemeris aims their light. The landing scenes have no sky of their own, so the builder writes the same direction into them. The values agree with the earlier hand-set ones to about a degree |
+| Sun over the site | From the date: liftoff at JD 2461396.384688 (21:13:57 UTC, 34) plus each scene's mission time, with NOAA's solar position equations in `tools/build_scenes.py` | The far scenes also carry the date, and LunCoSim's ephemeris aims their light. The landing scenes are flat and carry no date, so the builder writes the same direction into them. The values agree with the earlier hand-set ones to about a degree |
 | Steel's picture of the land, and the sun's line along the hull | Patches of green and brown below the horizon; a bright line where the hull faces halfway between sun and eye | By eye. The patches are noise, not the real ground |
 | Plume in thin air | Pale core, violet body, cyan edge, streaks | By eye from films |
 | Catch fittings | Ship: a wedge on each side of the nose, flat below, 1.5 m wide at the hull and 0.55 m at its end, 0.5 m off the hull, 39.5 m above the base. Booster: no pins of its own; a pad under the root of each side fin | After the estimates of reference 33 (ship: 0.44 m off the hull at about 39.5 m; a V3 booster is carried under its two catch fins). The places are those of `CatchArms.mo` |

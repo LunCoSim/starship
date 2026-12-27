@@ -59,7 +59,6 @@ are SpaceX's plan as quoted by 16 and 35, not times as flown: those have not bee
 | 18 | Wikipedia, [Starship spacecraft](https://en.wikipedia.org/wiki/SpaceX_Starship_%28spacecraft%29) | Hexagonal tiles made for 1400 °C, some 19 000 on Ship 43 of which about two came off (1); steel 3.97 mm thick |
 | 19 | Popular Mechanics, 2019, interview with Elon Musk | Steel stands 820 to 870 °C |
 | 20 | K. Sutton, R. A. Graves, NASA TR R-376, 1971 | Heating at the point the stream meets head-on |
-| 21 | T. Nishita et al., SIGGRAPH 1993; F. Kasten, A. T. Young, Applied Optics 28, 1989 | Colour of the sky (picture only) |
 | 22 | VideoFromSpace, [SpaceX Starship's 10th launch in slow motion](https://www.youtube.com/watch?v=PaPm0a8SIUM) (film) | How the liftoff looks: frost on the stack, vapour off it, size and colour of the cloud (picture only, by eye) |
 | 23 | VideoFromSpace, [SpaceX catches both Starship and Super Heavy](https://www.youtube.com/watch?v=GHs8kwK20pc) (film of Flight 16) | How the catches look: steam at the booster's catch, clear air at the ship's, bare steel, pale flames (picture only, by eye) |
 | 24 | E. R. G. Eckert, T. W. Jackson, [NACA Report 1015](https://ntrs.nasa.gov/citations/19930092070), 1951 | Layer of cooled air that falls down a cold wall: thickness 0.565 x Gr^(-1/10) Pr^(-8/15) (1 + 0.494 Pr^(2/3))^(1/10), reference speed 1.185 (ν/x) Gr^(1/2) (1 + 0.494 Pr^(2/3))^(-1/2) |
