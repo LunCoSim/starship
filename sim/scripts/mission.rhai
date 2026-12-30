@@ -12,14 +12,6 @@ fn check(what, reply) {
     if reply.ok != true { notify_kind(what + " rejected: " + reply.to_string(), "error"); }
 }
 
-fn ports(prim, names) {
-    let values = #{};
-    let record = if !known(prim) { () } else { read_ports(prim, names) };
-    if record == () || record.ports == () { return values; }
-    for port in record.ports { values[port.name] = port.value; }
-    values
-}
-
 fn about_x(angle) { [sin(angle / 2.0), 0.0, 0.0, cos(angle / 2.0)] }
 fn about_y(angle) { [0.0, sin(angle / 2.0), 0.0, cos(angle / 2.0)] }
 fn about_z(angle) { [0.0, 0.0, sin(angle / 2.0), cos(angle / 2.0)] }
@@ -30,17 +22,6 @@ fn quat_mul(a, b) {
      a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2]]
 }
 fn turn(path, q) { let id = find_path(path); if known(id) { set_local_rotation(id, q); } }
-
-fn fixed(value, digits) {
-    let k = if digits == 0 { 1.0 } else if digits == 1 { 10.0 } else { 100.0 };
-    let r = (value * k).round() / k;
-    if digits == 0 { "" + r.to_int() } else { "" + r }
-}
-fn clock_text(t) {
-    let s = t.abs().floor().to_int();
-    let two = |n| if n < 10 { "0" + n } else { "" + n };
-    (if t < 0.0 { "T-" } else { "T+" }) + two.call(s / 3600) + ":" + two.call(s / 60 % 60) + ":" + two.call(s % 60)
-}
 
 fn on_start(me, ctx) {
     this.world = "/Return";
@@ -78,7 +59,7 @@ fn other_text(booster, ship) {
     if booster.phase_out < 1.5 { return "Booster 23 and Ship 43 fly together"; }
     let o = if this.stage == "Booster" { ship } else { booster };
     let name = if this.stage == "Booster" { "Ship 43" } else { "Booster 23" };
-    name + ": " + fixed(o.height_m / 1000.0, 0) + " km up, " + fixed(o.range_m / 1000.0, 0) + " km away"
+    name + ": " + fixed_text(o.height_m / 1000.0, 0) + " km up, " + fixed_text(o.range_m / 1000.0, 0) + " km away"
 }
 
 fn show(f, booster, ship) {
@@ -88,31 +69,31 @@ fn show(f, booster, ship) {
         vehicle: #{ Text: if this.both && booster.phase_out < 1.5 { "Starship Flight 16" } else if orbiting { "Ship 43" } else { "Booster 23" } },
         phase: #{ Text: this.phase_text(f, !orbiting) },
         other: #{ Text: this.other_text(booster, ship) },
-        clock: #{ Text: clock_text(f.clock_s) },
-        height_label: #{ Text: "Height" }, height: #{ Text: fixed(f.height_m / 1000.0, 1) + " km" },
-        speed: #{ Text: fixed(f.speed_mps, 0) + " m/s" },
-        mach: #{ Text: if f.height_m > 100000.0 { "-" } else { fixed(f.mach, 2) } },
-        offset_label: #{ Text: "Distance from tower" }, offset: #{ Text: fixed(f.range_m.abs() / 1000.0, 1) + " km" },
-        tilt_label: #{ Text: "Nose from vertical" }, tilt: #{ Text: fixed(f.pitch_deg, 0) + " deg" },
-        engines: #{ Text: if lit > 0 { `${lit} at ${fixed(f.throttle_out * 100.0, 0)} %` } else { "off" } },
-        thrust: #{ Text: fixed(f.thrust_n / 1.0e6, 1) + " MN" },
-        propellant: #{ Text: fixed(f.propellant_kg / 1000.0, 0) + " t" },
-        gforce: #{ Text: fixed(f.load_factor, 2) + " g" },
-        burn_label: #{ Text: "Air load" }, burn: #{ Text: fixed(f.dynamic_pressure_pa / 1000.0, 1) + " kPa" },
+        clock: #{ Text: mission_clock(f.clock_s) },
+        height_label: #{ Text: "Height" }, height: #{ Text: fixed_text(f.height_m / 1000.0, 1) + " km" },
+        speed: #{ Text: fixed_text(f.speed_mps, 0) + " m/s" },
+        mach: #{ Text: if f.height_m > 100000.0 { "-" } else { fixed_text(f.mach, 2) } },
+        offset_label: #{ Text: "Distance from tower" }, offset: #{ Text: fixed_text(f.range_m.abs() / 1000.0, 1) + " km" },
+        tilt_label: #{ Text: "Nose from vertical" }, tilt: #{ Text: fixed_text(f.pitch_deg, 0) + " deg" },
+        engines: #{ Text: if lit > 0 { `${lit} at ${fixed_text(f.throttle_out * 100.0, 0)} %` } else { "off" } },
+        thrust: #{ Text: fixed_text(f.thrust_n / 1.0e6, 1) + " MN" },
+        propellant: #{ Text: fixed_text(f.propellant_kg / 1000.0, 0) + " t" },
+        gforce: #{ Text: fixed_text(f.load_factor, 2) + " g" },
+        burn_label: #{ Text: "Air load" }, burn: #{ Text: fixed_text(f.dynamic_pressure_pa / 1000.0, 1) + " kPa" },
         engine_title: #{ Text: "Engines" }, tower_title: #{ Text: "Path" },
         arms_label: #{ Text: if orbiting { "Highest point" } else { "Climb rate" } },
-        arms: #{ Text: if orbiting { fixed(f.apogee_now_m / 1000.0, 0) + " km" } else { fixed(f.climb_mps, 0) + " m/s" } },
+        arms: #{ Text: if orbiting { fixed_text(f.apogee_now_m / 1000.0, 0) + " km" } else { fixed_text(f.climb_mps, 0) + " m/s" } },
         rails_label: #{ Text: if orbiting { "Lowest point" } else { "Speed downrange" } },
-        rails: #{ Text: if orbiting { if f.perigee_now_m < 0.0 { "below ground" } else { fixed(f.perigee_now_m / 1000.0, 0) + " km" } } else { fixed(f.downrange_mps, 0) + " m/s" } },
-        wind_label: #{ Text: "Time-lapse" }, wind: #{ Text: fixed(f.pace, 0) + " x" },
+        rails: #{ Text: if orbiting { if f.perigee_now_m < 0.0 { "below ground" } else { fixed_text(f.perigee_now_m / 1000.0, 0) + " km" } } else { fixed_text(f.downrange_mps, 0) + " m/s" } },
+        wind_label: #{ Text: "Time-lapse" }, wind: #{ Text: fixed_text(f.pace, 0) + " x" },
         left_button: #{ Text: "Real time" }, right_button: #{ Text: "Time-lapse" },
         view_two: #{ Text: "Pad" }, view_three: #{ Text: "Globe" }
     };
     if this.world == "/Return" && f.phase_out > 5.5 {
-        let heat = ports(find_path("/Return/Stack/Ship/Body/Reentry/Shield"), ["surface_k", "steel_k"]);
+        let heat = port_map(find_path("/Return/Stack/Ship/Body/Reentry/Shield"), ["surface_k", "steel_k"]);
         if heat.steel_k != () {
-            values.arms_label = #{ Text: "Tile face" }; values.arms = #{ Text: fixed(heat.surface_k - 273.15, 0) + " C" };
-            values.rails_label = #{ Text: "Steel behind it" }; values.rails = #{ Text: fixed(heat.steel_k - 273.15, 0) + " C" };
+            values.arms_label = #{ Text: "Tile face" }; values.arms = #{ Text: fixed_text(heat.surface_k - 273.15, 0) + " C" };
+            values.rails_label = #{ Text: "Steel behind it" }; values.rails = #{ Text: fixed_text(heat.steel_k - 273.15, 0) + " C" };
         }
     }
     check("Panel", cmd("SetRuntimeUiValues", #{ namespace: "starship", values: values }));
@@ -129,7 +110,7 @@ fn flight(stage) {
     let names = ["clock_s", "pace", "height_m", "range_m", "climb_mps", "downrange_mps", "speed_mps", "mach", "dynamic_pressure_pa", "thrust_n", "throttle_out", "engines_lit", "propellant_kg", "load_factor", "pitch_deg", "phase_out",
         "place_x_m", "place_y_m", "place_z_m", "nose_x", "nose_y", "nose_z", "back_x", "back_y", "back_z", "heading_x", "heading_y", "heading_z"];
     if stage == "Ship" { names += ["apogee_now_m", "perigee_now_m", if this.world == "/Coast" { "orbits" } else { "heating_w_m2" }]; }
-    let f = ports(find_path(this.world + "/" + stage + "Flight"), names);
+    let f = port_map(find_path(this.world + "/" + stage + "Flight"), names);
     if f.phase_out == () || f.height_m == () || f.height_m < 1.0 { return (); }
     f
 }

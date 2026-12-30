@@ -14,14 +14,6 @@ fn check(what, reply) {
     if reply.ok != true { notify_kind(what + " rejected: " + reply.to_string(), "error"); }
 }
 
-fn ports(prim, names) {
-    let values = #{};
-    let record = if !known(prim) { () } else { read_ports(prim, names) };
-    if record == () || record.ports == () { return values; }
-    for port in record.ports { values[port.name] = port.value; }
-    values
-}
-
 // Turn by `angle` radians about X, Y or Z: [x, y, z, w].
 fn about_x(angle) { [sin(angle / 2.0), 0.0, 0.0, cos(angle / 2.0)] }
 fn about_y(angle) { [0.0, sin(angle / 2.0), 0.0, cos(angle / 2.0)] }
@@ -38,12 +30,6 @@ fn quat_mul(a, b) {
 fn turn(path, q) {
     let id = find_path(path);
     if known(id) { set_local_rotation(id, q); }
-}
-
-fn fixed(value, digits) {
-    let k = if digits == 0 { 1.0 } else if digits == 1 { 10.0 } else { 100.0 };
-    let r = (value * k).round() / k;
-    if digits == 0 { "" + r.to_int() } else { "" + r }
 }
 
 fn on_start(me, ctx) {
@@ -67,51 +53,45 @@ fn phase_text(p, h, caught, missed, ship) {
     "Landing burn"
 }
 
-fn clock_text(t) {
-    let s = t.floor().to_int();
-    let two = |n| if n < 10 { "0" + n } else { "" + n };
-    "T+" + two.call(s / 3600) + ":" + two.call(s / 60 % 60) + ":" + two.call(s % 60)
-}
-
 fn show(v, g, e, a, r, l) {
     let speed = sqrt(v.velocity_x * v.velocity_x + v.velocity_y * v.velocity_y + v.velocity_z * v.velocity_z);
-    let burn = if g.burn_time_s <= 0.0 { "-" } else { fixed(g.burn_time_s, 1) + " s" };
+    let burn = if g.burn_time_s <= 0.0 { "-" } else { fixed_text(g.burn_time_s, 1) + " s" };
     let lit = e.engines_lit.round().to_int();
     let values = #{
         vehicle: #{ Text: if this.ship { "Ship 43" } else { "Booster 23" } },
         phase: #{ Text: phase_text(g.phase_out, g.height_to_catch_m, r.caught, r.missed, this.ship) },
         // Mission time at which sim/scenes/launch.usda and return.usda hand over.
-        clock: #{ Text: clock_text((if this.ship { 81106.0 } else { 360.0 }) + clock_snapshot().world_sim_s) },
+        clock: #{ Text: mission_clock((if this.ship { 81106.0 } else { 360.0 }) + clock_snapshot().world_sim_s) },
         other: #{ Text: if this.ship { "Booster 23: caught 22 hours ago" } else { "Ship 43: still burning to orbit" } },
         height_label: #{ Text: "Height above catch" }, offset_label: #{ Text: "Offset from arms" }, tilt_label: #{ Text: "Tilt" },
         burn_label: #{ Text: "Burn time" }, engine_title: #{ Text: "Landing burn" }, tower_title: #{ Text: "Tower" },
         arms_label: #{ Text: "Arm opening" }, rails_label: #{ Text: "Load on rails" }, wind_label: #{ Text: "Wind from west" },
         left_button: #{ Text: "No wind" }, right_button: #{ Text: "10 m/s wind" }, view_two: #{ Text: "Arms" }, view_three: #{ Text: "Above" },
-        height: #{ Text: fixed(g.height_to_catch_m, 1) + " m" },
-        speed: #{ Text: fixed(speed, 1) + " m/s" },
-        mach: #{ Text: fixed(a.mach, 2) },
-        offset: #{ Text: fixed(g.miss_m, 1) + " m" },
-        tilt: #{ Text: fixed(g.tilt_deg, 1) + " deg" },
-        engines: #{ Text: if lit > 0 { `${lit} at ${fixed(e.throttle_out * 100.0, 0)} %` } else { "off" } },
-        thrust: #{ Text: fixed(e.thrust_n / 1.0e6, 1) + " MN" },
-        propellant: #{ Text: fixed(e.propellant_kg / 1000.0, 1) + " t" },
-        gforce: #{ Text: fixed(l.load_factor, 2) + " g" },
+        height: #{ Text: fixed_text(g.height_to_catch_m, 1) + " m" },
+        speed: #{ Text: fixed_text(speed, 1) + " m/s" },
+        mach: #{ Text: fixed_text(a.mach, 2) },
+        offset: #{ Text: fixed_text(g.miss_m, 1) + " m" },
+        tilt: #{ Text: fixed_text(g.tilt_deg, 1) + " deg" },
+        engines: #{ Text: if lit > 0 { `${lit} at ${fixed_text(e.throttle_out * 100.0, 0)} %` } else { "off" } },
+        thrust: #{ Text: fixed_text(e.thrust_n / 1.0e6, 1) + " MN" },
+        propellant: #{ Text: fixed_text(e.propellant_kg / 1000.0, 1) + " t" },
+        gforce: #{ Text: fixed_text(l.load_factor, 2) + " g" },
         burn: #{ Text: burn },
-        arms: #{ Text: fixed(r.arm_angle_deg, 0) + " deg" },
-        rails: #{ Text: fixed(r.load_n / 1.0e6, 2) + " MN" },
-        wind: #{ Text: fixed(a.wind_x, 0) + " m/s" }
+        arms: #{ Text: fixed_text(r.arm_angle_deg, 0) + " deg" },
+        rails: #{ Text: fixed_text(r.load_n / 1.0e6, 2) + " MN" },
+        wind: #{ Text: fixed_text(a.wind_x, 0) + " m/s" }
     };
     check("Panel", cmd("SetRuntimeUiValues", #{ namespace: "starship", values: values }));
 }
 
 fn on_tick(me, ctx) {
     let at = this.world + "/Vehicle";
-    let v = ports(find_path(at), ["position_x", "position_y", "position_z", "velocity_x", "velocity_y", "velocity_z", "quat_x", "quat_y", "quat_z", "quat_w"]);
-    let g = ports(find_path(at + "/Guidance"), ["phase_out", "height_to_catch_m", "miss_m", "tilt_deg", "burn_time_s", "surface_x_cmd", "surface_z_cmd", "roll_cmd"]);
-    let e = ports(find_path(at + "/Engines"), ["engines_lit", "throttle_out", "thrust_n", "propellant_kg", "gimbal_x_rad", "gimbal_z_rad"]);
-    let a = ports(find_path(at + "/Aero"), ["mach", "wind_x"]);
-    let r = ports(find_path(at + "/Arms"), ["arm_angle_rad", "arm_angle_deg", "load_n", "caught", "missed"]);
-    let l = ports(find_path(at + "/Loads"), ["load_factor"]);
+    let v = port_map(find_path(at), ["position_x", "position_y", "position_z", "velocity_x", "velocity_y", "velocity_z", "quat_x", "quat_y", "quat_z", "quat_w"]);
+    let g = port_map(find_path(at + "/Guidance"), ["phase_out", "height_to_catch_m", "miss_m", "tilt_deg", "burn_time_s", "surface_x_cmd", "surface_z_cmd", "roll_cmd"]);
+    let e = port_map(find_path(at + "/Engines"), ["engines_lit", "throttle_out", "thrust_n", "propellant_kg", "gimbal_x_rad", "gimbal_z_rad"]);
+    let a = port_map(find_path(at + "/Aero"), ["mach", "wind_x"]);
+    let r = port_map(find_path(at + "/Arms"), ["arm_angle_rad", "arm_angle_deg", "load_n", "caught", "missed"]);
+    let l = port_map(find_path(at + "/Loads"), ["load_factor"]);
     if v.position_y == () || g.phase_out == () || e.engines_lit == () || a.mach == () || r.arm_angle_rad == () || l.load_factor == () { return; }
 
     turn(this.world + "/Starbase/ArmEast", about_y(r.arm_angle_rad));

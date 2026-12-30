@@ -528,9 +528,9 @@ def vehicle(world, c):
         w |= {f"engine_f{a}": e+f"force_{a}_n", f"engine_t{a}": e+f"torque_{a}_nm", f"aero_f{a}": ae+f"force_{a}_n", f"aero_t{a}": ae+f"torque_{a}_nm", f"rail_f{a}": ar+f"force_{a}_n", f"rail_t{a}": ar+f"torque_{a}_nm"}
     body += program("Loads", "../models/LoadSum.mo", None, None, SUM_OUT, w)
     # Near the ground the air is that of sea level, the plume model's own value.
-    body += plume("Plume", e+"engines_lit", e+"thrust_n", parameter("LandingEngines", "thrust_sl_n")*parameter("LaunchFlight", "engine_vacuum_n")/parameter("LaunchFlight", "engine_sea_level_n"),
-        parameter("LandingEngines", "thrust_sl_n"), ground=pose["position_y"], below=2 - c["gimbal_y"])
-    flame = exhaust(f"{V}/Exhausts", "Glow", *c["flame"], f"{V}/Engines", c["flame_engines"], c["flame_engines"]*parameter("LandingEngines", "thrust_sl_n"), f"{V}/Plume", y=-2, air=False, rings=c["rings"])
+    body += plume("Plume", e+"engines_lit", e+"thrust_n", parameter("LandingEngines", "engine_thrust_n")*parameter("LaunchFlight", "engine_vacuum_n")/parameter("LaunchFlight", "engine_sea_level_n"),
+        parameter("LandingEngines", "engine_thrust_n"), ground=pose["position_y"], below=2 - c["gimbal_y"])
+    flame = exhaust(f"{V}/Exhausts", "Glow", *c["flame"], f"{V}/Engines", c["flame_engines"], c["flame_engines"]*parameter("LandingEngines", "engine_thrust_n"), f"{V}/Plume", y=-2, air=False, rings=c["rings"])
     body += prim("Xform", "Exhausts", xform((0, c["gimbal_y"], 0), (0, 0, 0)) + flame)
     if "ship.usda" in str(c["shape"]):
         # Cold gas let out of the tanks during the landing burn: a white puff from the ship's side, picture only.
@@ -624,7 +624,7 @@ def puff(name, engines, radius, high, thickness, at, rot):
 
 def parameter(model, name):
     """A parameter's value as its flight model declares it."""
-    return float(re.search(rf"^  parameter Real {name} = ([-+.\de]+)", (ROOT / f"sim/models/{model}.mo").read_text(), re.M).group(1))
+    return float(re.search(rf"^(?:  parameter Real |    ){name} = ([-+.\de]+)", (ROOT / f"sim/models/{model}.mo").read_text(), re.M).group(1))
 
 # The part of each hull that cold propellant frosts (the tanks, by eye from photographs), from and to in
 # metres along the hull, the propellant that fills it, and the name of the steel hull's mesh.

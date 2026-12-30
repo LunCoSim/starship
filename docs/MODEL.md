@@ -188,8 +188,8 @@ LunCoSim's rigid-body engine integrates one body with six degrees of freedom at
 | Model | Computes |
 |---|---|
 | `CatchGuidance.mo` | When the burn starts, how many engines burn, throttle, gimbal, fins and flaps, when the arms close |
-| `LandingEngines.mo` | Thrust with start-up lag, throttle and gimbal limits, engines that do not light, propellant, mass, inertia |
-| `StageAero.mo` | ISA air, axial drag over Mach number, cross-flow drag, control surfaces, rate damping, wind |
+| `LandingEngines.mo` | Raptor's and the booster's numbers in LunCoSim's `GimballedCluster`: thrust with start-up lag, throttle and gimbal limits, engines that do not light, propellant, mass, inertia |
+| `StageAero.mo` | The stage's numbers in LunCoSim's `standardAtmosphere1976`, `SlenderBodyDrag` and `ControlSurfaces`: axial drag over Mach number, cross-flow drag, control surfaces, rate damping, wind |
 | `CatchArms.mo` | Arm swing, sprung rails under both catch points, side bumpers, friction, caught or missed |
 | `LoadSum.mo` | Adds all loads in world axes |
 

@@ -1,5 +1,5 @@
 model StageAero
-  "Aerodynamics of a slender stage at any angle of attack: axial drag from a Mach table, cross-flow drag, control surfaces and rate damping, in the ISA troposphere with wind"
+  "Air on one stage near the tower: LunCoSim's slender body and control surfaces in the standard atmosphere, with this vehicle's numbers"
   // World axes: X east, Y up, Z south. Body axes: +Y to the nose.
   parameter Real diameter_m = 9 "Hull diameter (m)";
   parameter Real length_m = 72.3 "Hull length (m)";
@@ -10,7 +10,6 @@ model StageAero
   parameter Real control_area_m2 = 60 "Effective lift area of the control surfaces (m2)";
   parameter Real control_arm_m = 38 "Control surfaces above the centre of mass (m)";
   parameter Real control_axial = 1 "1: surfaces work in axial flow (grid fins). 0: in cross flow (flaps)";
-  parameter Real rate_damping = 1 "Factor on the cross-flow damping of a turning hull";
   input Real quat_w = 1;
   input Real quat_x = 0;
   input Real quat_y = 0;
@@ -22,7 +21,7 @@ model StageAero
   input Real rate_x = 0 "Body rate about world X (rad/s)";
   input Real rate_y = 0 "Body rate about world Y (rad/s)";
   input Real rate_z = 0 "Body rate about world Z (rad/s)";
-  input Real wind_x = 0 "Wind toward the east (m/s)";
+  input Real wind_x = 0 "Wind toward the east, the same at every height (m/s)";
   input Real wind_z = 0 "Wind toward the south (m/s)";
   input Real pitch_x_cmd = 0 "Surface torque demand about world X, -1..1";
   input Real pitch_z_cmd = 0 "Surface torque demand about world Z, -1..1";
@@ -40,60 +39,33 @@ model StageAero
   output Real drag_n "Size of the air force (N)";
   output Real surface_authority_nm "Largest torque the control surfaces give now (N.m)";
   output Real angle_of_attack_deg "Angle between the nose and the motion through the air (deg)";
+  // The axial drag table is the library's: Super Heavy descending engines first, Herberhold et al. 2025, Fig. 6.
+  LunCo.Aerodynamics.SlenderBodyDrag hull(diameter = diameter_m, length = length_m, side_area = diameter_m*length_m*0.92 + surface_area_m2,
+    crossflow_drag = crossflow_cd, pressure_centre = pressure_centre_m, wind_exponent = 0,
+    axial_drag_1 = 0.55*axial_scale, axial_drag_2 = 0.55*axial_scale, axial_drag_3 = 0.85*axial_scale, axial_drag_4 = 1.47*axial_scale, axial_drag_5 = 1.52*axial_scale,
+    density = density_kgm3, sound_speed = sound, quat_w = quat_w, quat_x = quat_x, quat_y = quat_y, quat_z = quat_z,
+    velocity_x = velocity_x, velocity_y = velocity_y, velocity_z = velocity_z, rate_x = rate_x, rate_y = rate_y, rate_z = rate_z,
+    wind_x = wind_x, wind_z = wind_z);
+  // Of the fins and flaps only the torque acts on the vehicle. Their sideways push is left out: the guidance does not
+  // know it, and its numbers were found without it.
+  LunCo.Aerodynamics.ControlSurfaces surfaces(area = control_area_m2, arm = control_arm_m,
+    pressure = if control_axial > 0.5 then hull.dynamic_pressure_along else hull.dynamic_pressure_across,
+    quat_w = quat_w, quat_x = quat_x, quat_y = quat_y, quat_z = quat_z, tilt_x_cmd = pitch_x_cmd, tilt_z_cmd = pitch_z_cmd, roll_cmd = roll_cmd);
 protected
-  constant Real pi = 3.141592653589793;
-  Real h, temperature, sound;
-  Real ax, ay, az "Nose direction in the world";
-  Real ux, uy, uz "Velocity through the air";
-  Real ua "Along the nose";
-  Real cx, cy, cz "Across the hull";
-  Real uc;
-  Real area, side, cd_axial, m;
-  Real fc "Cross-flow force per m/s (N.s/m)";
-  Real q_control;
-  Real damp;
+  Real air[3] = LunCo.Atmosphere.standardAtmosphere1976(height_m) "Temperature, pressure, density";
+  Real sound = LunCo.Atmosphere.speedOfSound1976(height_m) "Speed of sound (m/s)";
 equation
-  h = max(0, min(11000, height_m));
-  temperature = 288.15 - 0.0065*h;
-  density_kgm3 = 1.225*exp(4.25588*log(temperature/288.15));
-  sound = sqrt(1.4*287.053*temperature);
-  ax = 2*(quat_x*quat_y - quat_w*quat_z);
-  ay = 1 - 2*(quat_x^2 + quat_z^2);
-  az = 2*(quat_y*quat_z + quat_w*quat_x);
-  ux = velocity_x - wind_x;
-  uy = velocity_y;
-  uz = velocity_z - wind_z;
-  airspeed_mps = sqrt(ux^2 + uy^2 + uz^2 + 1e-6);
-  mach = airspeed_mps/sound;
-  dynamic_pressure_pa = 0.5*density_kgm3*airspeed_mps^2;
-  ua = ux*ax + uy*ay + uz*az;
-  cx = ux - ua*ax;
-  cy = uy - ua*ay;
-  cz = uz - ua*az;
-  uc = sqrt(cx^2 + cy^2 + cz^2 + 1e-6);
-  area = pi*diameter_m^2/4;
-  side = diameter_m*length_m*0.92 + surface_area_m2;
-  // Super Heavy descending engines first, zero lift: Herberhold et al. 2025,
-  // Fig. 6, read by eye to about 0.05. Reference area: the hull's circle.
-  m = min(2.0, mach);
-  cd_axial = axial_scale*(if m < 0.5 then 0.55
-    else if m < 0.8 then 0.55 + (m - 0.5)*1.0
-    else if m < 1.25 then 0.85 + (m - 0.8)*1.38
-    else 1.47 + (m - 1.25)*0.067);
-  fc = 0.5*density_kgm3*crossflow_cd*side*uc;
-  force_x_n = -0.5*density_kgm3*cd_axial*area*sqrt(ua^2 + 1e-6)*ua*ax - fc*cx;
-  force_y_n = -0.5*density_kgm3*cd_axial*area*sqrt(ua^2 + 1e-6)*ua*ay - fc*cy;
-  force_z_n = -0.5*density_kgm3*cd_axial*area*sqrt(ua^2 + 1e-6)*ua*az - fc*cz;
-  q_control = 0.5*density_kgm3*(if control_axial > 0.5 then ua^2 else uc^2);
-  surface_authority_nm = q_control*control_area_m2*control_arm_m;
-  damp = rate_damping*0.5*density_kgm3*crossflow_cd*diameter_m*length_m^3/12*airspeed_mps/2;
-  // Cross-flow pressure at pressure_centre along the nose: r x F, r = pc*a.
-  torque_x_nm = pressure_centre_m*(ay*(-fc*cz) - az*(-fc*cy)) + surface_authority_nm*min(1, max(-1, pitch_x_cmd))
-    + surface_authority_nm*0.15*min(1, max(-1, roll_cmd))*ax - damp*rate_x;
-  torque_y_nm = pressure_centre_m*(az*(-fc*cx) - ax*(-fc*cz))
-    + surface_authority_nm*0.15*min(1, max(-1, roll_cmd))*ay - damp*rate_y*0.05;
-  torque_z_nm = pressure_centre_m*(ax*(-fc*cy) - ay*(-fc*cx)) + surface_authority_nm*min(1, max(-1, pitch_z_cmd))
-    + surface_authority_nm*0.15*min(1, max(-1, roll_cmd))*az - damp*rate_z;
+  density_kgm3 = air[3];
+  force_x_n = hull.force_x;
+  force_y_n = hull.force_y;
+  force_z_n = hull.force_z;
+  torque_x_nm = hull.torque_x + surfaces.torque_x;
+  torque_y_nm = hull.torque_y + surfaces.torque_y;
+  torque_z_nm = hull.torque_z + surfaces.torque_z;
+  airspeed_mps = hull.airspeed;
+  mach = hull.mach;
+  dynamic_pressure_pa = hull.dynamic_pressure;
   drag_n = sqrt(force_x_n^2 + force_y_n^2 + force_z_n^2);
-  angle_of_attack_deg = 57.29578*acos(max(-1, min(1, ua/airspeed_mps)));
+  surface_authority_nm = surfaces.authority;
+  angle_of_attack_deg = hull.angle_of_attack;
 end StageAero;
