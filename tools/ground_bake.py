@@ -4,7 +4,9 @@ The aerial picture of the two kilometres round the pad has a metre to a pixel, w
 camera near the ground. This cuts its middle out, enlarges it and adds the grain of sand and scrub, lighter and
 darker by a few percent at three sizes. The grain is noise, by eye: it adds no knowledge of the place.
 
-    python3 tools/ground_bake.py sim/textures/starbase_near.jpg sim/textures/starbase_pad.jpg
+    python3 tools/ground_bake.py .cache/sim/textures/starbase_near.jpg starbase_pad.jpg
+
+Publish the new picture and name its address and SHA-256 in Assets.toml.
 """
 import sys
 import numpy as np

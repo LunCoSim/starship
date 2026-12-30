@@ -20,3 +20,48 @@ output = "textures/earth_8k.png"
 
 [earth_8k.body]
 naif_id = 399
+
+# The ground round Starbase. NOTICE names the sources and licences. The files are
+# those of one published commit, so a flight looks the same on every computer.
+
+[starbase_country]
+name = "Ground picture of Starbase: country"
+url = "https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/sim/textures/starbase_country.jpg"
+dest = "sim/textures/starbase_country.jpg"
+sha256 = "73800bbf76f84ea679df3fd51fe2a5dd0e7cd9ec0e624697a21d9af28af5598c"
+auto = true
+
+[starbase_far]
+name = "Ground picture of Starbase: far"
+url = "https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/sim/textures/starbase_far.jpg"
+dest = "sim/textures/starbase_far.jpg"
+sha256 = "dcfa40b749185efe3b53ab218f1327b48c7cd352308553d8cef5ed0bafe61969"
+auto = true
+
+[starbase_near]
+name = "Ground picture of Starbase: near"
+url = "https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/sim/textures/starbase_near.jpg"
+dest = "sim/textures/starbase_near.jpg"
+sha256 = "7959bcfb912a9a1770a3915751fc261ec58a812edf5c99241a72999a4b49f869"
+auto = true
+
+[starbase_pad]
+name = "Ground picture of Starbase: pad"
+url = "https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/sim/textures/starbase_pad.jpg"
+dest = "sim/textures/starbase_pad.jpg"
+sha256 = "f5404c643a442f7a40bf4d8502298e31786c04b5127c2d384d597688cabc8d27"
+auto = true
+
+[starbase_region]
+name = "Ground picture of Starbase: region"
+url = "https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/sim/textures/starbase_region.jpg"
+dest = "sim/textures/starbase_region.jpg"
+sha256 = "9233f61dae669a107aec71a1703abe520ec497c1c0ab481617fb394e88323b2e"
+auto = true
+
+[starbase_wide]
+name = "Ground picture of Starbase: wide"
+url = "https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/sim/textures/starbase_wide.jpg"
+dest = "sim/textures/starbase_wide.jpg"
+sha256 = "15275468283306de4fec4fc00d649f60a34382d7981f9cf26b6dc274d0d4170b"
+auto = true

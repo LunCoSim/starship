@@ -27,4 +27,6 @@ and `docs/MODEL.md` before a change. The simulator is a separate repository,
 - A shader with an error is not reported: its object is just missing. Reserved words
   such as `patch` and `pass` are the usual cause. Look at a picture after every change.
 - Give every new number a source or list it as an assumption.
+- No films, takes, pictures or sound in this repository; ground pictures are named in `Assets.toml`. Films are made in
+  [LunCoSim/lunco-video](https://github.com/LunCoSim/lunco-video); a picture in the docs is a link.
 - If LunCoSim lacks something, file it there instead of working around it here.

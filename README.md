@@ -6,7 +6,7 @@ own computer, from liftoff at Starbase to both catches. The two landings are
 almost a day apart: the booster is back after seven minutes, the ship after
 22 hours in orbit.
 
-![Hot staging: Ship 43 flies on, Booster 23 turns back](media/staging.jpg)
+![Hot staging: Ship 43 flies on, Booster 23 turns back](https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/media/staging.jpg)
 
 | Event | Flight 16, as planned | This twin |
 |---|---|---|
@@ -30,11 +30,11 @@ predicts.
 
 | | |
 |---|---|
-| ![Booster 23 in the arms of Pad 2](media/booster.jpg) | ![Ship 43 in the arms of Pad 2](media/ship.jpg) |
-| ![Ship 43 in orbit](media/orbit.jpg) | ![Ship 43 in reentry](media/reentry.jpg) |
+| ![Booster 23 in the arms of Pad 2](https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/media/booster.jpg) | ![Ship 43 in the arms of Pad 2](https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/media/ship.jpg) |
+| ![Ship 43 in orbit](https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/media/orbit.jpg) | ![Ship 43 in reentry](https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/media/reentry.jpg) |
 
-Clips: [launch and staging](media/launch.mp4), [reentry](media/reentry.mp4), [booster catch](media/booster_catch.mp4),
-[ship catch](media/ship_catch.mp4).
+Clips: [launch and staging](https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/media/launch.mp4), [reentry](https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/media/reentry.mp4), [booster catch](https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/media/booster_catch.mp4),
+[ship catch](https://raw.githubusercontent.com/LunCoSim/starship/95c064d08bff909ee1dd68cc02d653ef614350d2/media/ship_catch.mp4).
 
 ## Open it
 

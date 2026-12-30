@@ -2,3 +2,6 @@ target/
 *.log
 .lunco/
 __pycache__/
+# pictures are made by the tools; the docs link to published ones
+media/
+.cache/

@@ -13,7 +13,8 @@ Licensed under the Apache License, Version 2.0 (see LICENSE), except:
   Survey (The National Map, NAIPPlus). U.S. Government work, public domain.
   Resampled; the sea beyond the picture's edge is painted.
 - Earth picture named in Assets.toml: NASA Blue Marble, public domain. It is
-  downloaded by LunCoSim and not part of this repository.
+  downloaded by LunCoSim and not part of the current files, like the
+  sim/textures pictures above.
 
 This is an independent study by LunCo. It is not affiliated with or endorsed by
 SpaceX. Starship, Super Heavy and Raptor are names used by SpaceX.
