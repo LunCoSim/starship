@@ -180,6 +180,10 @@ algorithm
     t_entry := if phase > 5.5 and height_m < 120000 and pre(t_entry) < 1 then tau else pre(t_entry);
     t_sonic := if phase > 5.5 and height_m < 60000 and mach < 1.2 and pre(t_sonic) < 1 then tau else pre(t_sonic);
     t_end := if phase > 6.5 and pre(phase) < 6.5 then tau else pre(t_end);
+  end when;
+algorithm
+  // In a block of its own: the load at this moment follows from the phase above.
+  when sample(0, 1/60) then
     g_top := if phase > 5.5 then max(pre(g_top), load_factor) else pre(g_top);
     q_top := if phase > 5.5 then max(pre(q_top), heating_w_m2) else pre(q_top);
   end when;
