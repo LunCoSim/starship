@@ -247,43 +247,36 @@ def Xform "Return" (
                         uniform token[] xformOpOrder = ["xformOp:translate"]
                     }
                 }
-                def Xform "Reentry"
+                def Xform "Reentry" (
+                    prepend references = @lunco://components/environment/entry_glow.usda@</EntryGlow>
+                    variants = {
+                        string body = "longBody"
+                    }
+                )
                 {
-                    double3 xformOp:translate = (0.0, 0.0, 0.0)
+                    double3 xformOp:translate = (0.0, 5.05, 0.0)
                     uniform token[] xformOpOrder = ["xformOp:translate"]
-                    def Scope "Looks"
+                    over "Air"
                     {
-                        def Material "Gas"
+                        double inputs:density.connect = </Return/ReentryAir.outputs:density_kgm3>
+                        double inputs:velocity_x.connect = </Return/ReentryAir.outputs:across_mps>
+                        double inputs:velocity_y.connect = </Return/ReentryAir.outputs:nose_mps>
+                        double inputs:velocity_z.connect = </Return/ReentryAir.outputs:back_mps>
+                    }
+                    over "Shield"
+                    {
+                        double inputs:pace.connect = </Return/ShipFlight.outputs:pace>
+                    }
+                    over "Looks"
+                    {
+                        over "Gas"
                         {
-                            token outputs:volume.connect = </Return/Stack/Ship/Body/Reentry/Looks/Gas/Shader.outputs:volume>
-                            def Shader "Shader"
+                            over "Shader"
                             {
-                                uniform token info:implementationSource = "sourceAsset"
-                                asset info:wesl:sourceAsset = @../shaders/entry_glow.wesl@
-                                float inputs:peak_heating_w_m2 = 181400.0
-                                float inputs:peak_tile_k = 1376.0
-                                float inputs:attack_deg = 51.0
-                                float inputs:heating_w_m2 = 0.0
-                                float inputs:tile_k = 0.0
-                                token outputs:volume
+                                float inputs:length_m = 52.1
+                                float inputs:nose_m = 13.6
                             }
                         }
-                    }
-                    def Cube "Bounds" (
-                        prepend apiSchemas = ["MaterialBindingAPI"]
-                    )
-                    {
-                        double size = 1
-                        float3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]
-                        double3 xformOp:translate = (0.0, -16.0, 33.0)
-                        double3 xformOp:scale = (32.0, 108.0, 90.0)
-                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
-                        uniform token purpose = "render"
-                        rel material:binding = </Return/Stack/Ship/Body/Reentry/Looks/Gas>
-                        custom double inputs:heating_w_m2
-                        double inputs:heating_w_m2.connect = </Return/ShipFlight.outputs:heating_w_m2>
-                        custom double inputs:tile_k
-                        double inputs:tile_k.connect = </Return/HeatShield.outputs:surface_k>
                     }
                 }
             }
@@ -308,19 +301,27 @@ def Xform "Return" (
             }
         }
     }
-    def Scope "HeatShield" (
+    def Scope "ReentryAir" (
         prepend apiSchemas = ["LunCoProgramAPI"]
     )
     {
         uniform token info:implementationSource = "sourceAsset"
-        uniform asset info:sourceAsset = @../models/HeatShield.mo@
-        double inputs:heating_w_m2.connect = </Return/ShipFlight.outputs:heating_w_m2>
-        double inputs:pace.connect = </Return/ShipFlight.outputs:pace>
-        double outputs:surface_k
-        double outputs:steel_k
-        double outputs:largest_surface_k
-        double outputs:largest_steel_k
-        double outputs:absorbed_w_m2
+        uniform asset info:sourceAsset = @../models/ReentryAir.mo@
+        double inputs:speed_mps.connect = </Return/ShipFlight.outputs:speed_mps>
+        double inputs:dynamic_pressure_pa.connect = </Return/ShipFlight.outputs:dynamic_pressure_pa>
+        double inputs:velocity_x_mps.connect = </Return/ShipFlight.outputs:velocity_x_mps>
+        double inputs:nose_x.connect = </Return/ShipFlight.outputs:nose_x>
+        double inputs:back_x.connect = </Return/ShipFlight.outputs:back_x>
+        double inputs:velocity_y_mps.connect = </Return/ShipFlight.outputs:velocity_y_mps>
+        double inputs:nose_y.connect = </Return/ShipFlight.outputs:nose_y>
+        double inputs:back_y.connect = </Return/ShipFlight.outputs:back_y>
+        double inputs:velocity_z_mps.connect = </Return/ShipFlight.outputs:velocity_z_mps>
+        double inputs:nose_z.connect = </Return/ShipFlight.outputs:nose_z>
+        double inputs:back_z.connect = </Return/ShipFlight.outputs:back_z>
+        double outputs:density_kgm3
+        double outputs:across_mps
+        double outputs:nose_mps
+        double outputs:back_mps
     }
     def Xform "Above"
     {

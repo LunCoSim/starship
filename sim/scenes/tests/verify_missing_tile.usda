@@ -20,8 +20,20 @@ def Xform "Return" (
             uniform asset info:sourceAsset = @../../scripts/tests/verify_missing_tile.rhai@
         }
     }
-    over "HeatShield"
+    over "Stack"
     {
-        custom double parameters:thickness_m = 0.0
+        over "Ship"
+        {
+            over "Body"
+            {
+                over "Reentry"
+                {
+                    over "Shield"
+                    {
+                        custom double parameters:tile_fitted = 0.0
+                    }
+                }
+            }
+        }
     }
 }

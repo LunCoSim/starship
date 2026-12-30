@@ -109,7 +109,7 @@ fn show(f, booster, ship) {
         view_two: #{ Text: "Pad" }, view_three: #{ Text: "Globe" }
     };
     if this.world == "/Return" && f.phase_out > 5.5 {
-        let heat = ports(find_path("/Return/HeatShield"), ["surface_k", "steel_k"]);
+        let heat = ports(find_path("/Return/Stack/Ship/Body/Reentry/Shield"), ["surface_k", "steel_k"]);
         if heat.steel_k != () {
             values.arms_label = #{ Text: "Tile face" }; values.arms = #{ Text: fixed(heat.surface_k - 273.15, 0) + " C" };
             values.rails_label = #{ Text: "Steel behind it" }; values.rails = #{ Text: fixed(heat.steel_k - 273.15, 0) + " C" };

@@ -8,7 +8,8 @@ model Launch "Liftoff to the booster's handover, the ship riding along and then 
     carrier_y_m = booster.place_y_m, carrier_vy_mps = booster.velocity_y_mps, carrier_nose_y = booster.nose_y, carrier_heading_y = booster.heading_y,
     carrier_z_m = booster.place_z_m, carrier_vz_mps = booster.velocity_z_mps, carrier_nose_z = booster.nose_z, carrier_heading_z = booster.heading_z);
   // Picture only: the fog off the booster's tanks and the shape of its flame, as the launch scene wires them.
-  TankFog fog(propellant_kg = booster.propellant_kg, air_pressure_pa = booster.air_pressure_pa, height_m = booster.height_m, speed_mps = booster.speed_mps, mach = booster.mach);
+  FogAir damp(propellant_kg = booster.propellant_kg, height_m = booster.height_m);
+  LunCo.Effects.ColdWallFog fog(wetted = damp.wetted, air_k = damp.air_k, air_pressure_pa = booster.air_pressure_pa, speed = booster.speed_mps, wind_x = -3, wind_z = 2);
   EnginePlume plume(engines = booster.flame_engines, thrust_n = booster.flame_thrust_n, air_pressure_pa = booster.air_pressure_pa, ground_m = booster.height_m, nozzle_below_m = 27);
 end Launch;
 
@@ -22,5 +23,8 @@ end Coast;
 
 model Return "The ship from orbit to its landing scene, and the tile at its hottest place"
   ShipFlight ship(start_clock_s = 77706.519, start_x_m = 962518.9, start_y_m = -12927152.9, start_z_m = 542039.1, start_vx_mps = -7244.455, start_vy_mps = -1069.294, start_vz_mps = -146.719, start_phase = 4, payload_kg = 0, propellant_start_kg = 32892);
-  HeatShield shield(heating_w_m2 = ship.heating_w_m2, pace = ship.pace);
+  ReentryAir wind(speed_mps = ship.speed_mps, dynamic_pressure_pa = ship.dynamic_pressure_pa, velocity_x_mps = ship.velocity_x_mps, velocity_y_mps = ship.velocity_y_mps, velocity_z_mps = ship.velocity_z_mps,
+    nose_x = ship.nose_x, nose_y = ship.nose_y, nose_z = ship.nose_z, back_x = ship.back_x, back_y = ship.back_y, back_z = ship.back_z);
+  LunCo.Effects.EntryShockLayer air(density = wind.density_kgm3, velocity_x = wind.across_mps, velocity_y = wind.nose_mps, velocity_z = wind.back_mps);
+  LunCo.Effects.HeatShieldTile shield(heating_w_m2 = air.heating_w_m2, pace = ship.pace);
 end Return;

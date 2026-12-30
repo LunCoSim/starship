@@ -410,62 +410,31 @@ def Xform "BoosterCatch" (
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
         }
     }
-    def Scope "GroundDust" (
-        prepend apiSchemas = ["LunCoProgramAPI"]
+    def Xform "Dust" (
+        prepend references = @lunco://components/environment/ground_cloud.usda@</GroundCloud>
     )
     {
-        uniform token info:implementationSource = "sourceAsset"
-        uniform asset info:sourceAsset = @../models/GroundDust.mo@
-        custom double parameters:full_thrust_n = 26000000.0
-        custom double parameters:rise_s = 2.0
-        double inputs:thrust_n.connect = </BoosterCatch/Vehicle/Engines.outputs:thrust_n>
-        double inputs:height_m.connect = </BoosterCatch/Vehicle/Guidance.outputs:height_to_catch_m>
-        double outputs:dust
-    }
-    def Xform "Dust"
-    {
-        double3 xformOp:translate = (0.0, 0.0, 0.0)
-        uniform token[] xformOpOrder = ["xformOp:translate"]
-        def Scope "Looks"
+        over "Growth"
         {
-            def Material "Gas"
+            custom double parameters:full_thrust_n = 26000000.0
+            custom double parameters:rise_s = 2.0
+            custom double parameters:flame_luminance_cd_m2 = 123000.0
+            double inputs:thrust_n.connect = </BoosterCatch/Vehicle/Engines.outputs:thrust_n>
+            double inputs:height_m.connect = </BoosterCatch/Vehicle/Guidance.outputs:height_to_catch_m>
+        }
+        over "Looks"
+        {
+            over "Gas"
             {
-                token outputs:volume.connect = </BoosterCatch/Dust/Looks/Gas/Shader.outputs:volume>
-                def Shader "Shader"
+                over "Shader"
                 {
-                    uniform token info:implementationSource = "sourceAsset"
-                    asset info:wesl:sourceAsset = @../shaders/smoke.wesl@
-                    float inputs:bound_m = 420.0
-                    float inputs:top_m = 150.0
-                    float inputs:sand = 0.3
-                    float inputs:full_thrust_n = 26000000.0
-                    float inputs:dust = 0.0
-                    float inputs:thrust_n = 0.0
-                    float inputs:splash_m = 0.0
-                    float inputs:jet_m = 0.0
-                    token outputs:volume
+                    float inputs:far_share = 0.3
                 }
             }
         }
-        def Cylinder "Bounds" (
-            prepend apiSchemas = ["MaterialBindingAPI"]
-        )
+        over "Bound"
         {
-            uniform token axis = "Y"
-            double radius = 420.0
-            double height = 150.0
-            float3[] extent = [(-420.0, -75.0, -420.0), (420.0, 75.0, 420.0)]
-            double3 xformOp:translate = (0.0, 75.0, 0.0)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-            uniform token purpose = "render"
-            rel material:binding = </BoosterCatch/Dust/Looks/Gas>
-            custom double inputs:dust
-            double inputs:dust.connect = </BoosterCatch/GroundDust.outputs:dust>
-            custom double inputs:thrust_n
-            double inputs:thrust_n.connect = </BoosterCatch/Vehicle/Engines.outputs:thrust_n>
-            custom double inputs:splash_m
             double inputs:splash_m.connect = </BoosterCatch/Vehicle/Plume.outputs:splash_m>
-            custom double inputs:jet_m
             double inputs:jet_m.connect = </BoosterCatch/Vehicle/Plume.outputs:radius_m>
         }
     }

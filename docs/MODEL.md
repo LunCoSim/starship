@@ -35,7 +35,7 @@ is by then.
 | `LaunchFlight.mo` | Both stages to staging, then the booster: boostback, fall, steering to the pad |
 | `ShipFlight.mo` | The ship: riding on the booster, burn to orbit, insertion, deorbit burn, reentry, belly-first fall |
 | `OrbitCoast.mo` | The orbits: how the Earth's bulge turns them, the payload leaving |
-| `HeatShield.mo` | Temperature through one tile and the steel behind it, at the hottest place |
+| `HeatShieldTile` of LunCoSim's `LunCo.Effects` | Temperature through one tile and the steel behind it, at the hottest place |
 
 The flights move a point mass in three dimensions over a round, turning Earth with
 the pull of its bulge (J2) and the US Standard Atmosphere 1976. The nose angle is set by guidance, not by torques.
@@ -62,16 +62,17 @@ of five layers, which radiates most of it away, and the rest warms the steel.
 
 ### Picture only
 
-The shaders in `sim/shaders` draw what the models compute, and no model reads them.
-Their colours, and the brightness at full thrust and at the largest heating, are set by eye.
+The shaders in `sim/shaders` and the effects of LunCoSim's library (`components/environment`) draw what the
+models compute, and no flight model reads them. Their colours and the brightness at full thrust are set by eye.
 
-| Shader | Draws | Follows |
+| Shader or effect | Draws | Follows |
 |---|---|---|
-| `entry_glow.wesl` | Glowing air on the tiled side, wake, hot tiles | `ShipFlight.heating_w_m2` and `HeatShield.surface_k` |
+| Library's `entry_glow.usda` | Glowing air on the tiled side, wake, hot tiles; its `Shield` is the tile of the heat check. The hull is a round body with a pointed nose, without flaps | `ReentryAir.mo`: air density and the ship's velocity in its own axes, from `ShipFlight.mo` |
 | `flame.wesl` | Engine flames: narrow with shock diamonds near the ground, a fan in space; the flame ends where it meets the ground | Engines that burn and thrust of the stage's flight model; its shape from `EnginePlume.mo` |
 | `hull_steel.wesl`, `heat_tiles.wesl` | Welded rings with a plain mirror picture of sky and ground, frost over the tanks, hexagonal tiles | Frost: propellant and air pressure of the stage's flight model |
-| `smoke.wesl` | Dust and steam round the mount at liftoff and at a catch, and the flame that spreads over the ground under them | `GroundDust.dust`, the stage's thrust, and `EnginePlume.splash_m` and `radius_m` |
-| `mist.wesl` | Fog off the frosted hulls on the way up | `TankFog.mo` of each stage |
+| Library's `ground_cloud.usda` | Dust and steam round the mount at liftoff and at a catch, and the flame that spreads over the ground under them | The stage's thrust and height, and `EnginePlume.splash_m` and `radius_m` |
+| Library's `vent_puff.usda` | Cold gas let out of the ship's tanks in the landing burn | Throttle of `LandingEngines.mo` |
+| Library's `tank_fog.usda` | Fog off the frosted hulls on the way up | `FogAir.mo` of each stage, and the air pressure and speed of the booster's flight |
 
 Each stage has one flame and the ship one glow. A connection in the scene carries the
 model's value to the shader at every step, so the picture changes as smoothly as the
@@ -81,17 +82,17 @@ material is bound to, for a value that the material declares.
 The sky, the stars and the haze are LunCoSim's own air of the Earth, which the scenes name.
 
 The gases are volumes: a material on `outputs:volume` that fills a plain cylinder or, for the
-entry glow, a box. Their shaders give physical light. The flames and the glow were judged by
+entry glow, a sphere. Their shaders give physical light. The flames were judged by
 eye with the scenes' camera (f/11, 1/250 s, ISO 100), where a value of 1 is 36300 cd/m²: that
 is `luminance_cd_m2`. Cloud, vapour and fog are lit by the scene's sun: in full light they
-are as bright as a white surface that faces it. Cloud and fog take their shapes from LunCoSim's
-`smoke_field.wesl` and `mist_field.wesl`.
+are as bright as a white surface that faces it. `EntryShockLayer` of the library turns the heating into
+the luminance of the hot air.
 
 For the path tracer each gas is a function of the place (`medium_at`). It leaves out the
 glow of the hot tiles and the white discs in the engines' mouths, which are surfaces and no
-gas. No model gives a clock for the gases' patterns that runs with the picture: the flights'
-own clocks run faster in time-lapse. In the rasterizer the patterns move with the scene's
-time, and in the path tracer they stand still.
+gas. The models of the library's effects also move their patterns, in both renderers. No model gives the
+flames a clock that runs with the picture: the flights' own clocks run faster in time-lapse. In the
+rasterizer the flames' patterns move with the scene's time, and in the path tracer they stand still.
 
 Two models work out what two of these shaders draw. Like the shaders they put no force on
 anything, and no other model reads them.
@@ -127,7 +128,7 @@ liftoff, with the nozzles 180 m up, it no longer reaches the ground. Three landi
 at 73 % give a core of 39 m and a flame of 51 m. `flame.wesl` draws no flame longer than its
 mesh (190 m for the booster), so in thin air only the width follows the model.
 
-**Fog off the tanks.** `TankFog.mo` works out the fog that damp air makes on a frosted tank
+**Fog off the tanks.** The library's `ColdWallFog` works out the fog that damp air makes on a frosted tank
 wall, as breath does on a cold day. Air that touches the frost (110 K) is cooled right
 down and leaves its water there. Mixed with the air round it, it gives air that is colder
 but still carries most of its water, and what that air cannot hold as vapour condenses
@@ -149,7 +150,7 @@ stopped against the hull is warmed by its own speed. For the booster (columns `f
 | Lasts past the wall (m) | 31 | 13 | 6 | 3 | 1.6 | |
 
 A natural fog holds 0.05 to 0.5 g/m³, so this one is far thicker, as the white streams
-off a fuelled rocket are. `mist.wesl` draws the layer (docs in the file) and a breeze that
+off a fuelled rocket are. The library's `mist.wesl` draws the layer and a breeze that
 carries the fog off one side.
 
 - **Flame.** Its radius goes with the square root of the engines that burn (the exit
@@ -169,11 +170,8 @@ carries the fog off one side.
   rasterizer the lamp in the flame gives `flame_light_lm`: 0.02 % of the jet power
   as light, 200 lm for each watt of it, the values of LunCoSim's
   `LunCo.Propulsion.PlumePhotometry`.
-- **Glow.** The air shines in proportion to the heating, full at 181.4 kW/m². The tiles
-  shine as a black body at their outer face's temperature (Wien's law at 610, 550 and
-  465 nm), with the colour of 1376 K at the peak. Both peaks are this flight's, from
-  `tools/openmodelica/run.sh Return`; after a change to the return, read them again and
-  set `PEAK_HEATING` and `PEAK_TILE` in `tools/build_scenes.py`.
+- **Glow.** The air shines in proportion to the heating. The tiles shine as a black body at
+  their outer face's temperature, less where the stream meets them at an angle.
 
 **Known fault: the ground jitters at high speed.** LunCoSim smooths a scripted object
 between two steps, but not in a step that takes it into another cell of its 2 km grid
@@ -253,7 +251,7 @@ to [REFERENCES.md](REFERENCES.md).
 | Shade inside the dust cloud | The cloud between a point and the sun, summed over three steps that end 8 m, 24 m and 56 m away | By eye: one look 30 m away gave shade with straight edges |
 | Steel's mirror picture | Blue sky, pale horizon, dark ground; 17000 cd/m² | By eye; the surroundings are not drawn again for it |
 | Launch site's concrete, mount, flame trench, blast walls, pipe racks, tank saddles and walkways | 142 m by 176 m of concrete with joints every 12 m. The mount is a block of concrete, closed to the north, east and west; the flame leaves to the south down a ramp between walls that slope from 11 m to the ground over 47 m. Black walls up to 8.5 m high along the west side, with a gap for the road. Black pipe racks and a dark shed by the tanks; upright tanks 24 m high | By eye from two pictures of Pad 2 with the ship in the arms (38); the tanks' places and sizes are the mapped ones. Which way the real trench leaves the mount was read from one picture only |
-| Dust and steam at liftoff and at a catch (`GroundDust.mo`, `smoke.wesl`) | Liftoff: full cloud at the thrust of 33 engines, builds in 4 s, spreads to 300 m and 140 m high, mostly sand-coloured. Booster catch: full cloud at 2.6e7 N, mostly white steam. Ship catch: full cloud at 2.4e8 N, so only wisps (its engines are some 100 m up). Exhaust reaches the ground from 320 m; the cloud thins in 16 s. Seen from the side the flame inside the cloud is hidden; seen from above, down the jet, it shows, and the jet keeps a shaft of 3 jet radii clear. While the flame reaches the ground the cloud glows from inside as far as the flame spreads | By eye from films of Flight 10's liftoff and Flight 16's catches (references 22, 23). Picture only: it puts no force on anything |
+| Dust and steam at liftoff and at a catch (library's `GroundCloud`, `smoke.wesl`) | Liftoff: full cloud at the thrust of 33 engines, builds in 4 s, spreads to 300 m and 140 m high, mostly sand-coloured. Booster catch: full cloud at 2.6e7 N, mostly white steam. Ship catch: full cloud at 2.4e8 N, so only wisps (its engines are some 100 m up). Exhaust reaches the ground from 320 m; the cloud thins in 16 s. Seen from the side the flame inside the cloud is hidden; seen from above, down the jet, it shows, and the jet keeps a shaft of 3 jet radii clear. While the flame reaches the ground the cloud glows from inside as far as the flame spreads | By eye from films of Flight 10's liftoff and Flight 16's catches (references 22, 23). Picture only: it puts no force on anything |
 | Steel's mirror picture | Bright line at the horizon, blue above, dark land below, smooth, with only a trace of the rings of sheet | By eye from photographs of the stages |
 | Tower's sections, decks, lift, hoist frame, lightning rod and the lattice of the fuelling arm | Eight sections of 17.25 m with both diagonals, rod to 163 m | By eye from photographs; height and footprint are the mapped ones |
 | Colours of the tower, arms and mount | Mid-grey lattice, dark grey arms and carriage (the arms open trusses, as films from below show them: reference 39), galvanised decks and stairs, pale sheets in two tones round the lowest 57.5 m and the top 16 m, three bright pipes up the west side; mount of pale concrete with a ring of steel | By eye from pictures of Pad 2 (38); the arms and the fuelling arm also from 30 |
@@ -266,9 +264,9 @@ to [REFERENCES.md](REFERENCES.md).
 | Plume in thin air | Pale core, violet body, cyan edge, streaks | By eye from films |
 | Catch fittings | Ship: a wedge on each side of the nose, flat below, 1.5 m wide at the hull and 0.55 m at its end, 0.5 m off the hull, 39.5 m above the base. Booster: no pins of its own; a pad under the root of each side fin | After the estimates of reference 33 (ship: 0.44 m off the hull at about 39.5 m; a V3 booster is carried under its two catch fins). The places are those of `CatchArms.mo` |
 | Frost on the tanks (`hull_steel.wesl`) | White over the tanks' length (booster -23.5 to 38 m, ship -17 to 9 m along the hull) while a stage holds more than 30 % of its propellant, gone below 2 %; a quarter of it is left in thin air (below 200 Pa); a thin frost at any time | By eye from the same films: the stack is white at liftoff and bare steel at the catches. The share of propellant is the flight model's |
-| Air at the pad for the fog (`TankFog.mo`) | 22 °C, 65 % relative humidity at every height, 6.5 K colder for each km; a breeze of 3.6 m/s across the hull | Assumed: a usual December afternoon there (reference 29). The flight model itself flies in the standard atmosphere, without wind |
+| Air at the pad for the fog (`FogAir.mo`) | 22 °C, 65 % relative humidity at every height, 6.5 K colder for each km; a breeze of 3.6 m/s across the hull | Assumed: a usual December afternoon there (reference 29). The flight model itself flies in the standard atmosphere, without wind |
 | Frost's surface; mix with the most fog; widening of the fog past the wall | 110 K; 35 % of fully cooled air; 0.1 m for each metre, 0.25 where the breeze carries it off | Assumed: a little above the boiling points of oxygen (90 K) and methane (112 K); the peak of the mixing curve for air this damp; usual for a jet along a wall and for one in a cross wind |
-| Fog in the layer (`TankFog.mo`, `mist.wesl`) | Rides at 0.3 of Eckert and Jackson's reference speed; most at the wall and none beyond the share `edge` of the layer, with power 1.3; the layer thickens with power 0.7 of the distance down the wall | Fitted to that layer's profiles of speed and temperature (seventh root). The billows and wisps are noise, sized by eye |
+| Fog in the layer (library's `ColdWallFog`, `mist.wesl`) | Rides at 0.3 of Eckert and Jackson's reference speed; most at the wall and none beyond the share `edge` of the layer, with power 1.3; the layer thickens with power 0.7 of the distance down the wall | Fitted to that layer's profiles of speed and temperature (seventh root). The billows and wisps are noise, sized by eye |
 | Light lost in the fog | Kunkel's fit used up to 10 g/m³ | It was measured in natural fogs, up to about 0.5 g/m³ |
 | Flame's motion | Eddies at 300 m/s, streaks at 1400 and 2100 m/s, flicker of a tenth | By eye |
 | Fins and flaps in the far flight | 20 degrees at a nose turn of 0.06 rad/s | Chosen: they show the steering the point-mass model does; it has no surfaces of its own |
@@ -289,7 +287,7 @@ to [REFERENCES.md](REFERENCES.md).
 | Ground within 300 m of the mount | The aerial picture (1 m a pixel) enlarged to 0.15 m a pixel, with grain 0.3 m, 1.1 m, 4.5 m and 17 m across that makes it up to a third lighter or darker | Noise, by eye (`tools/ground_bake.py`): it adds no knowledge of the place, only keeps the ground from being a smear under a camera near it |
 | Ground pictures' direction | North at the top row of each picture, with texture coordinates as USD has them (`t = 0` at the bottom row) | USD. LunCoSim builds without the fix of its task 2bbc8405 read `t` from the top and draw the ground mirrored north to south |
 | Light from a flame | 0.02 % of the jet power, 200 lm/W | LunCoSim's `PlumePhotometry` defaults |
-| Light of the hot air | In proportion to the heating | Chosen; the true light rises faster with speed |
+| Light of the hot air | 0.27 % of the heating, at 100 lm/W; none below 2 km/s, in full above 4 km/s | Defaults of the library's `EntryShockLayer`, by eye; the true light rises faster with speed |
 
 ### Far flight
 

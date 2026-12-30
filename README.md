@@ -40,7 +40,7 @@ Clips: [launch and staging](media/launch.mp4), [reentry](media/reentry.mp4), [bo
 
 1. Install the newest nightly build of LunCoSim from the
    [downloads page](https://github.com/LunCoSim/lunco-sim-updates#readme).
-   The twin was tested with 0.6.0-nightly.184.1.
+   It needs LunCoSim's part library 2.5.0 or later: a nightly build published after 30 December 2026.
 2. Download this repository (**Code > Download ZIP**, then unpack it) or run
    `git clone https://github.com/LunCoSim/starship.git`.
 3. In LunCoSim choose **File > Open Folder/Twin...** and pick the folder with
@@ -93,7 +93,7 @@ light ship. Two cases must be reported as failures: a ship whose engines do not
 light, and a missing heat shield tile.
 
 `tools/openmodelica/run.sh Booster` (or `Ship`, `Launch`, `Orbit`, `Coast`, `Return`) flies the same models in
-OpenModelica as an independent check.
+OpenModelica as an independent check. Set `LUNCO` to the folder `assets/models/LunCo` of a LunCoSim checkout first.
 
 ## Licence
 

@@ -117,25 +117,17 @@ def Xform "Launch" (
         double outputs:splash_m
         double outputs:burn_off
     }
-    def Scope "BoosterFog" (
+    def Scope "BoosterFogAir" (
         prepend apiSchemas = ["LunCoProgramAPI"]
     )
     {
         uniform token info:implementationSource = "sourceAsset"
-        uniform asset info:sourceAsset = @../models/TankFog.mo@
+        uniform asset info:sourceAsset = @../models/FogAir.mo@
         custom double parameters:full_kg = 2845187.3766
-        custom double parameters:wall_m = 61.5
         double inputs:propellant_kg.connect = </Launch/BoosterFlight.outputs:propellant_kg>
-        double inputs:air_pressure_pa.connect = </Launch/BoosterFlight.outputs:air_pressure_pa>
         double inputs:height_m.connect = </Launch/BoosterFlight.outputs:height_m>
-        double inputs:speed_mps.connect = </Launch/BoosterFlight.outputs:speed_mps>
-        double inputs:mach.connect = </Launch/BoosterFlight.outputs:mach>
-        double outputs:fog_per_m
-        double outputs:water_gm3
-        double outputs:layer_m
-        double outputs:stream_mps
-        double outputs:edge
-        double outputs:trail_m
+        double outputs:wetted
+        double outputs:air_k
     }
     def Scope "ShipFlight" (
         prepend apiSchemas = ["LunCoProgramAPI"]
@@ -248,25 +240,17 @@ def Xform "Launch" (
         double outputs:splash_m
         double outputs:burn_off
     }
-    def Scope "ShipFog" (
+    def Scope "ShipFogAir" (
         prepend apiSchemas = ["LunCoProgramAPI"]
     )
     {
         uniform token info:implementationSource = "sourceAsset"
-        uniform asset info:sourceAsset = @../models/TankFog.mo@
+        uniform asset info:sourceAsset = @../models/FogAir.mo@
         custom double parameters:full_kg = 1036488.1
-        custom double parameters:wall_m = 26.0
         double inputs:propellant_kg.connect = </Launch/ShipFlight.outputs:propellant_kg>
-        double inputs:air_pressure_pa.connect = </Launch/BoosterFlight.outputs:air_pressure_pa>
         double inputs:height_m.connect = </Launch/BoosterFlight.outputs:height_m>
-        double inputs:speed_mps.connect = </Launch/BoosterFlight.outputs:speed_mps>
-        double inputs:mach.connect = </Launch/BoosterFlight.outputs:mach>
-        double outputs:fog_per_m
-        double outputs:water_gm3
-        double outputs:layer_m
-        double outputs:stream_mps
-        double outputs:edge
-        double outputs:trail_m
+        double outputs:wetted
+        double outputs:air_k
     }
     def Xform "Rig"
     {
@@ -373,7 +357,7 @@ def Xform "Launch" (
                             custom double inputs:burn_off
                             double inputs:burn_off.connect = </Launch/BoosterPlume.outputs:burn_off>
                             custom double inputs:veil
-                            double inputs:veil.connect = </Launch/GroundDust.outputs:dust>
+                            double inputs:veil.connect = </Launch/Dust/Growth.outputs:level>
                         }
                         def SphereLight "Light" (
                             prepend apiSchemas = ["ShadowAPI", "LunCoLightAPI"]
@@ -391,55 +375,41 @@ def Xform "Launch" (
                             uniform token[] xformOpOrder = ["xformOp:translate"]
                         }
                     }
-                    def Xform "Mist"
+                    def Xform "Mist" (
+                        prepend references = @lunco://components/environment/tank_fog.usda@</TankFog>
+                    )
                     {
-                        double3 xformOp:translate = (0.0, 0.0, 0.0)
+                        double3 xformOp:translate = (0.0, -23.5, 0.0)
                         uniform token[] xformOpOrder = ["xformOp:translate"]
-                        def Scope "Looks"
+                        over "Fog"
                         {
-                            def Material "Gas"
+                            custom double parameters:wall_m = 61.5
+                            double inputs:wind_x = -3.0
+                            double inputs:wind_z = 2.0
+                            double inputs:wetted.connect = </Launch/BoosterFogAir.outputs:wetted>
+                            double inputs:air_k.connect = </Launch/BoosterFogAir.outputs:air_k>
+                            double inputs:air_pressure_pa.connect = </Launch/BoosterFlight.outputs:air_pressure_pa>
+                            double inputs:speed.connect = </Launch/BoosterFlight.outputs:speed_mps>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
                             {
-                                token outputs:volume.connect = </Launch/Rig/Stack/Booster/Body/Mist/Looks/Gas/Shader.outputs:volume>
-                                def Shader "Shader"
+                                over "Shader"
                                 {
-                                    uniform token info:implementationSource = "sourceAsset"
-                                    asset info:wesl:sourceAsset = @../shaders/mist.wesl@
                                     float inputs:wall_m = 61.5
                                     float inputs:below_m = 3.0
-                                    float inputs:bound_m = 15.0
-                                    float inputs:wind_x_mps = -3.0
-                                    float inputs:wind_z_mps = 2.0
-                                    float inputs:fog_per_m = 0.0
-                                    float inputs:layer_m = 0.0
-                                    float inputs:stream_mps = 0.0
-                                    float inputs:edge = 0.0
-                                    float inputs:trail_m = 0.0
-                                    token outputs:volume
                                 }
                             }
                         }
-                        def Cylinder "Bounds" (
-                            prepend apiSchemas = ["MaterialBindingAPI"]
-                        )
+                        over "Bound"
                         {
                             uniform token axis = "Y"
                             double radius = 15.0
                             double height = 64.5
                             float3[] extent = [(-15.0, -32.25, -15.0), (15.0, 32.25, 15.0)]
-                            double3 xformOp:translate = (0.0, 5.75, 0.0)
+                            double3 xformOp:translate = (0.0, 29.25, 0.0)
                             uniform token[] xformOpOrder = ["xformOp:translate"]
-                            uniform token purpose = "render"
-                            rel material:binding = </Launch/Rig/Stack/Booster/Body/Mist/Looks/Gas>
-                            custom double inputs:fog_per_m
-                            double inputs:fog_per_m.connect = </Launch/BoosterFog.outputs:fog_per_m>
-                            custom double inputs:layer_m
-                            double inputs:layer_m.connect = </Launch/BoosterFog.outputs:layer_m>
-                            custom double inputs:stream_mps
-                            double inputs:stream_mps.connect = </Launch/BoosterFog.outputs:stream_mps>
-                            custom double inputs:edge
-                            double inputs:edge.connect = </Launch/BoosterFog.outputs:edge>
-                            custom double inputs:trail_m
-                            double inputs:trail_m.connect = </Launch/BoosterFog.outputs:trail_m>
                         }
                     }
                 }
@@ -575,55 +545,41 @@ def Xform "Launch" (
                             uniform token[] xformOpOrder = ["xformOp:translate"]
                         }
                     }
-                    def Xform "Mist"
+                    def Xform "Mist" (
+                        prepend references = @lunco://components/environment/tank_fog.usda@</TankFog>
+                    )
                     {
-                        double3 xformOp:translate = (0.0, 0.0, 0.0)
+                        double3 xformOp:translate = (0.0, -17.0, 0.0)
                         uniform token[] xformOpOrder = ["xformOp:translate"]
-                        def Scope "Looks"
+                        over "Fog"
                         {
-                            def Material "Gas"
+                            custom double parameters:wall_m = 26.0
+                            double inputs:wind_x = -3.0
+                            double inputs:wind_z = 2.0
+                            double inputs:wetted.connect = </Launch/ShipFogAir.outputs:wetted>
+                            double inputs:air_k.connect = </Launch/ShipFogAir.outputs:air_k>
+                            double inputs:air_pressure_pa.connect = </Launch/BoosterFlight.outputs:air_pressure_pa>
+                            double inputs:speed.connect = </Launch/BoosterFlight.outputs:speed_mps>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
                             {
-                                token outputs:volume.connect = </Launch/Rig/Stack/Ship/Body/Mist/Looks/Gas/Shader.outputs:volume>
-                                def Shader "Shader"
+                                over "Shader"
                                 {
-                                    uniform token info:implementationSource = "sourceAsset"
-                                    asset info:wesl:sourceAsset = @../shaders/mist.wesl@
                                     float inputs:wall_m = 26.0
                                     float inputs:below_m = 2.0
-                                    float inputs:bound_m = 15.0
-                                    float inputs:wind_x_mps = -3.0
-                                    float inputs:wind_z_mps = 2.0
-                                    float inputs:fog_per_m = 0.0
-                                    float inputs:layer_m = 0.0
-                                    float inputs:stream_mps = 0.0
-                                    float inputs:edge = 0.0
-                                    float inputs:trail_m = 0.0
-                                    token outputs:volume
                                 }
                             }
                         }
-                        def Cylinder "Bounds" (
-                            prepend apiSchemas = ["MaterialBindingAPI"]
-                        )
+                        over "Bound"
                         {
                             uniform token axis = "Y"
                             double radius = 15.0
                             double height = 28.0
                             float3[] extent = [(-15.0, -14.0, -15.0), (15.0, 14.0, 15.0)]
-                            double3 xformOp:translate = (0.0, -5.0, 0.0)
+                            double3 xformOp:translate = (0.0, 12.0, 0.0)
                             uniform token[] xformOpOrder = ["xformOp:translate"]
-                            uniform token purpose = "render"
-                            rel material:binding = </Launch/Rig/Stack/Ship/Body/Mist/Looks/Gas>
-                            custom double inputs:fog_per_m
-                            double inputs:fog_per_m.connect = </Launch/ShipFog.outputs:fog_per_m>
-                            custom double inputs:layer_m
-                            double inputs:layer_m.connect = </Launch/ShipFog.outputs:layer_m>
-                            custom double inputs:stream_mps
-                            double inputs:stream_mps.connect = </Launch/ShipFog.outputs:stream_mps>
-                            custom double inputs:edge
-                            double inputs:edge.connect = </Launch/ShipFog.outputs:edge>
-                            custom double inputs:trail_m
-                            double inputs:trail_m.connect = </Launch/ShipFog.outputs:trail_m>
                         }
                     }
                 }
@@ -649,62 +605,31 @@ def Xform "Launch" (
             }
         }
     }
-    def Scope "GroundDust" (
-        prepend apiSchemas = ["LunCoProgramAPI"]
+    def Xform "Dust" (
+        prepend references = @lunco://components/environment/ground_cloud.usda@</GroundCloud>
     )
     {
-        uniform token info:implementationSource = "sourceAsset"
-        uniform asset info:sourceAsset = @../models/GroundDust.mo@
-        custom double parameters:full_thrust_n = 76000000.0
-        custom double parameters:rise_s = 4.0
-        double inputs:thrust_n.connect = </Launch/BoosterFlight.outputs:thrust_n>
-        double inputs:height_m.connect = </Launch/BoosterFlight.outputs:height_m>
-        double outputs:dust
-    }
-    def Xform "Dust"
-    {
-        double3 xformOp:translate = (0.0, 0.0, 0.0)
-        uniform token[] xformOpOrder = ["xformOp:translate"]
-        def Scope "Looks"
+        over "Growth"
         {
-            def Material "Gas"
+            custom double parameters:full_thrust_n = 76000000.0
+            custom double parameters:rise_s = 4.0
+            custom double parameters:flame_luminance_cd_m2 = 123000.0
+            double inputs:thrust_n.connect = </Launch/BoosterFlight.outputs:thrust_n>
+            double inputs:height_m.connect = </Launch/BoosterFlight.outputs:height_m>
+        }
+        over "Looks"
+        {
+            over "Gas"
             {
-                token outputs:volume.connect = </Launch/Dust/Looks/Gas/Shader.outputs:volume>
-                def Shader "Shader"
+                over "Shader"
                 {
-                    uniform token info:implementationSource = "sourceAsset"
-                    asset info:wesl:sourceAsset = @../shaders/smoke.wesl@
-                    float inputs:bound_m = 420.0
-                    float inputs:top_m = 150.0
-                    float inputs:sand = 0.8
-                    float inputs:full_thrust_n = 76000000.0
-                    float inputs:dust = 0.0
-                    float inputs:thrust_n = 0.0
-                    float inputs:splash_m = 0.0
-                    float inputs:jet_m = 0.0
-                    token outputs:volume
+                    float inputs:far_share = 0.8
                 }
             }
         }
-        def Cylinder "Bounds" (
-            prepend apiSchemas = ["MaterialBindingAPI"]
-        )
+        over "Bound"
         {
-            uniform token axis = "Y"
-            double radius = 420.0
-            double height = 150.0
-            float3[] extent = [(-420.0, -75.0, -420.0), (420.0, 75.0, 420.0)]
-            double3 xformOp:translate = (0.0, 75.0, 0.0)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-            uniform token purpose = "render"
-            rel material:binding = </Launch/Dust/Looks/Gas>
-            custom double inputs:dust
-            double inputs:dust.connect = </Launch/GroundDust.outputs:dust>
-            custom double inputs:thrust_n
-            double inputs:thrust_n.connect = </Launch/BoosterFlight.outputs:thrust_n>
-            custom double inputs:splash_m
             double inputs:splash_m.connect = </Launch/BoosterPlume.outputs:splash_m>
-            custom double inputs:jet_m
             double inputs:jet_m.connect = </Launch/BoosterPlume.outputs:radius_m>
         }
     }

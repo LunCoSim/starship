@@ -29,12 +29,14 @@ def vec(v):
 def indent(text, n=1):
     return "\n".join(("    " * n + l if l else l) for l in text.strip("\n").split("\n"))
 
-def prim(kind, name, body="", api=(), refs=None, over=False):
+def prim(kind, name, body="", api=(), refs=None, over=False, variants=None):
     meta = []
     if api:
         meta.append("prepend apiSchemas = [%s]" % ", ".join(f'"{a}"' for a in api))
     if refs:
         meta.append(f"prepend references = {refs}")
+    if variants:
+        meta.append("variants = {\n" + "".join(f'    string {k} = "{v}"\n' for k, v in variants.items()) + "}")
     head = f'{"over" if over else "def " + kind if kind else "def"} "{name}"'
     if meta:
         head += " (\n" + indent("\n".join(meta)) + "\n)"
@@ -536,8 +538,8 @@ def vehicle(world, c):
         # The same cold gas round the engines, falling out of the skirt: picture only, by eye from films.
         # It clings to the skirt's rim on both sides and trails off it (reference 39).
         for name, side in (("SkirtVentEast", 1), ("SkirtVentWest", -1)):
-            body += volume(V, name, "smoke", cylinder(6, 0, 4), wires={"dust": f"{V}/Engines.outputs:throttle_out"}, at=(side*4.4, c["gimbal_y"] - 1.6, 0.6*side), rot=(0, 0, -side*112), bound_m=6, top_m=4, fire_luminance_cd_m2=0, thickness=0.03)
-        body += volume(V, "Vent", "smoke", cylinder(9, 0, 14), wires={"dust": f"{V}/Engines.outputs:throttle_out"}, at=(0, c["gimbal_y"] + 11, 4.4), rot=(90, 0, 0), bound_m=9, top_m=14, fire_luminance_cd_m2=0, thickness=0.02)
+            body += puff(name, f"{V}/Engines", 6, 4, 0.03, (side*4.4, c["gimbal_y"] - 1.6, 0.6*side), (0, 0, -side*112))
+        body += puff("Vent", f"{V}/Engines", 9, 14, 0.02, (0, c["gimbal_y"] + 11, 4.4), (90, 0, 0))
     body += camera("Onboard", c["onboard"][0], c["onboard"][1], 14) + camera("Fins", (10, c["length"]*0.5 + 24, 26), (-43, 21, 0), 18)
     return prim("Xform", "Vehicle", body, ["PhysicsRigidBodyAPI", "PhysicsMassAPI"])
 
@@ -553,7 +555,7 @@ def scene(name, c, doc):
     b += prim("Xform", "Starbase", "", refs="@../components/starbase_pad2.usda@</Starbase>")
     b += vehicle(W, c)
     # The catch is some 80 m up: the guidance counts height from there, which is near enough for the dust.
-    b += dust(W, f"{W}/Vehicle/Engines.outputs:thrust_n", f"{W}/Vehicle/Guidance.outputs:height_to_catch_m", f"{W}/Vehicle/Plume", c["dust_full_n"], 2.0, 0.3)
+    b += cloud(f"{W}/Vehicle/Engines.outputs:thrust_n", f"{W}/Vehicle/Guidance.outputs:height_to_catch_m", f"{W}/Vehicle/Plume", c["dust_full_n"], 2.0, 0.3)
     b += prim("Scope", "Display", 'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../scripts/display.rhai@\nuniform bool lunco:program:realtimeSafe = false\n', ["LunCoProgramAPI"])
     # LunCoSim draws an object that enters another grid cell a step ahead (Hyperdrive task in docs/MODEL.md);
     # under a plain parent the moving camera has no cell.
@@ -581,12 +583,8 @@ def cylinder(radius, low, high):
     """The bound of a gas: a cylinder on the Y axis, from `low` to `high`."""
     return "Cylinder", f'uniform token axis = "Y"\ndouble radius = {num(radius)}\ndouble height = {num(high - low)}\nfloat3[] extent = [{vec((-radius, (low - high)/2, -radius))}, {vec((radius, (high - low)/2, radius))}]\n' + xform((0, (low + high)/2, 0))
 
-def box(centre, size):
-    """The bound of a gas: a cube of size 1, scaled to `size`."""
-    return "Cube", "double size = 1\nfloat3[] extent = [(-0.5, -0.5, -0.5), (0.5, 0.5, 0.5)]\n" + xform(centre, None, size)
-
 def volume(W, name, file, bound, more="", y=0, wires=None, at=None, rot=None, lights=False, **inputs):
-    """A gas that fills `bound`, a `cylinder` or a `box`, fixed to the prim at `W` so that both always move together.
+    """A gas that fills `bound`, a `cylinder`, fixed to the prim at `W` so that both always move together.
     `wires` names the model outputs that set shader values while the scene runs. LunCoSim takes
     such a wire on the shape that the material is bound to, for a value that the material declares;
     until the model runs the value is 0, and the shader draws nothing.
@@ -596,13 +594,33 @@ def volume(W, name, file, bound, more="", y=0, wires=None, at=None, rot=None, li
     return prim("Xform", name, xform(at or (0, y, 0), rot) + prim("Scope", "Looks", shader(L, "Gas", file, "volume", **inputs, **{k: 0 for k in wires or {}}))
         + prim(kind, "Bounds", shape + 'uniform token purpose = "render"\n' + bind(f"{L}/Gas") + wired, ["MaterialBindingAPI"] + ["VolumeLightAPI"]*lights) + more)
 
-def dust(W, thrust, height, plume, full=7.6e7, rise=4.0, sand=0.8):
-    """Dust and steam round the mount: GroundDust.mo says how much, from a stage's thrust and height; smoke.wesl draws it.
-    `full` is the thrust that raises the whole cloud, `rise` the seconds it takes to build, and `sand` how much of it
-    is dust from the ground and how much steam from the water under the mount: all three by eye from films.
+EFFECTS = "@lunco://components/environment/"
+def values(inputs=None, wires=None, parameters=None, kind="double"):
+    """Values and connections that a scene gives a prim of a library component."""
+    return ("".join(f"custom double parameters:{k} = {float(v)!r}\n" for k, v in (parameters or {}).items()) + "".join(f"{kind} inputs:{k} = {num(v)}\n" for k, v in (inputs or {}).items())
+        + "".join(f"double inputs:{k}.connect = <{v}>\n" for k, v in (wires or {}).items()))
+
+def effect(name, asset, at=None, rot=None, looks=None, bound="", variant="", **models):
+    """A gas from LunCoSim's library: its model works out how much there is and its shader draws it.
+    `models` gives the values of the component's models, `looks` those of its shader and `bound` its bound's.
+    LunCoSim takes a wire to a shader's value on the bound."""
+    b = (xform(at, rot) if at else "") + "".join(prim("", k, v, over=True) for k, v in models.items())
+    if looks: b += prim("", "Looks", prim("", "Gas", prim("", "Shader", values(looks, kind="float"), over=True), over=True), over=True)
+    if bound: b += prim("", "Bound", bound, over=True)
+    return prim("Xform", name, b, refs=EFFECTS + asset, variants={"body": variant} if variant else None)
+
+def cloud(thrust, height, plume, full=7.6e7, rise=4.0, dusty=0.8):
+    """Dust and steam round the mount: the library's cloud, from a stage's thrust and height.
+    `full` is the thrust that raises the whole cloud, `rise` the seconds it takes to build, and `dusty` how much of it
+    is dust from the ground, further out, and how much steam from the water under the mount: all three by eye from films.
     The flame that spreads over the ground under it, and the shaft the jet keeps clear, are those of the model at `plume`."""
-    return (program("GroundDust", "../models/GroundDust.mo", {"full_thrust_n": full, "rise_s": rise}, None, ("dust",), {"thrust_n": thrust, "height_m": height})
-            + volume(W, "Dust", "smoke", cylinder(420, 0, 150), wires={"dust": f"{W}/GroundDust.outputs:dust", "thrust_n": thrust, "splash_m": f"{plume}.outputs:splash_m", "jet_m": f"{plume}.outputs:radius_m"}, bound_m=420, top_m=150, sand=sand, full_thrust_n=full))
+    return effect("Dust", "ground_cloud.usda@</GroundCloud>", looks=dict(far_share=dusty), Growth=values(None, {"thrust_n": thrust, "height_m": height}, dict(full_thrust_n=full, rise_s=rise, flame_luminance_cd_m2=123000)),
+        bound=values(None, {"splash_m": f"{plume}.outputs:splash_m", "jet_m": f"{plume}.outputs:radius_m"}))
+
+def puff(name, engines, radius, high, thickness, at, rot):
+    """Cold gas let out of the ship's tanks. It is assumed to flow with the engines' throttle, so the flow counts in shares of the full one."""
+    return effect(name, "vent_puff.usda@</VentPuff>", at, rot, dict(bound_m=radius, top_m=high, thickness=thickness), cylinder(radius, 0, high)[1],
+        Growth=values(None, {"flow_kgs": f"{engines}.outputs:throttle_out"}, dict(full_flow_kgs=1)))
 
 def parameter(model, name):
     """A parameter's value as its flight model declares it."""
@@ -614,18 +632,15 @@ FROST = {"Booster": (-23.5, 38.0, parameter("LaunchFlight", "booster_propellant_
 
 # The breeze that carries the fog off the hulls, in the hull's axes (m/s). Assumed: light air, as on most afternoons there.
 BREEZE = (-3.0, 2.0)
-FOG_OUT = ("fog_per_m", "water_gm3", "layer_m", "stream_mps", "edge", "trail_m")
 def fog(W, stage, flight, air):
-    """TankFog.mo for a stage's frosted wall: its own propellant, and the air and speed of the flight at `air`."""
-    low, high, full, _ = FROST[stage]
-    return program(stage + "Fog", "../models/TankFog.mo", {"full_kg": full, "wall_m": high - low}, None, FOG_OUT,
-        {"propellant_kg": f"{flight}.outputs:propellant_kg"} | {k: f"{air}.outputs:{v}" for k, v in (("air_pressure_pa", "air_pressure_pa"), ("height_m", "height_m"), ("speed_mps", "speed_mps"), ("mach", "mach"))})
+    """FogAir.mo for a stage: its own propellant, and the height of the flight at `air`."""
+    return program(stage + "FogAir", "../models/FogAir.mo", {"full_kg": FROST[stage][2]}, None, ("wetted", "air_k"), {"propellant_kg": f"{flight}.outputs:propellant_kg", "height_m": f"{air}.outputs:height_m"})
 
-def mist(W, stage, model):
-    """Fog off the frosted part of a hull (mist.wesl), as TankFog.mo at `model` works it out."""
-    low, high, _, _ = FROST[stage]; tail = low - (3.0 if stage == "Booster" else 2.0)
-    return volume(W, "Mist", "mist", cylinder(15, tail, high), wires={k: f"{model}.outputs:{k}" for k in ("fog_per_m", "layer_m", "stream_mps", "edge", "trail_m")}, wall_m=high - low, below_m=low - tail, bound_m=15,
-        wind_x_mps=BREEZE[0], wind_z_mps=BREEZE[1])
+def mist(stage, damp, air):
+    """Fog off the frosted part of a hull: the library's, in the air that FogAir.mo at `damp` and the flight at `air` give."""
+    low, high, _, _ = FROST[stage]; wall = high - low; below = 3.0 if stage == "Booster" else 2.0
+    return effect("Mist", "tank_fog.usda@</TankFog>", (0, low, 0), looks=dict(wall_m=wall, below_m=below), bound=cylinder(15, -below, wall)[1],
+        Fog=values(dict(wind_x=BREEZE[0], wind_z=BREEZE[1]), {"wetted": f"{damp}.outputs:wetted", "air_k": f"{damp}.outputs:air_k", "air_pressure_pa": f"{air}.outputs:air_pressure_pa", "speed": f"{air}.outputs:speed_mps"}, dict(wall_m=wall)))
 
 PLUME_OUT = ("throttle", "pressure_ratio", "jet_mach", "widen", "radius_m", "spread_deg", "cell_m", "core_m", "length_m", "nozzle_height_m", "splash_m", "burn_off")
 def plume(name, engines, thrust, vacuum, sea, air=None, ground=None, below=0):
@@ -652,14 +667,19 @@ def exhaust(W, name, radius, length, flight, engines, thrust, plume, y=0, air=Tr
     layout = {key: tuple((list(r[k] for r in rings) + [0, 0, 0])[:3]) for k, key in enumerate(("ring_count", "ring_radius_m", "ring_phase"))}
     return volume(W, name, "flame", cylinder(bound*1.01, -length, 0), light, y, wires, lights=True, radius_m=radius, length_m=length, bound_m=bound, full_engines=engines, full_thrust_n=thrust, nozzle_m=nozzle, **layout)
 
-# The largest heating and tile temperature of this flight's return, from `tools/openmodelica/run.sh Return`.
-PEAK_HEATING, PEAK_TILE = 181400, 1376
+REENTRY = "/Stack/Ship/Body/Reentry"
+NOSE = 13.6                       # length over which the ship's hull draws in to its tip, for the reentry glow (m)
+AIR_OUT = ("density_kgm3", "across_mps", "nose_mps", "back_mps")
+def reentry_air(W):
+    """ReentryAir.mo: the air stream of the ship's flight in the ship's own axes."""
+    names = ["speed_mps", "dynamic_pressure_pa"] + [n for a in AXES for n in (f"velocity_{a}_mps", f"nose_{a}", f"back_{a}")]
+    return program("ReentryAir", "../models/ReentryAir.mo", None, None, AIR_OUT, {n: f"{W}/ShipFlight.outputs:{n}" for n in names})
+
 def entry_glow(W):
-    """Hot air round the tiled side and behind the ship, and the glow of the tiles."""
-    # The box is MIDDLE and SIZE of entry_glow.wesl. 51 degrees: 90 less entry_tilt_deg of ShipFlight.mo.
-    wires = {"heating_w_m2": f"{W}/ShipFlight.outputs:heating_w_m2", "tile_k": f"{W}/HeatShield.outputs:surface_k"}
-    return volume(f"{W}/Stack/Ship/Body", "Reentry", "entry_glow", box((0, -16, 33), (32, 108, 90)), wires=wires,
-        peak_heating_w_m2=PEAK_HEATING, peak_tile_k=PEAK_TILE, attack_deg=51)
+    """Hot air round the tiled side and behind the ship, the tile at the hottest place, and its glow: the library's."""
+    air = {"density": "density_kgm3", "velocity_x": "across_mps", "velocity_y": "nose_mps", "velocity_z": "back_mps"}
+    return effect("Reentry", "entry_glow.usda@</EntryGlow>", (0, SHIP["centre"], 0), looks=dict(length_m=SHIP["length"], nose_m=NOSE), variant="longBody",
+        Air=values(None, {k: f"{W}/ReentryAir.outputs:{v}" for k, v in air.items()}), Shield=values(None, {"pace": f"{W}/ShipFlight.outputs:pace"}))
 
 def far_vehicle(name, shape, turn, distance, up, height, more, flight):
     """A stage that its flight model moves: shape, flames, and cameras that travel with it. The steel takes
@@ -703,18 +723,18 @@ def far_scene(name, flights, sun, epoch, doc, extra=lambda W: ""):
         sea = parameter("LaunchFlight", "engine_sea_level_n")/parameter("LaunchFlight", "engine_vacuum_n")*jet[3]/jet[2]
         b += plume(stage + "Plume", f + "flame_engines", f + "flame_thrust_n", jet[3]/jet[2], sea, f + "air_pressure_pa", f + "height_m" if first else None, below)
         flame = exhaust(f"{carrier}/{stage}/Body", "Glow", jet[0], jet[1], f"{W}/{stage}Flight", jet[2], jet[3], f"{W}/{stage}Plume", y=-below, rings=jet[4],
-            veil=f"{W}/GroundDust.outputs:dust" if first else None)
+            veil=f"{W}/Dust/Growth.outputs:level" if first else None)
         # On the way up through the damp air, fog streams off both frosted hulls; the booster's flight says what air that is.
         if name == "Launch":
             b += fog(W, stage, f"{W}/{stage}Flight", f"{W}/BoosterFlight")
-            flame += mist(f"{carrier}/{stage}/Body", stage, f"{W}/{stage}Fog")
+            flame += mist(stage, f"{W}/{stage}FogAir", f"{W}/BoosterFlight")
         stages += far_vehicle(stage, shape, turn, distance, up, height, flame + (entry_glow(W) if name == "Return" else ""), f"{W}/{stage}Flight")
     # LunCoSim draws an object that enters another grid cell a step ahead (Hyperdrive task in
     # docs/MODEL.md). One carrier for both stages makes them do that together. In the launch, near
     # enough for single precision, a plain parent keeps the carrier out of the grid.
     b += prim("Xform", "Rig", xform((0, 0, 0)) + prim("Xform", "Stack", xform((0, 0, 0)) + stages)) if name == "Launch" else prim("Xform", "Stack", xform((0, 0, 0)) + stages)
     b += extra(W)
-    if name == "Launch": b += dust(W, f"{W}/BoosterFlight.outputs:thrust_n", f"{W}/BoosterFlight.outputs:height_m", f"{W}/BoosterPlume")
+    if name == "Launch": b += cloud(f"{W}/BoosterFlight.outputs:thrust_n", f"{W}/BoosterFlight.outputs:height_m", f"{W}/BoosterPlume")
     b += prim("Xform", "Above", xform((0, 0, 0)) + camera("Globe", (0, 9.0e6, 0), (-90, 0, 0), 24).replace("(0.5, 200000)", "(1000, 100000000)"))
     # One camera leaves the ship straight up until the whole Earth is in the picture (mission.rhai moves it); its lens is short, so that the Earth fits from 9000 km.
     b += prim("Xform", "Out", xform((0, 0, 0)) + camera("Pull", (0, 0, 0), (-90, 90, 0), 14).replace("(0.5, 200000)", "(5, 200000000)"))
@@ -754,10 +774,6 @@ CLIMB = start(389.008, (685200.0, 97294.9, 211059.5), (4131.830, -405.192, 1302.
     start_engines=6, start_thrust_n=parameter("ShipFlight", "ascent_throttle")*SHIP_JET[3])
 COAST = orbit_elements(1568.501, (6181505.9, -5165401.8, 2126064.9), (1246.808, -7205.236, 478.984)) | dict(propellant_start_kg=32892)
 ENTRY = start(77706.519, (962518.9, -12927152.9, 542039.1), (-7244.455, -1069.294, -146.719), start_phase=4, payload_kg=0, propellant_start_kg=32892)
-def heat_shield(W):
-    """The tile at the hottest place, fed by the ship's flight."""
-    return program("HeatShield", "../models/HeatShield.mo", None, None, outputs("HeatShield"), {"heating_w_m2": f"{W}/ShipFlight.outputs:heating_w_m2", "pace": f"{W}/ShipFlight.outputs:pace"})
-
 def test_scene(root, base, script):
     body = prim("Scope", "Verification", prim("Scope", "Observer", f'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../../scripts/tests/{script}.rhai@\n', ["LunCoProgramAPI"]))
     return body, base
@@ -765,7 +781,11 @@ def test_scene(root, base, script):
 def verify(root, base, script, changes, doc):
     body, _ = test_scene(root, base, script)
     over = lambda n, d: prim("", n, "".join(f"custom double {k} = {num(v)}\n" if k.startswith("param") else f"double {k} = {num(v)}\n" for k, v in d.items()), over=True)
-    body += "".join(over(n[1:], d) for n, d in changes.items() if n[0] == "/")
+    for path, d in changes.items():
+        if path[0] != "/": continue
+        *outer, last = path[1:].split("/"); changed = over(last, d)
+        for name in reversed(outer): changed = prim("", name, changed, over=True)
+        body += changed
     changes = {n: d for n, d in changes.items() if n[0] != "/"}
     if changes:
         inner = "".join(over(n, d) for n, d in changes.items() if n != "body")
@@ -779,12 +799,12 @@ LAYERS = {
     "sim/scenes/launch.usda": lambda: far_scene("Launch", [booster_flight(), ship_flight(RIDING, RIDE)], (-27, -44, 0), LIFTOFF_JD, "Flight 16 from liftoff to the start of the booster's landing."),
     "sim/scenes/orbit.usda": lambda: far_scene("Orbit", [ship_flight(CLIMB)], (-27, -44, 0), LIFTOFF_JD + CLIMB["start_clock_s"]/86400, "Flight 16's ship, still burning when the booster is caught, reaches orbit."),
     "sim/scenes/coast.usda": lambda: far_scene("Coast", [ship_flight(COAST, model="OrbitCoast")], (-23, -47, 0), LIFTOFF_JD + COAST["start_clock_s"]/86400, "Flight 16's ship goes round the Earth 14 times, in time-lapse."),
-    "sim/scenes/return.usda": lambda: far_scene("Return", [ship_flight(ENTRY, {}, (0.9, 60, 1, parameter("ShipFlight", "sea_engine_n"), SHIP_RINGS[:1]))], (-37, -23, 0), LIFTOFF_JD + ENTRY["start_clock_s"]/86400, "Flight 16's ship from its last orbit to the start of its landing.", heat_shield),
+    "sim/scenes/return.usda": lambda: far_scene("Return", [ship_flight(ENTRY, {}, (0.9, 60, 1, parameter("ShipFlight", "sea_engine_n"), SHIP_RINGS[:1]))], (-37, -23, 0), LIFTOFF_JD + ENTRY["start_clock_s"]/86400, "Flight 16's ship from its last orbit to the start of its landing.", reentry_air),
     "sim/scenes/mission_booster_catch.usda": lambda: layer("BoosterCatch", prim("Xform", "BoosterCatch", prim("", "Display", "custom double lunco:param:go_on = 1.0\n", over=True), refs="@booster_catch.usda@"), "The booster's landing as part of the whole mission: the ship's flight to orbit follows."),
     "sim/scenes/tests/verify_launch.usda": lambda: verify("Launch", "launch", "verify_launch", {}, "Liftoff, staging and both stages' flights until the booster lands."),
     "sim/scenes/tests/verify_orbit.usda": lambda: verify("Orbit", "orbit", "verify_orbit", {}, "The ship's climb to orbit."),
     "sim/scenes/tests/verify_coast.usda": lambda: verify("Coast", "coast", "verify_coast", {}, "The 14 orbits between insertion and the deorbit burn."),
-    "sim/scenes/tests/verify_missing_tile.usda": lambda: verify("Return", "return", "verify_missing_tile", {"/HeatShield": {"parameters:thickness_m": 0}}, "Reentry with a tile missing: the twin must report steel that is too hot."),
+    "sim/scenes/tests/verify_missing_tile.usda": lambda: verify("Return", "return", "verify_missing_tile", {REENTRY + "/Shield": {"parameters:tile_fitted": 0}}, "Reentry with a tile missing: the twin must report steel that is too hot."),
     "sim/scenes/tests/verify_return.usda": lambda: verify("Return", "return", "verify_return", {}, "Orbit to the ship's landing."),
     "sim/scenes/tests/verify_booster.usda": lambda: verify("BoosterCatch", "booster_catch", "verify_booster", {}, "Booster catch as flown."),
     "sim/scenes/tests/verify_ship.usda": lambda: verify("ShipCatch", "ship_catch", "verify_ship", {}, "Ship catch as flown."),
