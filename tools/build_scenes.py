@@ -546,17 +546,22 @@ def vehicle(world, c):
 NOISE_OUT = ["source_db", "peak_hz", "distance_m", "travel_s", "pitch", "level_db", "level_dba", "pressure_pa", "low_pressure_pa"]
 HULL_OUT = ["shake_x_m", "shake_y_m", "shake_z_m", "turn_x_deg", "turn_z_deg", "bend_hz", "stretch_hz", "hull_g", "vibration_g", "wall_db", "jet_pa", "stream_pa"]
 GROUND_OUT = ["patch_m", "ground_pressure_pa", "shake_hz", "travel_s", "ground_m", "ground_mps2", "gas_pa"]
+BOOM_OUT = ["closing_mach", "peak_pa", "peak_db", "duration_s", "arrives_s", "heard", "since_s", "pressure_pa", "shaking_pa"]
 TRIPOD_OUT = ["shake_x_m", "shake_y_m", "turn_x_deg", "turn_y_deg"]
 # Wet sand and clay under the pad, and a jet in air that mixes away: a few lengths of its core.
 STARBASE_GROUND = dict(shear_mps=200, soil_kgm3=1900, quality=20, spread=0.1, core_m=250)
 
-def tripod(W, name, at, engines, thrust, place, nose, height):
-    """What a camera on the ground hears and feels of a stage: the sound that arrives, the ground and its own legs."""
+def tripod(W, name, at, engines, thrust, place, nose, height, length=None):
+    """What a camera on the ground hears and feels of a stage: the sound that arrives, the ground and its own legs. A
+    stage of `length` that comes in faster than sound brings its boom."""
     b = program(name + "Sound", "lunco://models/LunCo/Acoustics/RocketNoise.mo", None, {f"listener_{a}_m": v for a, v in zip(AXES, at)}, NOISE_OUT,
         {"engines": engines, "thrust_n": thrust, **{f"place_{a}_m": place[a] for a in AXES}, **({f"nose_{a}": nose[a] for a in AXES} if nose else {})})
     b += program(name + "Ground", "lunco://models/LunCo/Acoustics/GroundShake.mo", STARBASE_GROUND, {"distance_m": math.hypot(at[0], at[2])}, GROUND_OUT, {"thrust_n": thrust, "height_m": height})
+    if length:
+        b += program(name + "Boom", "lunco://models/LunCo/Acoustics/SonicBoom.mo", {"length_m": length}, {f"listener_{a}_m": v for a, v in zip(AXES, at)}, BOOM_OUT,
+            {"noise_pa": f"{W}/{name}Sound.outputs:low_pressure_pa", **{f"place_{a}_m": place[a] for a in AXES}})
     return b + program(name + "Legs", "lunco://models/LunCo/Acoustics/TripodShake.mo", None, None, TRIPOD_OUT,
-        {"sound_pa": f"{W}/{name}Sound.outputs:low_pressure_pa", "gas_pa": f"{W}/{name}Ground.outputs:gas_pa", "ground_mps2": f"{W}/{name}Ground.outputs:ground_mps2"})
+        {"sound_pa": f"{W}/{name}Boom.outputs:shaking_pa" if length else f"{W}/{name}Sound.outputs:low_pressure_pa", "gas_pa": f"{W}/{name}Ground.outputs:gas_pa", "ground_mps2": f"{W}/{name}Ground.outputs:ground_mps2"})
 
 def beside(W, stage, distance):
     """What is heard beside a stage from a camera that flies along: nothing where there is no air."""
@@ -602,11 +607,13 @@ def pilot(W):
         **{f"{n}_{a}": f"{f}{n}_{a}" for n in ("nose", "back") for a in AXES}, **{f"gust_{a}": f"{W}/Gusts.outputs:gust_{a}" for a in AXES}})
     return b + prim("Scope", "Autopilot", prim("Scope", "Sequence", 'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../scripts/sequence.rhai@\n', ["LunCoProgramAPI"]))
 
+GAS_ROOM = (70, 130)               # radius and length of the room for the gas of one jet (m)
 def gas_jets(W, stage):
     """The gas jets on a stage's hull, each opened by its pilot. The Earth fills half of the view and sends back 0.3 of the Sun's light."""
     which, by = (BOOSTER_NOZZLES, "BoosterPilot") if stage == "Booster" else (NOZZLES, "Pilot")
     push = lambda port: parameter("BoosterPilot", "roll_jet_n" if "roll" in port else "jet_n") if stage == "Booster" else 10000
-    return "".join(prim("Xform", "Jet" + n, xform(at, rot) + prim("", "Gas", values(None, {"open": f"{W}/{by}.outputs:{port}"}, dict(thrust_n=push(port))), over=True) + prim("", "Looks", prim("", "Gas", prim("", "Shader", values(dict(planet_share=0.6), kind="float"), over=True), over=True), over=True), refs="@lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>")
+    return "".join(prim("Xform", "Jet" + n, xform(at, rot) + prim("", "Gas", values(None, {"open": f"{W}/{by}.outputs:{port}"}, dict(thrust_n=push(port))), over=True) + prim("", "Looks", prim("", "Gas", prim("", "Shader", values(dict(planet_share=0.6, asymmetry=0.3, fine=1, bound_m=GAS_ROOM[0], length_m=GAS_ROOM[1], steps=40), kind="float"), over=True), over=True), over=True)
+        + prim("", "Bounds", f"double radius = {GAS_ROOM[0]}\ndouble height = {GAS_ROOM[1]}\nfloat3[] extent = [({-GAS_ROOM[0]}, {-GAS_ROOM[1]/2}, {-GAS_ROOM[0]}), ({GAS_ROOM[0]}, {GAS_ROOM[1]/2}, {GAS_ROOM[0]})]\ndouble3 xformOp:translate = (0, {GAS_ROOM[1]/2}, 0)\n", over=True), refs="@lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>")
         for n, (port, at, rot) in which.items())
 
 def pad_vents(W):
@@ -635,6 +642,7 @@ def camera(name, at, rot=None, focal=24.0, look=None):
     if look: b += f"double3 lunco:cameraLookAt = {vec(look)}\n"
     return prim("Camera", name, b + xform(at, rot), ["LunCoCameraAPI"])
 
+BEACH = (900, 6, 330)              # camera with a long lens on the ground; also in sim/scripts/display.rhai
 def scene(name, c, doc):
     W = "/" + name
     b = prim("PhysicsScene", "Physics", f"vector3f physics:gravityDirection = (0, -1, 0)\nfloat physics:gravityMagnitude = {G0}\n")
@@ -645,10 +653,12 @@ def scene(name, c, doc):
     b += cloud(f"{W}/Vehicle/Engines.outputs:thrust_n", f"{W}/Vehicle/Guidance.outputs:height_to_catch_m", f"{W}/Vehicle/Plume", c["dust_full_n"], 2.0, 0.3)
     v = f"{W}/Vehicle.outputs:"; e = f"{W}/Vehicle/Engines.outputs:"
     b += tripod(W, "Track", (215, 14, 175), e+"engines_lit", e+"thrust_n", {a: f"{v}position_{a}" for a in AXES}, None, v+"position_y")
+    # The tracking camera falls with the stage; the one on the beach stays on the ground and so hears its boom.
+    b += tripod(W, "Beach", BEACH, e+"engines_lit", e+"thrust_n", {a: f"{v}position_{a}" for a in AXES}, None, v+"position_y", c["length"])
     b += prim("Scope", "Display", 'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../scripts/display.rhai@\nuniform bool lunco:program:realtimeSafe = false\n', ["LunCoProgramAPI"])
     # LunCoSim draws an object that enters another grid cell a step ahead (Hyperdrive task in docs/MODEL.md);
     # under a plain parent the moving camera has no cell.
-    b += prim("Xform", "Rig", xform((0, 0, 0)) + camera("Track", (215, 14, 175), None, 22, (0, 220, 0)) + camera("Sweep", (60, 300, 60), None, 20, (0, 250, 0))) + camera("Below", (40, 4, 62), None, 25, (-1, 100, -10)) + camera("Catch", (95, 128, 95), None, 26, (0, 104, -4)) + camera("Beach", (900, 6, 330), None, 40, (0, 160, 0)) + camera("Above", (45, 210, 60), None, 24, (0, 112, -6)) + camera("Aerial", (300, 118, 86), None, 22, (0, 70, -16)) + camera("Side", (-150, 96, 50), None, 24, (0, 100, -14)) + camera("Under", (0, 30, 72), None, 28, (0, 98, -6))
+    b += prim("Xform", "Rig", xform((0, 0, 0)) + camera("Track", (215, 14, 175), None, 22, (0, 220, 0)) + camera("Sweep", (60, 300, 60), None, 20, (0, 250, 0)) + camera("Beach", BEACH, None, 100, (0, 160, 0))) + camera("Below", (40, 4, 62), None, 25, (-1, 100, -10)) + camera("Catch", (95, 128, 95), None, 26, (0, 104, -4)) + camera("Above", (45, 210, 60), None, 24, (0, 112, -6)) + camera("Aerial", (300, 118, 86), None, 22, (0, 70, -16)) + camera("Side", (-150, 96, 50), None, 24, (0, 100, -14)) + camera("Under", (0, 30, 72), None, 28, (0, 98, -6))
     b += prim("Camera", "Avatar", "uniform bool lunco:avatar = true\ndouble3 lunco:cameraLookAt = (0, 90, 0)\nfloat focalLength = 24\n" + xform((260, 60, 260)), ["LunCoCameraAPI", "LunCoAvatarAPI"], refs="@lunco://components/cameras/lunar_surface_camera.usda@</LunarSurfaceCamera>")
     # The landing scenes are flat, with the gravity of `Physics`; they name the Earth for its sky and haze.
     return layer(name, prim("Xform", name, "int lunco:atmosphere:body = 399\n" + b, ["LunCoAtmosphereAPI"]), doc)
@@ -733,30 +743,31 @@ def mist(stage, damp, air):
     return effect("Mist", "tank_fog.usda@</TankFog>", (0, low, 0), looks=dict(wall_m=wall, below_m=below), bound=cylinder(15, -below, wall)[1],
         Fog=values(dict(wind_x=BREEZE[0], wind_z=BREEZE[1]), {"wetted": f"{damp}.outputs:wetted", "air_k": f"{damp}.outputs:air_k", "air_pressure_pa": f"{air}.outputs:air_pressure_pa", "speed": f"{air}.outputs:speed_mps"}, dict(wall_m=wall)))
 
-PLUME_OUT = ("throttle", "pressure_ratio", "jet_mach", "widen", "radius_m", "spread_deg", "cell_m", "core_m", "length_m", "nozzle_height_m", "splash_m", "burn_off")
-def plume(name, engines, thrust, vacuum, sea, air=None, ground=None, below=0):
+PLUME_OUT = ("throttle", "pressure_ratio", "jet_mach", "widen", "radius_m", "spread_deg", "cell_m", "core_m", "length_m", "exit_pa", "exit_k", "exit_mps", "exit_kgm3", "fan_power", "shock_m", "barrel_m", "glow", "nozzle_height_m", "splash_m", "burn_off")
+def plume(name, engines, thrust, vacuum, sea, air=None, ground=None, below=0, stream=None):
     """EnginePlume.mo for a cluster: the engines that burn and their thrust, the air's pressure (sea level
-    if not given) and the height of the stage above the ground (far away if not given)."""
-    wires = {"engines": engines, "thrust_n": thrust} | ({"air_pressure_pa": air} if air else {}) | ({"ground_m": ground} if ground else {})
+    if not given), its dynamic pressure and the height of the stage above the ground (far away if not given)."""
+    wires = {"engines": engines, "thrust_n": thrust} | ({"air_pressure_pa": air} if air else {}) | ({"ground_m": ground} if ground else {}) | ({"stream_pa": stream} if stream else {})
     return program(name, "../models/EnginePlume.mo", {"engine_vacuum_n": vacuum, "engine_sea_level_n": sea, "nozzle_below_m": below}, None, PLUME_OUT, wires)
 
-def exhaust(W, name, radius, length, flight, engines, thrust, plume, y=0, air=True, rings=((1, 0, 0),), nozzle=0.65, veil=None):
+def exhaust(W, name, radius, length, flight, engines, thrust, plume, y=0, air=True, rings=((1, 0, 0),), nozzle=0.65, veil=None, space=None, **more):
     """The flame of a stage's engines at height `y` of the prim at `W`. `radius` is that of all `engines`
-    at the nozzles and `length` the longest flame; the model at `flight` says how many burn and how
+    at the nozzles and `length` the longest flame in air; `space` is the radius and length of the room
+    for the gas that expands freely in thin air; the model at `flight` says how many burn and how
     hard, the one at `plume` (EnginePlume.mo) what shape that gives the flame in the air round it.
     Its light on the surroundings is the flight model's too: a lamp for the rasterizer, which stands for the
     flame that the path tracer takes its light from."""
-    bound = radius*11.6
+    bound, room = space or (radius*11.6, length)
     light = prim("SphereLight", "Light", f"color3f inputs:color = (1, 0.55, 0.22)\nfloat inputs:intensity = 0\ndouble inputs:light_intensity = 0\ndouble inputs:light_intensity.connect = <{flight}.outputs:flame_light_lm>\nfloat inputs:radius = {num(radius)}\nbool inputs:shadow:enable = false\nfloat lunco:light:range = 400\nrel lunco:light:standsFor = <{W}/{name}/Bounds>\n" + xform((0, -4*radius, 0)), ["ShadowAPI", "LunCoLightAPI"])
     # LandingEngines.mo starts and stops its thrust itself; a far flight gives the flame's own values.
     names = ("flame_engines", "flame_thrust_n") if air else ("engines_lit", "thrust_n")
     wires = {k: f"{flight}.outputs:{v}" for k, v in zip(("engines", "thrust_n"), names)}
-    wires |= {k: f"{plume}.outputs:{v}" for k, v in (("jet_widen", "widen"), ("jet_length_m", "length_m"), ("cell_m", "cell_m"), ("nozzle_height_m", "nozzle_height_m"), ("burn_off", "burn_off"))}
+    wires |= {k: f"{plume}.outputs:{v}" for k, v in (("jet_widen", "widen"), ("jet_length_m", "length_m"), ("cell_m", "cell_m"), ("fan_power", "fan_power"), ("shock_m", "shock_m"), ("barrel_m", "barrel_m"), ("glow", "glow"), ("nozzle_height_m", "nozzle_height_m"), ("burn_off", "burn_off"))}
     # `veil` names the cloud round the mount.
     if veil: wires |= {"veil": veil}
     # The rings of engines, as the stage's shape has them; each column of `rings` is count, radius, first angle.
     layout = {key: tuple((list(r[k] for r in rings) + [0, 0, 0])[:3]) for k, key in enumerate(("ring_count", "ring_radius_m", "ring_phase"))}
-    return volume(W, name, "flame", cylinder(bound*1.01, -length, 0), light, y, wires, lights=True, radius_m=radius, length_m=length, bound_m=bound, full_engines=engines, full_thrust_n=thrust, nozzle_m=nozzle, **layout)
+    return volume(W, name, "flame", cylinder(bound*1.01, -room, 0), light, y, wires, lights=True, radius_m=radius, length_m=room, air_length_m=length, bound_m=bound, full_engines=engines, full_thrust_n=thrust, nozzle_m=nozzle, **layout, **more)
 
 REENTRY = "/Stack/Ship/Body/Reentry"
 NOSE = 13.6                       # length over which the ship's hull draws in to its tip, for the reentry glow (m)
@@ -813,8 +824,8 @@ def far_scene(name, flights, sun, epoch, doc, extra=lambda W: ""):
         f = f"{W}/{stage}Flight.outputs:"; first = name == "Launch" and stage == "Booster"; below = 22 if stage == "Ship" else 27
         sea = parameter("LaunchFlight", "engine_sea_level_n")/parameter("LaunchFlight", "engine_vacuum_n")*jet[3]/jet[2]
         # The ship's ends on the booster's dome while they are close.
-        b += plume(stage + "Plume", f + "flame_engines", f + "flame_thrust_n", jet[3]/jet[2], sea, f + "air_pressure_pa", f + ("height_m" if first else "room_m") if name == "Launch" else None, below)
-        flame = exhaust(f"{carrier}/{stage}/Body", "Glow", jet[0], jet[1], f"{W}/{stage}Flight", jet[2], jet[3], f"{W}/{stage}Plume", y=-below, rings=jet[4],
+        b += plume(stage + "Plume", f + "flame_engines", f + "flame_thrust_n", jet[3]/jet[2], sea, f + "air_pressure_pa", f + ("height_m" if first else "room_m") if name == "Launch" else None, below, None if model == "OrbitCoast" else f + "dynamic_pressure_pa")
+        flame = exhaust(f"{carrier}/{stage}/Body", "Glow", jet[0], jet[1], f"{W}/{stage}Flight", jet[2], jet[3], f"{W}/{stage}Plume", y=-below, rings=jet[4], space=(240, 520), steps=56,
             veil=f"{W}/Dust/Growth.outputs:level" if first else None)
         # On the way up through the damp air, fog streams off both frosted hulls; the booster's flight says what air that is.
         if name == "Launch":

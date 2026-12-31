@@ -88,3 +88,15 @@ are SpaceX's plan as quoted by 16 and 35, not times as flown: those have not bee
 | 40 | SpaceX, Falcon User's Guide, September 2021, and Starship Users Guide, revision 1.0, March 2020 | Shaking and sound that a payload must stand: the check of `HullVibration` in LunCoSim's `PublishedLimits` |
 | 41 | M. Kellison and K. Gee, [Sound power of NASA's lunar rockets](https://par.nsf.gov/servlets/purl/10500729), JASA Express Letters 3, 113601, 2023 | Sound power of a large rocket: the check of `RocketNoise` |
 | 42 | K. Eldred, [NASA SP-8072](https://ntrs.nasa.gov/api/citations/19710023719/downloads/19710023719.pdf), 1971 | How jet power becomes sound |
+| 47 | H. Carlson, Simplified Sonic-Boom Prediction, NASA TP-1122, 1978 | Strength of the boom: `SonicBoom` |
+| 48 | K. Gee and others, JASA Express Letters 4(11), 113601, 2024 | Boom, sound and three shocks measured at the first catch of Super Heavy |
+| 49 | Anderson, [thesis on booms of returning boosters](https://scholarsarchive.byu.edu/etd/11192), Brigham Young University | Booms level off near the pad and are louder than the launch from 2 km on |
+
+## Gas in space
+
+| # | Source | Used for |
+|---|---|---|
+| 43 | L. Roberts, exhaust of rockets in vacuum, NASA, 1963 | Density of gas that expands freely |
+| 44 | H. Ashkenas and F. Sherman, Rarefied Gas Dynamics, 1966 | Where the shock ends a free jet |
+| 45 | S. Crist, P. Sherman and D. Glass, AIAA Journal, 1966 | Width of the barrel |
+| 46 | NASA photographs of a CRS-35 launch (KSC-20261013-PH-BWW01_0001 to 0004) and of the Shuttle's thrusters (S35-35-007, S39-27-016) | How plumes in thin air and in space look |

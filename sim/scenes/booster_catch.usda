@@ -298,6 +298,14 @@ def Xform "BoosterCatch" (
             double outputs:cell_m
             double outputs:core_m
             double outputs:length_m
+            double outputs:exit_pa
+            double outputs:exit_k
+            double outputs:exit_mps
+            double outputs:exit_kgm3
+            double outputs:fan_power
+            double outputs:shock_m
+            double outputs:barrel_m
+            double outputs:glow
             double outputs:nozzle_height_m
             double outputs:splash_m
             double outputs:burn_off
@@ -322,6 +330,7 @@ def Xform "BoosterCatch" (
                             asset info:wesl:sourceAsset = @../shaders/flame.wesl@
                             float inputs:radius_m = 2.3
                             float inputs:length_m = 120.0
+                            float inputs:air_length_m = 120.0
                             float inputs:bound_m = 26.68
                             float inputs:full_engines = 13.0
                             float inputs:full_thrust_n = 31876000.0
@@ -334,6 +343,10 @@ def Xform "BoosterCatch" (
                             float inputs:jet_widen = 0.0
                             float inputs:jet_length_m = 0.0
                             float inputs:cell_m = 0.0
+                            float inputs:fan_power = 0.0
+                            float inputs:shock_m = 0.0
+                            float inputs:barrel_m = 0.0
+                            float inputs:glow = 0.0
                             float inputs:nozzle_height_m = 0.0
                             float inputs:burn_off = 0.0
                             token outputs:volume
@@ -362,6 +375,14 @@ def Xform "BoosterCatch" (
                     double inputs:jet_length_m.connect = </BoosterCatch/Vehicle/Plume.outputs:length_m>
                     custom double inputs:cell_m
                     double inputs:cell_m.connect = </BoosterCatch/Vehicle/Plume.outputs:cell_m>
+                    custom double inputs:fan_power
+                    double inputs:fan_power.connect = </BoosterCatch/Vehicle/Plume.outputs:fan_power>
+                    custom double inputs:shock_m
+                    double inputs:shock_m.connect = </BoosterCatch/Vehicle/Plume.outputs:shock_m>
+                    custom double inputs:barrel_m
+                    double inputs:barrel_m.connect = </BoosterCatch/Vehicle/Plume.outputs:barrel_m>
+                    custom double inputs:glow
+                    double inputs:glow.connect = </BoosterCatch/Vehicle/Plume.outputs:glow>
                     custom double inputs:nozzle_height_m
                     double inputs:nozzle_height_m.connect = </BoosterCatch/Vehicle/Plume.outputs:nozzle_height_m>
                     custom double inputs:burn_off
@@ -583,6 +604,90 @@ def Xform "BoosterCatch" (
         double outputs:turn_x_deg
         double outputs:turn_y_deg
     }
+    def Scope "BeachSound" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/RocketNoise.mo@
+        double inputs:listener_x_m = 900.0
+        double inputs:listener_y_m = 6.0
+        double inputs:listener_z_m = 330.0
+        double inputs:engines.connect = </BoosterCatch/Vehicle/Engines.outputs:engines_lit>
+        double inputs:thrust_n.connect = </BoosterCatch/Vehicle/Engines.outputs:thrust_n>
+        double inputs:place_x_m.connect = </BoosterCatch/Vehicle.outputs:position_x>
+        double inputs:place_y_m.connect = </BoosterCatch/Vehicle.outputs:position_y>
+        double inputs:place_z_m.connect = </BoosterCatch/Vehicle.outputs:position_z>
+        double outputs:source_db
+        double outputs:peak_hz
+        double outputs:distance_m
+        double outputs:travel_s
+        double outputs:pitch
+        double outputs:level_db
+        double outputs:level_dba
+        double outputs:pressure_pa
+        double outputs:low_pressure_pa
+    }
+    def Scope "BeachGround" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/GroundShake.mo@
+        custom double parameters:shear_mps = 200.0
+        custom double parameters:soil_kgm3 = 1900.0
+        custom double parameters:quality = 20.0
+        custom double parameters:spread = 0.1
+        custom double parameters:core_m = 250.0
+        double inputs:distance_m = 958.59272
+        double inputs:thrust_n.connect = </BoosterCatch/Vehicle/Engines.outputs:thrust_n>
+        double inputs:height_m.connect = </BoosterCatch/Vehicle.outputs:position_y>
+        double outputs:patch_m
+        double outputs:ground_pressure_pa
+        double outputs:shake_hz
+        double outputs:travel_s
+        double outputs:ground_m
+        double outputs:ground_mps2
+        double outputs:gas_pa
+    }
+    def Scope "BeachBoom" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/SonicBoom.mo@
+        custom double parameters:length_m = 72.3
+        double inputs:listener_x_m = 900.0
+        double inputs:listener_y_m = 6.0
+        double inputs:listener_z_m = 330.0
+        double inputs:noise_pa.connect = </BoosterCatch/BeachSound.outputs:low_pressure_pa>
+        double inputs:place_x_m.connect = </BoosterCatch/Vehicle.outputs:position_x>
+        double inputs:place_y_m.connect = </BoosterCatch/Vehicle.outputs:position_y>
+        double inputs:place_z_m.connect = </BoosterCatch/Vehicle.outputs:position_z>
+        double outputs:closing_mach
+        double outputs:peak_pa
+        double outputs:peak_db
+        double outputs:duration_s
+        double outputs:arrives_s
+        double outputs:heard
+        double outputs:since_s
+        double outputs:pressure_pa
+        double outputs:shaking_pa
+    }
+    def Scope "BeachLegs" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/TripodShake.mo@
+        double inputs:sound_pa.connect = </BoosterCatch/BeachBoom.outputs:shaking_pa>
+        double inputs:gas_pa.connect = </BoosterCatch/BeachGround.outputs:gas_pa>
+        double inputs:ground_mps2.connect = </BoosterCatch/BeachGround.outputs:ground_mps2>
+        double outputs:shake_x_m
+        double outputs:shake_y_m
+        double outputs:turn_x_deg
+        double outputs:turn_y_deg
+    }
     def Scope "Display" (
         prepend apiSchemas = ["LunCoProgramAPI"]
     )
@@ -623,6 +728,20 @@ def Xform "BoosterCatch" (
             double3 xformOp:translate = (60.0, 300.0, 60.0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
+        def Camera "Beach" (
+            prepend apiSchemas = ["LunCoCameraAPI"]
+        )
+        {
+            float focalLength = 100.0
+            float2 clippingRange = (0.5, 200000)
+            float exposure:fStop = 11
+            float exposure:iso = 100
+            float exposure:responsivity = 1
+            float exposure:time = 0.004
+            double3 lunco:cameraLookAt = (0.0, 160.0, 0.0)
+            double3 xformOp:translate = (900.0, 6.0, 330.0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
     }
     def Camera "Below" (
         prepend apiSchemas = ["LunCoCameraAPI"]
@@ -650,20 +769,6 @@ def Xform "BoosterCatch" (
         float exposure:time = 0.004
         double3 lunco:cameraLookAt = (0.0, 104.0, -4.0)
         double3 xformOp:translate = (95.0, 128.0, 95.0)
-        uniform token[] xformOpOrder = ["xformOp:translate"]
-    }
-    def Camera "Beach" (
-        prepend apiSchemas = ["LunCoCameraAPI"]
-    )
-    {
-        float focalLength = 40.0
-        float2 clippingRange = (0.5, 200000)
-        float exposure:fStop = 11
-        float exposure:iso = 100
-        float exposure:responsivity = 1
-        float exposure:time = 0.004
-        double3 lunco:cameraLookAt = (0.0, 160.0, 0.0)
-        double3 xformOp:translate = (900.0, 6.0, 330.0)
         uniform token[] xformOpOrder = ["xformOp:translate"]
     }
     def Camera "Above" (

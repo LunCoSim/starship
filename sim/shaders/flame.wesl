@@ -9,20 +9,24 @@ import lunco::shaders::volume_resolution::volume_march_start;
 //! below, places count from the middle of that face, and the gas goes along -Y.
 //!
 //! Near the ground the jets are squeezed by the air: a narrow column with shock diamonds, a pale
-//! root and an orange, ragged edge where the gas burns with air. In thin air the gas spreads into a
-//! wide, faint blue fan.
+//! root and an orange, ragged edge where the gas burns with air. In thin air nothing holds the gas: it flies
+//! straight on from the nozzles, so its density falls with the square of the distance, and it has no outline. A
+//! bright root fades into a wide, soft glow, and only where the plume meets the air is there a faint shell.
 //!
 //! The models set the flame, through connections in the scene. The flight model: the engines that burn and
 //! their thrust, which is the flame's brightness. EnginePlume.mo (docs/MODEL.md), from the gas at the nozzles
 //! and the air's pressure: `jet_widen`, the radius of the jet at the air's pressure against its radius at the
 //! exit; `jet_length_m`, the length of the flame that shows; `cell_m`, the spacing of the shock diamonds in one
 //! engine's jet; and `nozzle_height_m`, the height of the nozzles above the ground, where the flame ends and
-//! spreads. `radius_m` is the radius of all `full_engines` at the nozzles and `length_m` the longest flame the
-//! Cylinder holds. A cluster of n engines has n times the exit area, so its radius goes with the square root of n.
-//! The shape goes from the column to the fan as `jet_widen` goes from 1 to 9 (some 40 km up). The merged jet's
+//! spreads. `radius_m` is the radius of all `full_engines` at the nozzles and `air_length_m` the longest flame
+//! in air; in space the gas fills the Cylinder. A cluster of n engines has n times the exit area, so its
+//! radius goes with the square root of n.
+//! In space: `fan_power`, how the density falls beside the axis; `shock_m` and `barrel_m`, how far below the nozzles and
+//! how far beside the axis the air stops the gas; `glow`, its light against that at full throttle.
+//! The shape goes from the column to the fan as `jet_widen` goes from 1 to 9 (some 60 km up). The merged jet's
 //! diamonds are sqrt(n) times as far apart as one engine's. Colours, brightness and the fan's outline are set by
 //! eye from pictures.
-
+//!
 //! `luminance_cd_m2` is the luminance of a value of 1 below: white in the pictures of the scenes' cameras (f/11,
 //! 1/250 s, ISO 100).
 //!
@@ -48,6 +52,7 @@ import lunco::shaders::volume_resolution::volume_march_start;
 //!@default nozzle_m   0.65
 //!@default radius_m   3.6
 //!@default length_m   110.0
+//!@default air_length_m 110.0
 //!@default bound_m    12.0
 //!@default full_engines   1.0
 //!@default full_thrust_n  1.0
@@ -56,6 +61,10 @@ import lunco::shaders::volume_resolution::volume_march_start;
 //!@default jet_widen       0.0
 //!@default jet_length_m    0.0
 //!@default cell_m          4.0
+//!@default fan_power       4.1
+//!@default shock_m         1000.0
+//!@default barrel_m        400.0
+//!@default glow            1.0
 //!@default nozzle_height_m 1000000.0
 //!@ui      luminance_cd_m2 0 200000 "Luminance of a value of 1"
 //!@default luminance_cd_m2 36300.0
@@ -74,6 +83,7 @@ struct Material {
     nozzle_m: f32,
     radius_m: f32,
     length_m: f32,
+    air_length_m: f32,
     bound_m: f32,
     full_engines: f32,
     full_thrust_n: f32,
@@ -82,6 +92,10 @@ struct Material {
     jet_widen: f32,
     jet_length_m: f32,
     cell_m: f32,
+    fan_power: f32,
+    shock_m: f32,
+    barrel_m: f32,
+    glow: f32,
     nozzle_height_m: f32,
     luminance_cd_m2: f32,
     steps: f32,
@@ -127,9 +141,10 @@ fn jet(m: Material) -> Jet {
     // Until the plume's model runs its values are 0, and there is no flame.
     if part > 0.003 && m.jet_widen > 0.0 { throttle = clamp(m.thrust_n/(max(m.full_thrust_n, 1.0e-6)*part), 0.0, 1.2); }
     // The innermost engines' own jets, and the fire of one that starts or stops, reach further out than the merged flame.
-    let length = clamp(m.jet_length_m, 1.0, m.length_m);
+    // In air the flame that shows ends; in space the gas fills the cylinder and fades towards its end.
+    let length = mix(m.length_m, clamp(m.jet_length_m, 1.0, min(m.air_length_m, m.length_m)), smoothstep(0.0, 0.5, air));
     let own = m.ring_radius_m.x + 3.2*m.nozzle_m + 0.04*length;
-    return Jet(radius, length, min(m.bound_m, max(radius*max(2.6, 1.3*m.jet_widen), own)), air, throttle);
+    return Jet(radius, length, min(m.bound_m, max(max(radius*max(2.6, 1.3*m.jet_widen), own), 1.15*m.barrel_m*(1.0 - air))), air, throttle);
 }
 
 /// The burning engines' own jets at a point: x the cores, y the shock diamonds, z the engines' mouths (1 inside the
@@ -171,6 +186,34 @@ fn jets(p: vec3<f32>, z: f32, air: f32, m: Material) -> vec4<f32> {
     return sum;
 }
 
+/// Radius of the gas that the air holds together only loosely: it opens from the nozzles' rim to its widest place, about
+/// half way to the shock that ends the free expansion.
+fn barrel(z: f32, j: Jet, foot: f32, m: Material) -> f32 {
+    let open = clamp(1.0 - z/(0.55*max(m.shock_m, 1.0)), 0.0, 1.0);
+    return j.radius*(1.0 + 3.0*foot) + m.barrel_m*sqrt(1.0 - open*open);
+}
+/// Light for each metre, in cluster radii, of the gas that expands freely, `z` below the nozzles and `r` beside the axis.
+/// `foot` is 1 where something solid stops it, and spreads it there. The gas is steady: only the engines' own rays show.
+fn fan(p: vec3<f32>, r: f32, z: f32, j: Jet, foot: f32, m: Material) -> vec3<f32> {
+    // All streamlines come from one point a radius above the exit.
+    let across = r/(1.0 + 1.3*foot); let along = z + j.radius;
+    let far2 = (across*across + along*along)/(j.radius*j.radius);
+    let dense = pow(along/sqrt(across*across + along*along), mix(m.fan_power, 1.6, foot))/far2;
+    let x = r/barrel(z, j, foot, m);
+    let inside = 1.0 - smoothstep(0.8, 1.06, x); let shell = exp(-pow((x - 0.93)/0.09, 2.0))*(1.0 - exp(-z/(4.0*j.radius)));
+    // Where neighbouring jets meet the gas is denser: rays that keep their direction.
+    let way = p.xz/along; let ray = noise(vec3<f32>(way*7.0, 1.0))*0.6 + noise(vec3<f32>(way*19.0, 5.0))*0.4;
+    let rays = mix(1.0, 0.45 + 1.1*ray, clamp(z/(3.0*j.radius), 0.0, 1.0));
+    // Nothing is cut off at the bound of the cylinder.
+    let kept = (1.0 - smoothstep(0.35, 1.0, z/m.length_m))*(1.0 - smoothstep(0.55, 0.98, r/m.bound_m));
+    // Close to the nozzles molecules still meet and give light by themselves, with the square of the density. Further out
+    // what shows is the cooled gas and its frozen grains, with the density. Colours and shares by eye from photographs of
+    // rocket stages (docs/REFERENCES.md 46).
+    let hot = vec3<f32>(0.86, 0.88, 1.0)*3.4*dense*dense*m.glow;
+    let cool = vec3<f32>(0.60, 0.72, 1.0)*dense*j.throttle*rays;
+    return ((hot + cool)*inside + vec3<f32>(0.55, 0.72, 1.0)*0.5*dense*shell*j.throttle)*kept*(1.0 + 1.4*foot);
+}
+
 /// The most light that the flame can lose in a metre.
 fn soot(j: Jet, m: Material) -> f32 { return j.air*0.9*mix(0.08, 1.0, cluster(m))*j.throttle/j.radius; }
 
@@ -188,14 +231,13 @@ fn gas(p: vec3<f32>, j: Jet, steep: f32, m: Material, t: f32, flicker: f32) -> v
     let cells = max(m.cell_m*sqrt(max(m.engines, 1.0)), 1.0);
     let squeeze = mix(1.0, min(m.jet_widen, 1.0), clamp(z/cells, 0.0, 1.0));
     let r = length(p.xz);
-    // Radius of the plume: almost straight in air, a wide fan in space.
+    // Radius of the plume: almost straight in air; in space `fan` has its own soft edge.
     // In air the flame draws in to a tip over its last half, unless the ground stops it first.
     let tip = 1.0 - smoothstep(0.45, 1.0, s);
-    // In space, gas that something stops spreads all the more: so the ship's leaves the ring on top of the booster.
-    let wide = mix(j.reach*0.92*pow(s, 0.62) + r0*(1.0 - s + 3.0*foot), r0*((squeeze + 0.10*sin(min(s*9.0, 1.57)) + 1.25*s)*mix(0.2 + 0.8*tip, 1.0, foot) + 1.5*foot), j.air);
+    let wide = mix(min(barrel(z, j, foot, m), j.reach), r0*((squeeze + 0.10*sin(min(s*9.0, 1.57)) + 1.25*s)*mix(0.2 + 0.8*tip, 1.0, foot) + 1.5*foot), j.air);
     // A few engines' own jets stand outside the merged flame's outline and are not cut by it.
     let many = cluster(m); let apart = j.air*(1.0 - many) > 0.01;
-    if r > wide*1.25 && !apart { return vec4<f32>(0.0); }
+    if r > wide*1.25 && !apart && j.air > 0.5 { return vec4<f32>(0.0); }
     // Turbulence moves with the gas and grows downstream.
     let flow = vec3<f32>(p.x, p.y + t*mix(260.0, 340.0, j.air), p.z)/r0;
     // In air the gas draws its lumps out into long tongues, so the flame's edge waves gently and has no knots.
@@ -204,7 +246,7 @@ fn gas(p: vec3<f32>, j: Jet, steep: f32, m: Material, t: f32, flicker: f32) -> v
     // The edge of the flame is smooth for a few metres below the nozzles and wavy from there on.
     let ragged = clamp(s*2.6 + z/(5.0*r0), 0.0, 1.0)*j.air;
     let x = r/(wide*(1.0 + 0.45*(tongue - 0.5)*ragged));
-    if x >= 1.0 && !apart { return vec4<f32>(0.0); }
+    if x >= 1.0 && !apart && j.air >= 1.0 { return vec4<f32>(0.0); }
     // Streaks run down the flame.
     let around = atan2(p.z, p.x);
     let streak = noise(vec3<f32>(around*3.0, (z - t*1400.0)/(r0*7.0), r/r0*1.5))*0.6 + noise(vec3<f32>(around*9.0 + 5.0, (z - t*2100.0)/(r0*3.0), 2.0))*0.4;
@@ -227,14 +269,9 @@ fn gas(p: vec3<f32>, j: Jet, steep: f32, m: Material, t: f32, flicker: f32) -> v
         // Streaks run down the dense flame too, so that it reads as gas in motion from any side.
         lined = dense*(0.72 + 0.56*streak);
     }
-    // In thin air the plume is a wide bell: a pale core, a violet body and a bright cyan edge. The gas there is smooth,
-    // with fine streaks along the flow and no lumps. By eye from films.
     var thin = vec3<f32>(0.0); var rough = 0.5;
-    if j.air < 1.0 || m.engines != floor(m.engines) {
-        rough = noise(flow*vec3<f32>(0.85, 0.38, 0.85))*0.55 + noise(flow*vec3<f32>(2.2, 1.0, 2.2))*0.30 + noise(flow*vec3<f32>(5.5, 2.6, 5.5))*0.15;
-        let shell = exp(-pow((x - 0.8)/0.16, 2.0));
-        thin = (vec3<f32>(0.40, 0.33, 1.0)*0.38*body + vec3<f32>(0.42, 0.78, 1.0)*0.75*shell + vec3<f32>(0.9, 0.93, 1.0)*exp(-x*x*9.0)*1.7)*pow(r0/wide, 1.15)*(1.0 - s)*(1.0 - s)*(0.8 + 0.4*rough)*2.3*(0.62 + 0.76*streak);
-    }
+    if j.air < 1.0 { thin = fan(p, r, z, j, foot, m); }
+    if m.engines != floor(m.engines) { rough = noise(flow*vec3<f32>(0.85, 0.38, 0.85))*0.6 + noise(flow*vec3<f32>(2.2, 1.0, 2.2))*0.4; }
     // The engines' own jets, until they have merged: past ten times that length less than e^-4.5 of a faint light is left.
     let merge = m.nozzle_m*mix(55.0, mix(42.0, 22.0, many), j.air);
     var own = vec4<f32>(0.0);
@@ -254,8 +291,12 @@ fn gas(p: vec3<f32>, j: Jet, steep: f32, m: Material, t: f32, flicker: f32) -> v
     let top = 50.0*(0.35 + 0.65*m.veil);
     let hidden = smoothstep(0.02, 0.12, m.veil)*(1.0 - smoothstep(0.6*top, 1.3*top, ground - z + 6.0*(tongue - 0.5)));
     let seen = 1.0 - hidden*(1.0 - smoothstep(0.5, 0.75, steep));
-    let light = (mix(thin*0.62, lined*0.85, j.air)*joined + mix(cold, hot, j.air)*r0/m.nozzle_m*0.35*(0.8 + 0.4*streak))*j.throttle*flicker*seen*(1.0 + 1.4*foot)*mix(1.0, max(tip*tip, foot), j.air);
-    return vec4<f32>(light/r0, soot(j, m)*body*fade*(1.0 - smoothstep(0.5, 0.95, s))*seen);
+    // Gas that has spread out is thinner, and higher up there is less air for it to burn with.
+    let thinned = min(1.0, 2.0*r0/wide);
+    let burnt = (lined*0.85*thinned*thinned*mix(vec3<f32>(0.75, 0.85, 1.0), vec3<f32>(1.0), smoothstep(0.2, 0.8, j.air))*joined + hot*r0/m.nozzle_m*0.35*(0.8 + 0.4*streak))*j.throttle*flicker*(1.0 + 1.4*foot)*max(tip*tip, foot);
+    let free = thin + cold*r0/m.nozzle_m*0.35*j.throttle;
+    let light = mix(free, burnt, j.air)*seen;
+    return vec4<f32>(light/r0, soot(j, m)*thinned*thinned*body*fade*(1.0 - smoothstep(0.5, 0.95, s))*seen);
 }
 
 /// The gas left in the engines, burning off under them in air: slow, ragged orange flames that rise and waver
@@ -322,10 +363,16 @@ fn light_along(ray: VolumeRay) -> VolumeLight {
     if to_m <= from_m { return no_light(); }
     let flicker = flickering(globals.time);
     let n = clamp(mat.steps, 8.0, 96.0); let d = (to_m - from_m)/n;
-    var at = from_m + d*grain; var light = vec3<f32>(0.0); var clear = 1.0;
+    // In space the light sits close to the nozzles in a plume hundreds of metres wide: short steps where the ray passes
+    // next to them, long ones far off, x = near + scale*sinh(u).
+    let spread = j.air < 0.5; let near = clamp(-dot(eye, toward), from_m, to_m); let scale = j.radius;
+    let u0 = asinh((from_m - near)/scale); let du = (asinh((to_m - near)/scale) - u0)/n;
+    var light = vec3<f32>(0.0); var clear = 1.0;
     for (var i = 0.0; i < n; i += 1.0) {
+        let u = u0 + (i + grain)*du; let at = select(from_m + d*(i + grain), near + scale*sinh(u), spread);
+        let step_m = select(d, scale*cosh(u)*du, spread);
         let g = gas(eye + toward*at, j, abs(toward.y), mat, globals.time, flicker);
-        light += g.rgb*d*clear; clear *= exp(-g.a*d); at += d;
+        light += g.rgb*step_m*clear; clear *= exp(-g.a*step_m);
         if clear < 0.02 { break; }
     }
     // Looking up into a burning engine one sees the gas in its bell, far brighter than the jet outside: a white

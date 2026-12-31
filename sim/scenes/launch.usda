@@ -105,6 +105,7 @@ def Xform "Launch" (
         double inputs:thrust_n.connect = </Launch/BoosterFlight.outputs:flame_thrust_n>
         double inputs:air_pressure_pa.connect = </Launch/BoosterFlight.outputs:air_pressure_pa>
         double inputs:ground_m.connect = </Launch/BoosterFlight.outputs:height_m>
+        double inputs:stream_pa.connect = </Launch/BoosterFlight.outputs:dynamic_pressure_pa>
         double outputs:throttle
         double outputs:pressure_ratio
         double outputs:jet_mach
@@ -114,6 +115,14 @@ def Xform "Launch" (
         double outputs:cell_m
         double outputs:core_m
         double outputs:length_m
+        double outputs:exit_pa
+        double outputs:exit_k
+        double outputs:exit_mps
+        double outputs:exit_kgm3
+        double outputs:fan_power
+        double outputs:shock_m
+        double outputs:barrel_m
+        double outputs:glow
         double outputs:nozzle_height_m
         double outputs:splash_m
         double outputs:burn_off
@@ -230,6 +239,7 @@ def Xform "Launch" (
         double inputs:thrust_n.connect = </Launch/ShipFlight.outputs:flame_thrust_n>
         double inputs:air_pressure_pa.connect = </Launch/ShipFlight.outputs:air_pressure_pa>
         double inputs:ground_m.connect = </Launch/ShipFlight.outputs:room_m>
+        double inputs:stream_pa.connect = </Launch/ShipFlight.outputs:dynamic_pressure_pa>
         double outputs:throttle
         double outputs:pressure_ratio
         double outputs:jet_mach
@@ -239,6 +249,14 @@ def Xform "Launch" (
         double outputs:cell_m
         double outputs:core_m
         double outputs:length_m
+        double outputs:exit_pa
+        double outputs:exit_k
+        double outputs:exit_mps
+        double outputs:exit_kgm3
+        double outputs:fan_power
+        double outputs:shock_m
+        double outputs:barrel_m
+        double outputs:glow
         double outputs:nozzle_height_m
         double outputs:splash_m
         double outputs:burn_off
@@ -313,19 +331,25 @@ def Xform "Launch" (
                                     uniform token info:implementationSource = "sourceAsset"
                                     asset info:wesl:sourceAsset = @../shaders/flame.wesl@
                                     float inputs:radius_m = 3.8
-                                    float inputs:length_m = 190.0
-                                    float inputs:bound_m = 44.08
+                                    float inputs:length_m = 520.0
+                                    float inputs:air_length_m = 190.0
+                                    float inputs:bound_m = 240.0
                                     float inputs:full_engines = 33.0
                                     float inputs:full_thrust_n = 85819800.0
                                     float inputs:nozzle_m = 0.65
                                     color3f inputs:ring_count = (3.0, 10.0, 20.0)
                                     color3f inputs:ring_radius_m = (0.85, 2.45, 3.85)
                                     color3f inputs:ring_phase = (1.5708, 0.31416, 0.0)
+                                    float inputs:steps = 56.0
                                     float inputs:engines = 0.0
                                     float inputs:thrust_n = 0.0
                                     float inputs:jet_widen = 0.0
                                     float inputs:jet_length_m = 0.0
                                     float inputs:cell_m = 0.0
+                                    float inputs:fan_power = 0.0
+                                    float inputs:shock_m = 0.0
+                                    float inputs:barrel_m = 0.0
+                                    float inputs:glow = 0.0
                                     float inputs:nozzle_height_m = 0.0
                                     float inputs:burn_off = 0.0
                                     float inputs:veil = 0.0
@@ -338,10 +362,10 @@ def Xform "Launch" (
                         )
                         {
                             uniform token axis = "Y"
-                            double radius = 44.5208
-                            double height = 190.0
-                            float3[] extent = [(-44.5208, -95.0, -44.5208), (44.5208, 95.0, 44.5208)]
-                            double3 xformOp:translate = (0.0, -95.0, 0.0)
+                            double radius = 242.4
+                            double height = 520.0
+                            float3[] extent = [(-242.4, -260.0, -242.4), (242.4, 260.0, 242.4)]
+                            double3 xformOp:translate = (0.0, -260.0, 0.0)
                             uniform token[] xformOpOrder = ["xformOp:translate"]
                             uniform token purpose = "render"
                             rel material:binding = </Launch/Rig/Stack/Booster/Body/Glow/Looks/Gas>
@@ -355,6 +379,14 @@ def Xform "Launch" (
                             double inputs:jet_length_m.connect = </Launch/BoosterPlume.outputs:length_m>
                             custom double inputs:cell_m
                             double inputs:cell_m.connect = </Launch/BoosterPlume.outputs:cell_m>
+                            custom double inputs:fan_power
+                            double inputs:fan_power.connect = </Launch/BoosterPlume.outputs:fan_power>
+                            custom double inputs:shock_m
+                            double inputs:shock_m.connect = </Launch/BoosterPlume.outputs:shock_m>
+                            custom double inputs:barrel_m
+                            double inputs:barrel_m.connect = </Launch/BoosterPlume.outputs:barrel_m>
+                            custom double inputs:glow
+                            double inputs:glow.connect = </Launch/BoosterPlume.outputs:glow>
                             custom double inputs:nozzle_height_m
                             double inputs:nozzle_height_m.connect = </Launch/BoosterPlume.outputs:nozzle_height_m>
                             custom double inputs:burn_off
@@ -468,8 +500,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                     def Xform "JetWest" (
@@ -491,8 +535,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                     def Xform "JetSouth" (
@@ -514,8 +570,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                     def Xform "JetNorth" (
@@ -537,8 +605,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                     def Xform "JetRollEast" (
@@ -560,8 +640,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                     def Xform "JetRollWest" (
@@ -583,8 +675,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                     def Xform "JetRollBackEast" (
@@ -606,8 +710,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                     def Xform "JetRollBackWest" (
@@ -629,8 +745,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                 }
@@ -704,19 +832,25 @@ def Xform "Launch" (
                                     uniform token info:implementationSource = "sourceAsset"
                                     asset info:wesl:sourceAsset = @../shaders/flame.wesl@
                                     float inputs:radius_m = 2.3
-                                    float inputs:length_m = 110.0
-                                    float inputs:bound_m = 26.68
+                                    float inputs:length_m = 520.0
+                                    float inputs:air_length_m = 110.0
+                                    float inputs:bound_m = 240.0
                                     float inputs:full_engines = 6.0
                                     float inputs:full_thrust_n = 15892800.0
                                     float inputs:nozzle_m = 0.65
                                     color3f inputs:ring_count = (3.0, 3.0, 0.0)
                                     color3f inputs:ring_radius_m = (1.05, 2.75, 0.0)
                                     color3f inputs:ring_phase = (1.5708, 2.61799, 0.0)
+                                    float inputs:steps = 56.0
                                     float inputs:engines = 0.0
                                     float inputs:thrust_n = 0.0
                                     float inputs:jet_widen = 0.0
                                     float inputs:jet_length_m = 0.0
                                     float inputs:cell_m = 0.0
+                                    float inputs:fan_power = 0.0
+                                    float inputs:shock_m = 0.0
+                                    float inputs:barrel_m = 0.0
+                                    float inputs:glow = 0.0
                                     float inputs:nozzle_height_m = 0.0
                                     float inputs:burn_off = 0.0
                                     token outputs:volume
@@ -728,10 +862,10 @@ def Xform "Launch" (
                         )
                         {
                             uniform token axis = "Y"
-                            double radius = 26.9468
-                            double height = 110.0
-                            float3[] extent = [(-26.9468, -55.0, -26.9468), (26.9468, 55.0, 26.9468)]
-                            double3 xformOp:translate = (0.0, -55.0, 0.0)
+                            double radius = 242.4
+                            double height = 520.0
+                            float3[] extent = [(-242.4, -260.0, -242.4), (242.4, 260.0, 242.4)]
+                            double3 xformOp:translate = (0.0, -260.0, 0.0)
                             uniform token[] xformOpOrder = ["xformOp:translate"]
                             uniform token purpose = "render"
                             rel material:binding = </Launch/Rig/Stack/Ship/Body/Glow/Looks/Gas>
@@ -745,6 +879,14 @@ def Xform "Launch" (
                             double inputs:jet_length_m.connect = </Launch/ShipPlume.outputs:length_m>
                             custom double inputs:cell_m
                             double inputs:cell_m.connect = </Launch/ShipPlume.outputs:cell_m>
+                            custom double inputs:fan_power
+                            double inputs:fan_power.connect = </Launch/ShipPlume.outputs:fan_power>
+                            custom double inputs:shock_m
+                            double inputs:shock_m.connect = </Launch/ShipPlume.outputs:shock_m>
+                            custom double inputs:barrel_m
+                            double inputs:barrel_m.connect = </Launch/ShipPlume.outputs:barrel_m>
+                            custom double inputs:glow
+                            double inputs:glow.connect = </Launch/ShipPlume.outputs:glow>
                             custom double inputs:nozzle_height_m
                             double inputs:nozzle_height_m.connect = </Launch/ShipPlume.outputs:nozzle_height_m>
                             custom double inputs:burn_off
@@ -839,8 +981,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                     def Xform "JetAftBack" (
@@ -862,8 +1016,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                     def Xform "JetForwardRight" (
@@ -885,8 +1051,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                     def Xform "JetAftLeft" (
@@ -908,8 +1086,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                     def Xform "JetForwardLeft" (
@@ -931,8 +1121,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                     def Xform "JetAftRight" (
@@ -954,8 +1156,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                     def Xform "JetRollRight" (
@@ -977,8 +1191,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                     def Xform "JetRollLeft" (
@@ -1000,8 +1226,20 @@ def Xform "Launch" (
                                 over "Shader"
                                 {
                                     float inputs:planet_share = 0.6
+                                    float inputs:asymmetry = 0.3
+                                    float inputs:fine = 1.0
+                                    float inputs:bound_m = 70.0
+                                    float inputs:length_m = 130.0
+                                    float inputs:steps = 40.0
                                 }
                             }
+                        }
+                        over "Bounds"
+                        {
+                            double radius = 70
+                            double height = 130
+                            float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
+                            double3 xformOp:translate = (0, 65.0, 0)
                         }
                     }
                 }

@@ -3,6 +3,7 @@ model EnginePlume
   input Real engines = 0 "Engines that burn";
   input Real thrust_n = 0 "Their thrust together (N)";
   input Real air_pressure_pa = 101325 "Pressure of the air round the stage (Pa)";
+  input Real stream_pa = 0 "Dynamic pressure of the air that streams past the stage: it presses on the plume too (Pa)";
   input Real ground_m = 1e6 "Height of the stage's reference point above the ground (m)";
   parameter Real nozzle_below_m = 0 "Nozzles below that reference point (m)";
   parameter Real engine_vacuum_n = 2697000 "Thrust of one engine at full throttle in vacuum (N)";
@@ -10,6 +11,9 @@ model EnginePlume
   parameter Real chamber_pa = 3.5e7 "Pressure in the chamber at full throttle: Raptor 3, 350 bar (Pa)";
   parameter Real gamma = 1.2 "Ratio of specific heats of the exhaust";
   parameter Real exit_mach = 4.133 "Mach number at the nozzle's exit: what an exit 34.34 times the throat's area gives at this gamma";
+  parameter Real chamber_k = 3600 "Temperature in the chamber (K)";
+  parameter Real gas_constant = 370 "Of the exhaust: 8314.5 over a mean molar mass of 22.5 (J/(kg.K))";
+  parameter Real stream_share = 0.5 "Share of the stream's dynamic pressure that presses on the plume, a mean over its side and front; assumed";
   parameter Real nozzle_m = 0.65 "Exit radius of one engine (m)";
   parameter Real glow_lengths = 1.3 "Length of the flame that shows, in lengths of the supersonic core; by eye from films";
   parameter Real burn_off_s = 3 "Seconds for which gas left in the engines burns under them once the last has stopped; by eye from films (reference 39)";
@@ -23,6 +27,14 @@ model EnginePlume
   output Real cell_m "Spacing of the shock diamonds in one engine's jet (m)";
   output Real core_m "Length of the merged jet's supersonic core (m)";
   output Real length_m "Length of the flame that shows (m)";
+  output Real exit_pa "Pressure of the gas at an engine's exit (Pa)";
+  output Real exit_k "Its temperature (K)";
+  output Real exit_mps "Its speed (m/s)";
+  output Real exit_kgm3 "Its density (kg/m3)";
+  output Real fan_power "How the density falls beside the axis in free space: as this power of the cosine of the angle";
+  output Real shock_m "Distance below the nozzles at which the air stops the free expansion of the merged jet (m)";
+  output Real barrel_m "Largest radius of the merged jet before the air turns it back (m)";
+  output Real glow "Light of the gas at the exit against that at full throttle";
   output Real nozzle_height_m "Height of the nozzles above the ground (m)";
   output Real splash_m "Radius of the flame that spreads over the ground (m)";
   output Real burn_off "Fire of the gas left in the engines after the last has stopped: near 1 as it stops, fading to 0";
@@ -34,8 +46,8 @@ equation
   // Thrust is the chamber's pressure less the air's push on the exit: the difference between the two rated thrusts.
   throttle = if burning > 0.01 then max(0.2, min(1.2, (thrust_n/burning + (engine_vacuum_n - engine_sea_level_n)*air_pressure_pa/101325)/engine_vacuum_n)) else 0.2;
   chamber = throttle*chamber_pa;
-  // Thinner air than 2 Pa (some 80 km) changes nothing that shows.
-  air = max(2, air_pressure_pa);
+  // Thinner air than 0.1 Pa (some 95 km) changes nothing that shows: the plume is then larger than any picture of it.
+  air = max(0.1, air_pressure_pa + stream_share*max(0, stream_pa));
   pressure_ratio = chamber*(1 + 0.5*(gamma - 1)*exit_mach^2)^(-gamma/(gamma - 1))/air;
   // Gas that expands without loss from the chamber to the air's pressure.
   jet_mach = sqrt(2/(gamma - 1)*((chamber/air)^((gamma - 1)/gamma) - 1));
@@ -55,6 +67,20 @@ equation
   // Lau, Morris and Fisher: the supersonic core is 4.2 + 1.1 M^2 diameters long.
   core_m = 2*radius_m*(4.2 + 1.1*jet_mach^2);
   length_m = glow_lengths*core_m;
+  // The gas as it leaves the nozzle, from the chamber without loss.
+  exit_k = chamber_k/(1 + 0.5*(gamma - 1)*exit_mach^2);
+  exit_pa = pressure_ratio*air;
+  exit_kgm3 = exit_pa/(gas_constant*exit_k);
+  exit_mps = exit_mach*sqrt(gamma*gas_constant*exit_k);
+  // Free expansion (Roberts 1963): from the nozzle the gas flies straight on, and its density falls with the square of
+  // the distance and with this power of the cosine of the angle.
+  fan_power = gamma*(gamma - 1)*exit_mach^2;
+  // Ashkenas and Sherman (1966): a free jet ends at 0.67 throat diameters times the root of chamber over outer pressure.
+  // Merged jets have the throat of all; the widest place of the barrel is about 0.4 of that distance (Crist et al. 1966).
+  shock_m = 0.67*2*nozzle_m*sqrt(max(burning, 0.01)/area_exit)*sqrt(chamber/air);
+  barrel_m = 0.4*shock_m;
+  // Light from molecules that meet goes with the square of the density.
+  glow = if burning > 0.01 then throttle^2 else 0;
   nozzle_height_m = ground_m - nozzle_below_m;
   splash_m = if burning > 0.01 then ground_share*max(0, length_m - max(0, nozzle_height_m)) else 0;
   // What is left of `warm` with no engine burning is the gas that still burns off.

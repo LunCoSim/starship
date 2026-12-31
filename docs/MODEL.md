@@ -82,11 +82,13 @@ LunCoSim's `LunCo.Acoustics` follows the thrust, engines, air and mass of every 
 | Model | Computes |
 |---|---|
 | `RocketNoise` | What the ground cameras and a camera beside a stage hear: later, weaker, and nothing in space |
+| `SonicBoom` | The boom of the booster on its way in, as the camera `Beach` on the ground hears it 12 s into the landing scene: when, how strong, and its pressure. The engines are heard after it. The ship is slower than sound in its landing scene and brings none |
 | `HullVibration` | How engines and passing air shake each hull and the camera fixed to it. Until staging both stages are one hull |
 | `GroundShake`, `TripodShake` | How the pressure under the engines, waves in the ground, gas and sound shake a camera on the ground |
 
 The scripts turn the cameras by these values. An onboard camera shows its shift, some millimetres, as the turn that moves
-the picture of a hull 15 m away as far. The cameras that fly beside a stage do not shake.
+the picture of a hull 15 m away as far. The cameras that fly beside a stage do not shake,
+and the tracking camera of the landing scenes falls with the stage and so hears no boom.
 
 ### Picture only
 
@@ -96,7 +98,7 @@ models compute, and no flight model reads them. Their colours and the brightness
 | Shader or effect | Draws | Follows |
 |---|---|---|
 | Library's `entry_glow.usda` | Glowing air on the tiled side, wake, hot tiles; its `Shield` is the tile of the heat check. The hull is a round body with a pointed nose, without flaps | `ReentryAir.mo`: air density and the ship's velocity in its own axes, from `ShipFlight.mo` |
-| `flame.wesl` | Engine flames: narrow with shock diamonds near the ground, a fan in space; the flame ends where it meets the ground | Engines that burn and thrust of the stage's flight model; its shape from `EnginePlume.mo`. On the stack the ship's flame ends at the booster's dome and leaves through the open ring; as the gap grows it flows round the booster (`ShipFlight.room_m`) |
+| `flame.wesl` | Engine flames: narrow with shock diamonds near the ground; in space gas that flies straight on, thins with the square of the distance and has no edge; the flame ends where it meets the ground | Engines that burn and thrust of the stage's flight model; its shape, density and light from `EnginePlume.mo`. On the stack the ship's flame ends at the booster's dome and leaves through the open ring; as the gap grows it flows round the booster (`ShipFlight.room_m`) |
 | `hull_steel.wesl`, `heat_tiles.wesl` | Welded rings with a plain mirror picture of sky and ground, frost over the tanks, hexagonal tiles | Frost: propellant and air pressure of the stage's flight model |
 | Library's `ground_cloud.usda` | Dust and steam round the mount at liftoff and at a catch, and the flame that spreads over the ground under them | The stage's thrust and height, and `EnginePlume.splash_m` and `radius_m` |
 | Library's `vent_plume.usda` | Cold gas out of tanks and engine bays in damp air: on the pad until liftoff, and through both landings | `TankVents.mo`: flow from the engines that burn, and the air that passes the hull |
@@ -127,7 +129,7 @@ Two models work out what two of these shaders draw. Like the shaders they put no
 anything, and no other model reads them.
 
 **Shape of the flames.** `EnginePlume.mo` takes the engines that burn, their thrust, the
-air's pressure and the height above the ground. The chamber holds 350 bar at full thrust,
+air's pressure, the pressure of the stream that passes the stage and the height above the ground. The chamber holds 350 bar at full thrust,
 and less in proportion. A nozzle whose exit has 34.34 times the area of its throat lets gas
 with a ratio of specific heats of 1.2 out at Mach 4.13 and at 1/395 of the chamber's
 pressure: 0.89 bar at full thrust. Where the air's pressure is higher, the air squeezes the
@@ -140,6 +142,10 @@ jet; where it is lower, the jet spreads. From there on these are textbook relati
 | Turn of the jet's edge at the nozzle's lip | Prandtl-Meyer angle between the two Mach numbers |
 | Spacing of the shock diamonds | Prandtl and Pack: 1.306 √(M² − 1) jet diameters (reference 28) |
 | Length of the supersonic core | Lau, Morris and Fisher: 4.2 + 1.1 M² diameters of the merged jet (reference 27) |
+| Gas at the nozzles | Expansion without loss from 350 bar and 3600 K: at full thrust 0.89 bar, 1330 K, 3170 m/s |
+| Density of the gas in space | Falls with the square of the distance and, beside the axis, with the 4.1th power of the cosine of the angle (reference 43) |
+| Where the air ends the free expansion | 0.67 throat diameters times the root of chamber pressure over the air's; the barrel's radius is 0.4 of that (references 44, 45) |
+| Light of the gas | Square of the chamber's pressure against full throttle: light from molecules that meet |
 | Flame that shows | 1.3 cores, by eye from films |
 | Flame on the ground | Half of the flame's length that is left where it meets the ground, by eye |
 
@@ -147,15 +153,17 @@ For the booster's climb (`tools/openmodelica/run.sh Launch`, columns `plume.*`):
 
 | | Liftoff | 30 s, 2.6 km | 60 s, 12 km | 90 s, 28 km | Staging, 63 km |
 |---|---|---|---|---|---|
-| Exit pressure against the air's | 0.72 | 0.97 | 2.7 | 35 | 3900 |
-| Jet's radius against the exit's | 0.88 | 0.99 | 1.5 | 4.2 | 28 |
-| Diamonds of one engine's jet (m) | 5.7 | 6.7 | 11.5 | 44 | 475 |
-| Supersonic core (m) | 141 | 169 | 314 | 1470 | 23700 |
+| Exit pressure against the air's, with the stream's | 0.72 | 0.87 | 1.6 | 11 | 380 |
+| Jet's radius against the exit's | 0.88 | 0.95 | 1.2 | 2.6 | 11 |
+| Diamonds of one engine's jet (m) | 5.7 | 6.3 | 8.8 | 24 | 147 |
+| Supersonic core (m) | 131 | 158 | 231 | 728 | 6010 |
+| Shock that ends the free expansion (m) | 13 | 16 | 22 | 56 | 330 |
 
-At liftoff the flame that shows is 183 m long and spreads 75 m over the ground; 8 s after
+At liftoff the flame that shows is 171 m long and spreads 76 m over the ground; 8 s after
 liftoff, with the nozzles 180 m up, it no longer reaches the ground. Three landing engines
-at 73 % give a core of 39 m and a flame of 51 m. `flame.wesl` draws no flame longer than its
-mesh (190 m for the booster), so in thin air only the width follows the model.
+at 73 % give a core of 39 m and a flame of 51 m. In air `flame.wesl` draws no flame longer than
+190 m for the booster. In space the gas fills a room 520 m long and 480 m wide and fades out towards its walls; the
+real plume goes on far beyond, too thin to matter in the picture.
 
 **Fog off the tanks.** The library's `ColdWallFog` works out the fog that damp air makes on a frosted tank
 wall, as breath does on a cold day. Air that touches the frost (110 K) is cooled right
@@ -273,7 +281,12 @@ to [REFERENCES.md](REFERENCES.md).
 | Approach from the south, slope 1 in 10 | | Chosen |
 | Flame's start and end | 0.25 s | Chosen, as the landing engines' start |
 | Flame that shows | 1.3 lengths of the supersonic core. Where it meets the ground, half of the length that is left spreads over the ground, which is taken as flat | By eye from films. The core's length is `EnginePlume.mo`'s. The real pad's trench steers the flame along itself |
-| Flame is a full fan | Where the jet has widened to 9 times its exit radius (some 40 km) | By eye; the widening is `EnginePlume.mo`'s |
+| Stream on the plume | Half of the passing air's dynamic pressure adds to the air's own | Assumed: a mean over the plume's front and side |
+| Gas in space: bright root, wide glow, rays, faint shell | Glow with the density and its square; brightness of each by eye | By eye from NASA's photographs of a Falcon 9 climbing (reference 46) |
+| Gas jets of both stages | Room 130 m long, 70 m radius; rays along the jet; grains 0.15 µm across, which look blue | By eye from photographs of the Shuttle's thrusters (reference 46) |
+| Boom's shape factor | 0.1375 | Fitted to the 340 Pa measured 9.7 km from the first catch (reference 48) |
+| Boom near the pad | No stronger than from 6 km away; third shock 0.3 of the others; 1.3 times as long as the booster needs to fly its length | Assumed: measured booms level off near the pad, distance and shape are not given in what we could read (48, 49) |
+| Flame is a full fan | Where the jet has widened to 9 times its exit radius (some 60 km) | By eye; the widening is `EnginePlume.mo`'s |
 | Engine's chamber, nozzle and gas (`EnginePlume.mo`) | 350 bar at full thrust; exit area 34.34 throats, exit radius 0.65 m; ratio of specific heats 1.2 | Assumed: no figure for Raptor 3's chamber or nozzle is published. 34.34 is the ratio of the first Raptor (9); 350 bar was claimed for a test in 2023; the radius is by eye from pictures. The ratio of specific heats is a usual value for the exhaust of methane and oxygen. Every engine is taken as a sea-level one, the ship's vacuum engines too |
 | One engine's jet: widening, and where the jets have merged | 3.5 % of the way in air, 75 % in space; 22 to 55 nozzle radii; a clear edge for up to 3 engines in air, none from 20 | By eye |
 | Flame's edge and end in air | The edge waves by a quarter of the flame's width in long tongues (7 to 10 flame radii long); over its last half the flame draws in to a fifth of its width and fades out. In thin air the plume is smooth, with fine streaks | By eye from films |
@@ -442,7 +455,7 @@ These are limits of this guidance, not of the real vehicle.
 - Frost that grows, melts or falls off. The frost is there while the tanks hold propellant.
 - The mass and the push of what the tanks' vents let out: they are a picture.
 - Wind that changes with height: apart from gusts it is steady and starts calm.
-- The sonic boom, and sound thrown back by the ground and the tower.
+- The booms of the climb and of the ship's way in, and sound thrown back by the ground and the tower.
 - Contact between hull and tower. The hull touches only the arms and the ground.
 - Separate engines: each ring's thrust acts on the centre line, so an engine out
   costs thrust but gives no sideways torque.

@@ -4,6 +4,7 @@
 // numbers. Nothing here changes the flight: that is in sim/models.
 // Where the scenes put the tracking camera.
 const CAM = [215.0, 14.0, 175.0];
+const BEACH = [900.0, 6.0, 330.0];   // long lens on the ground
 const DEG = 57.29577951;       // degrees in a radian
 
 // `find_path` gives -1 for a prim that is not there.
@@ -153,6 +154,16 @@ fn on_tick(me, ctx) {
         if up > CAM[1] || legs.turn_y_deg == () { legs = #{ shake_x_m: 0.0, shake_y_m: 0.0, turn_x_deg: 0.0, turn_y_deg: 0.0 }; }
         check("Camera", cmd("TransformEntity", #{ entity_id: camera, translation: [CAM[0] + legs.shake_x_m, up + legs.shake_y_m, CAM[2]],
             rotation: quat_mul(about_y(atan(-dx, -dz) + legs.turn_y_deg / DEG), about_x(atan(dy, sqrt(dx * dx + dz * dz)) + legs.turn_x_deg / DEG)) }));
+    }
+
+    // The long lens on the beach stays where it is and turns after the vehicle. Noise, boom and ground shake it.
+    let beach = find_path(this.world + "/Rig/Beach");
+    if known(beach) {
+        let legs = port_map(find_path(this.world + "/BeachLegs"), ["shake_x_m", "shake_y_m", "turn_x_deg", "turn_y_deg"]);
+        if legs.turn_y_deg == () { legs = #{ shake_x_m: 0.0, shake_y_m: 0.0, turn_x_deg: 0.0, turn_y_deg: 0.0 }; }
+        let bx = v.position_x - BEACH[0]; let by = this.aim - BEACH[1]; let bz = v.position_z - BEACH[2];
+        check("Camera", cmd("TransformEntity", #{ entity_id: beach, translation: [BEACH[0] + legs.shake_x_m, BEACH[1] + legs.shake_y_m, BEACH[2]],
+            rotation: quat_mul(about_y(atan(-bx, -bz) + legs.turn_y_deg / DEG), about_x(atan(by, sqrt(bx * bx + bz * bz)) + legs.turn_x_deg / DEG)) }));
     }
 
     // A camera that flies with the stage: it starts above and beside it, swings round it and comes down towards it, with the ground behind.
