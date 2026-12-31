@@ -265,9 +265,14 @@ fn on_tick(me, ctx) {
     // The flat sea around the pad would hide the round Earth.
     let sea = f.height_m < 2500.0 && !whole;
     if sea != this.sea { this.sea = sea; move_to(w + "/Starbase/Horizon", [0.0, if sea { 0.0 } else { -200000.0 }, 0.0], [0.0, 0.0, 0.0, 1.0]); }
-    // From 45 km up LunCoSim's own Earth is the better picture, and the country's square would show its edge.
+    // From 45 km up LunCoSim's own Earth is the better picture, and the maps around the pad would show as squares on it.
     let country = f.height_m < 45000.0 && !whole;
-    if this.country != country { this.country = country; move_to(w + "/Starbase/GroundWide", [0.0, if country { 0.0 } else { -200000.0 }, 0.0], [0.0, 0.0, 0.0, 1.0]); move_to(w + "/Starbase/GroundCountry", [0.0, if country { 0.0 } else { -200000.0 }, 0.0], [0.0, 0.0, 0.0, 1.0]); }
+    if this.country != country {
+        this.country = country;
+        for map in ["GroundPad", "GroundNear", "GroundFar", "GroundRegion", "GroundCountry", "GroundWide"] {
+            move_to(w + "/Starbase/" + map, [0.0, if country { 0.0 } else { -200000.0 }, 0.0], [0.0, 0.0, 0.0, 1.0]);
+        }
+    }
 
     // The pad camera follows the vehicle from the ground.
     let dx = at[0] - 620.0; let dy = at[1] + 20.0 - 9.0; let dz = at[2] - 520.0;
