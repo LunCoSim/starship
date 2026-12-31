@@ -39,6 +39,7 @@ fn on_start(me, ctx) {
     this.view = "Track";
     this.opened = false;
     this.shown_at = -1.0;
+    this.rest = 0.0;       // extra fold of the flaps under power (rad)
     this.go_on = param(me, "go_on", 0.0) > 0.5;
     this.caught_at = -1.0;
     this.aim = 0.0;        // height the tracking camera looks at
@@ -109,18 +110,21 @@ fn on_tick(me, ctx) {
     }
     if !this.ship {
         // Grid fins: each turns about its own arm to where its drive has brought it, up to 20 degrees; the two on the
-        // sides turn against each other for roll.
-        turn(at + "/Shape/FinEast", about_x(0.35 * a.surface_x + 0.12 * a.surface_roll));
-        turn(at + "/Shape/FinWest", about_x(0.35 * a.surface_x - 0.12 * a.surface_roll));
-        turn(at + "/Shape/FinSouth", about_z(0.35 * a.surface_z));
+        // sides turn against each other for roll. A fin turned about x sends the rising air to the south and is itself
+        // pushed to the north, above the centre of mass: that turns the stage the other way about x.
+        turn(at + "/Shape/FinEast", about_x(-0.35 * a.surface_x + 0.12 * a.surface_roll));
+        turn(at + "/Shape/FinWest", about_x(-0.35 * a.surface_x - 0.12 * a.surface_roll));
+        turn(at + "/Shape/FinSouth", about_z(-0.35 * a.surface_z));
     }
     if this.ship {
-        // Flaps: where their drives have brought them. Folding both in front lets the nose sink, folding one side
-        // lets that side sink. Under power they fold back.
-        let falling = g.phase_out < 0.5;
-        let aft = if falling { 0.35 - 0.3 * a.surface_x } else { 0.5 };
-        let fore = if falling { 0.35 + 0.3 * a.surface_x } else { 0.5 };
-        let side = if falling { 0.15 * a.surface_roll } else { 0.0 };
+        // Flaps: where their drives have brought them, 25 degrees in the middle and up to 32 to each side, as in
+        // LunCoSim's AttitudePilot. A flap that folds catches less air: the front pair spread and the rear pair folded
+        // raise the nose, one side folded lets that side sink. Once the ship is upright all fold to 45 degrees.
+        let rest = if g.phase_out > 0.5 && g.tilt_deg < 45.0 { 0.35 } else { 0.0 };
+        this.rest += 0.03 * (rest - this.rest);
+        let aft = 0.44 + this.rest + 0.56 * a.surface_x;
+        let fore = 0.44 + this.rest - 0.56 * a.surface_x;
+        let side = 0.25 * a.surface_roll;
         turn(at + "/Shape/AftEast", about_y(-aft - side));
         turn(at + "/Shape/AftWest", about_y(aft - side));
         turn(at + "/Shape/ForwardEast", about_y(-fore - side));

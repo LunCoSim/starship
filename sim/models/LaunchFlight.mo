@@ -1,15 +1,17 @@
 model LaunchFlight "Liftoff to the booster's arrival over the pad: a point mass in three dimensions"
   // Position is in the pad's own turning axes, x east, y up, z south, from the Earth's centre.
-  // The nose is steered, not balanced: in the vertical plane of a compass heading.
+  // The nose is steered, not balanced: in the vertical plane of a compass heading. On the way up it follows its
+  // programme; the booster alone turns no faster than its swivelling engines, gas jets and grid fins can turn it.
+  // BoosterPilot.mo flies those three and holds the hull to this path.
   parameter Real booster_dry_kg = 300000 "Booster without propellant (kg)";
-  parameter Real booster_propellant_kg = 2845187.3766 "Booster propellant at liftoff (kg)";
+  parameter Real booster_propellant_kg = 2915330.88 "Booster propellant at liftoff (kg)";
   parameter Real ship_mass_kg = 1203388.1 "Ship with propellant and payload (kg)";
   parameter Real engine_vacuum_n = 2600600 "Thrust of one engine in vacuum: its sea-level thrust times 350/330, the two specific impulses (N)";
   parameter Real engine_sea_level_n = 2452000 "Thrust of one engine at sea level (N)";
   parameter Real isp_vacuum_s = 350 "Specific impulse in vacuum (s)";
-  parameter Real first_throttle = 0.785758 "Throttle until the largest air load";
-  parameter Real bucket_throttle = 0.661716 "Throttle after it, while the air thins";
-  parameter Real ascent_throttle = 0.66604 "Throttle for the rest of the climb";
+  parameter Real first_throttle = 0.798385 "Throttle until the largest air load";
+  parameter Real bucket_throttle = 0.67235 "Throttle after it, while the air thins";
+  parameter Real ascent_throttle = 0.676743 "Throttle for the rest of the climb";
   parameter Real bucket_start_s = 58;
   parameter Real bucket_end_s = 76;
   parameter Real pitch_start_s = 10 "End of the vertical climb (s)";
@@ -21,11 +23,25 @@ model LaunchFlight "Liftoff to the booster's arrival over the pad: a point mass 
   parameter Real meco_s = 138 "Main engine cutoff (s)";
   parameter Real staging_s = 140 "Separation (s)";
   parameter Real boostback_s = 145 "Boostback start (s)";
+  parameter Real staging_engines = 5 "Inner engines that burn on from the cutoff of the others, through separation and the turn (9)";
+  parameter Real turn_throttle = 0.4 "Their throttle once the ship is gone: the lowest";
+  parameter Real blast_share = 0.5 "Part of the ship's thrust that its exhaust presses back on the booster as it leaves; assumed";
+  parameter Real blast_s = 1.2 "Time in which that push fades with the distance; assumed (s)";
+  parameter Real ship_thrust_n = 1.0253e7 "Thrust of the ship as it leaves (N)";
   parameter Real boostback_engines = 33 "At its start";
-  parameter Real boostback_inner_s = 165.4419 "From then on only the 13 inner engines burn (s)";
-  parameter Real boostback_throttle = 0.439613;
-  parameter Real boostback_angle_deg = -97.9847 "Thrust direction during boostback, from vertical (deg)";
-  parameter Real range_bias_m = -4159.6279 "Predicted miss, vacuum, at which boostback stops (m)";
+  parameter Real relight_s = 0.7 "The 13 inner engines burn first, the outer 20 this much later; assumed (s)";
+  parameter Real boostback_inner_s = 168.4922 "From then on only the 13 inner engines burn (s)";
+  parameter Real boostback_throttle = 0.45;
+  parameter Real boostback_angle_deg = -99.9101 "Thrust direction during boostback, from vertical (deg)";
+  parameter Real range_bias_m = -4160.0 "Predicted miss, vacuum, at which boostback stops (m)";
+  parameter Real gyration_m = 21 "Radius of gyration of the booster across its nose, as in LandingEngines.mo (m)";
+  parameter Real engine_arm_m = 25 "Swivelling engines below the centre of mass (m)";
+  parameter Real turn_swivel_deg = 9 "Swivel that a turn asks for, of the 15 there are (deg)";
+  parameter Real jet_torque_nm = 9.6e5 "Of one gas jet: 24 kN of BoosterPilot's 30, 40 m above the centre of mass (N.m)";
+  parameter Real fin_torque_m3 = 240 "Torque of the grid fins over the air load; a third of what they have (m3)";
+  parameter Real turn_rate_max = 0.35 "Fastest turn (rad/s)";
+  parameter Real coast_lean_deg = 25 "Largest lean of the nose from vertical after boostback, tail towards the pad (deg)";
+  parameter Real glide_deg = 10 "Lean against the air stream at the largest side force; assumed (deg)";
   parameter Real handover_height_m = 4000 "Centre of mass above the pad at handover to the landing scene (m)";
   parameter Real handover_east_m = 25;
   parameter Real handover_south_m = 110;
@@ -84,6 +100,7 @@ model LaunchFlight "Liftoff to the booster's arrival over the pad: a point mass 
   output Real propellant_kg;
   output Real load_factor "Acceleration without gravity (g)";
   output Real pitch_deg "Nose from vertical, positive downrange (deg)";
+  output Real turn_dps "How fast the nose turns (deg/s)";
   output Real phase_out "0 pad, 1 ascent, 2 staging, 3 boostback, 4 coast and fall, 5 handover";
   output Real predicted_miss_m;
   output Real largest_q_pa;
@@ -100,6 +117,8 @@ protected
   Real vx(start=0, fixed=true), vy(start=0, fixed=true), vz(start=0, fixed=true);
   Real propellant(start=booster_propellant_kg, fixed=true);
   Real nose(start=0, fixed=true) "Nose from vertical in the heading's plane (rad)";
+  Real turning(start=0, fixed=true) "Rate of the nose (rad/s)";
+  Real lean1(start=0, fixed=true), lean3(start=0, fixed=true) "Lean of the falling booster against the stream, east and south (rad)";
   Real psi(start=(heading_deg - 90)/57.29578, fixed=true) "Heading, from east towards south (rad)";
   discrete Real phase(start=0, fixed=true);
   discrete Real psi_want(start=(heading_deg - 90)/57.29578, fixed=true);
@@ -113,6 +132,7 @@ protected
   discrete Real end_time(start=0, fixed=true);
   Real ha, temperature_k, pressure_pa, density_kgm3;
   Real r, ux, uy, uz, flat, e1x, e1y, e3x, e3y, e3z, vr, v1, v3, vs, g, s_lat, bulge, gx, gy, gz;
+  Real off, swing, turn_want, swivelling, blast, grip;
   Real run, on, n, burn_kgs, drag, cd, cd_up, cd_down, axial, push, slow;
   Real hx, hy, hz, vh, spin_east, fall_g, t_fall, t_go, want, miss1, miss3, lift, w1, w3, share, s1, s3, ax, ay, az;
 algorithm
@@ -137,8 +157,9 @@ equation
   pace = if warp > 0 then warp
     elseif phase < 1.5 then (if tau < 25 or tau > meco_s - 6 then 1 else 3)
     elseif phase < 2.5 then 1
-    elseif phase < 3.5 then 2
+    elseif phase < 3.5 then (if tau < boostback_s + 5 then 1 else 2)
     elseif height_m < 9000 then 1
+    elseif vr > 0 and abs(off) + 3*abs(turning) > 0.03 then 2
     elseif height_m < 30000 and vr < 0 then 3 else 6;
   run = if phase > 0.5 and phase < 4.5 then pace else 0;
   der(tau) = run;
@@ -184,10 +205,11 @@ equation
   cd_down = if mach < 0.6 then 0.55 elseif mach < 0.8 then 0.55 + 1.5*(mach - 0.6) elseif mach < 1.25 then 0.85 + 1.378*(mach - 0.8) elseif mach < 5 then 1.47 - 0.04*(mach - 1.25) else 1.32;
   cd = if phase < 1.5 or vr > 0 then cd_up else cd_down;
   drag = dynamic_pressure_pa*area_m2*cd*(if phase > 3.5 and vr < 0 then fall_drag else 1);
-  // Engines. Five inner engines stay lit for hot staging.
-  on = if phase > 0.5 and phase < 1.5 then 1 elseif phase > 2.5 and phase < 3.5 then 1 else 0;
-  n = if phase < 1.5 and tau < meco_s then 33 elseif phase < 1.5 then 5 elseif tau < boostback_inner_s then boostback_engines else 13;
-  throttle_out = on*(if phase > 1.5 then boostback_throttle elseif tau >= meco_s then 0.5 elseif tau < bucket_start_s then first_throttle
+  // Engines. Five inner engines burn on through hot staging and turn the booster; then the others light again, inner ring first.
+  on = if phase > 0.5 and phase < 3.5 then 1 else 0;
+  n = if tau < meco_s then 33 elseif phase < 2.5 then staging_engines elseif tau < boostback_s + relight_s then 13
+    elseif tau < boostback_inner_s then boostback_engines else 13;
+  throttle_out = on*(if phase > 2.5 then boostback_throttle elseif phase > 1.5 then turn_throttle elseif tau >= meco_s then 0.5 elseif tau < bucket_start_s then first_throttle
     elseif tau < bucket_end_s then bucket_throttle else ascent_throttle);
   engines_lit = on*n;
   axial = engine_vacuum_n - (engine_vacuum_n - engine_sea_level_n)*pressure_pa/101325;
@@ -210,11 +232,23 @@ equation
   hz = sin(psi)*e3z;
   vh = v1*cos(psi) + v3*sin(psi) "Speed along the heading";
   want = if phase < 1.5 then min(pitch_max_deg, max(0, pitch_rate_dps*(min(tau, pitch_two_s) - pitch_start_s)) + max(0, pitch_two_dps*(tau - pitch_two_s)))
-    elseif phase < 3.5 then boostback_angle_deg else 57.29578*atan2(-vh, max(1, -vr));
-  der(nose) = run*max(-0.3, min(0.3, 0.8*(want/57.29578 - nose)));
-  nose_x = sin(nose)*hx + cos(nose)*ux;
-  nose_y = sin(nose)*hy + cos(nose)*uy;
-  nose_z = sin(nose)*hz + cos(nose)*uz;
+    elseif phase < 3.5 then boostback_angle_deg elseif vr > 0 then coast_lean_deg else min(coast_lean_deg, 57.29578*atan2(-vh, max(1, -vr)));
+  off = want/57.29578 - nose;
+  // What can turn the booster now, as an acceleration: the inner 13 engines swivel, the jets blow, the fins bite.
+  swivelling = min(n, 13)*on*throttle_out*axial;
+  swing = (swivelling*sin(turn_swivel_deg/57.29578)*engine_arm_m + jet_torque_nm + fin_torque_m3*dynamic_pressure_pa)/(mass_kg*gyration_m^2);
+  // As fast as it can still be stopped at the end.
+  turn_want = (if off > 0 then 1 else -1)*min(turn_rate_max, min(0.8*abs(off), sqrt(1.5*swing*abs(off))));
+  der(turning) = run*(if phase < 1.5 then 5*(max(-0.3, min(0.3, 0.8*off)) - turning) else max(-swing, min(swing, 3*(turn_want - turning))));
+  der(nose) = run*(if phase < 1.5 then max(-0.3, min(0.3, 0.8*off)) else turning);
+  turn_dps = 57.29578*turning;
+  // Falling tail first, a lean to one side gives a push to the other: the way a stage with grid fins steers.
+  grip = min(1, dynamic_pressure_pa/3000)*glide_deg/57.29578/max(1e-6, lift);
+  der(lean1) = run*(-grip*s1 - lean1)/1.5;
+  der(lean3) = run*(-grip*s3 - lean3)/1.5;
+  nose_x = sin(nose)*hx + cos(nose)*ux + lean1*e1x + lean3*e3x;
+  nose_y = sin(nose)*hy + cos(nose)*uy + lean1*e1y + lean3*e3y;
+  nose_z = sin(nose)*hz + cos(nose)*uz + lean3*e3z;
   back_x = hy*uz - hz*uy;
   back_y = hz*ux - hx*uz;
   back_z = hx*uy - hy*ux;
@@ -233,7 +267,9 @@ equation
   share = if phase > 3.5 and vr < 0 then min(1, lift/max(1e-6, sqrt(w1^2 + w3^2))) else 0;
   s1 = share*w1;
   s3 = share*w3;
-  push = thrust_n/mass_kg;
+  // The ship's exhaust presses on the ring between the stages until it is far enough away.
+  blast = if phase > 1.5 and phase < 3.5 then blast_share*ship_thrust_n*exp(-max(0, tau - staging_s)/blast_s) else 0;
+  push = (thrust_n - blast)/mass_kg;
   slow = drag/mass_kg/vs;
   ax = push*nose_x - slow*vx + s1*e1x + s3*e3x;
   ay = push*nose_y - slow*vy + s1*e1y + s3*e3y;

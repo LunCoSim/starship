@@ -98,7 +98,7 @@ def Xform "ShipCatch" (
             custom double parameters:decel_c = 1.7
             custom double parameters:speed_b = 32.6
             custom double parameters:speed_c = 2.5
-            custom double parameters:ignition_height_m = 660.0
+            custom double parameters:ignition_height_m = 620.0
             custom double parameters:lateral_frequency = 0.5
             custom double parameters:lateral_decel = 3.0
             custom double parameters:percussion_m = 10.5
@@ -421,106 +421,77 @@ def Xform "ShipCatch" (
                 }
             }
         }
-        def Xform "SkirtVentEast" (
-            prepend references = @lunco://components/environment/vent_puff.usda@</VentPuff>
+        def Scope "Vents" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
         )
         {
-            double3 xformOp:translate = (4.4, -20.6, 0.6)
-            double3 xformOp:rotateXYZ = (0.0, 0.0, -112.0)
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @../models/TankVents.mo@
+            double inputs:engines_lit.connect = </ShipCatch/Vehicle/Engines.outputs:engines_lit>
+            double inputs:throttle_out.connect = </ShipCatch/Vehicle/Engines.outputs:throttle_out>
+            double inputs:quat_w.connect = </ShipCatch/Vehicle.outputs:quat_w>
+            double inputs:quat_x.connect = </ShipCatch/Vehicle.outputs:quat_x>
+            double inputs:quat_y.connect = </ShipCatch/Vehicle.outputs:quat_y>
+            double inputs:quat_z.connect = </ShipCatch/Vehicle.outputs:quat_z>
+            double inputs:velocity_x.connect = </ShipCatch/Vehicle.outputs:velocity_x>
+            double inputs:velocity_y.connect = </ShipCatch/Vehicle.outputs:velocity_y>
+            double inputs:velocity_z.connect = </ShipCatch/Vehicle.outputs:velocity_z>
+            double inputs:wind_x.connect = </ShipCatch/Vehicle/Aero.inputs:wind_x>
+            double inputs:wind_z.connect = </ShipCatch/Vehicle/Aero.inputs:wind_z>
+            double outputs:flow_kgs
+            double outputs:stream_x
+            double outputs:stream_y
+            double outputs:stream_z
+        }
+        def Xform "SkirtVentEast" (
+            prepend references = @lunco://components/environment/vent_plume.usda@</VentPlume>
+        )
+        {
+            double3 xformOp:translate = (2.77048, -18.6, 3.54605)
+            double3 xformOp:rotateXYZ = (128.0, 0.0, 90.0)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
-            over "Growth"
+            over "Plume"
             {
-                custom double parameters:full_flow_kgs = 1.0
-                double inputs:flow_kgs.connect = </ShipCatch/Vehicle/Engines.outputs:throttle_out>
-            }
-            over "Looks"
-            {
-                over "Gas"
-                {
-                    over "Shader"
-                    {
-                        float inputs:bound_m = 6.0
-                        float inputs:top_m = 4.0
-                        float inputs:thickness = 0.03
-                    }
-                }
-            }
-            over "Bound"
-            {
-                uniform token axis = "Y"
-                double radius = 6.0
-                double height = 4.0
-                float3[] extent = [(-6.0, -2.0, -6.0), (6.0, 2.0, 6.0)]
-                double3 xformOp:translate = (0.0, 2.0, 0.0)
-                uniform token[] xformOpOrder = ["xformOp:translate"]
+                custom double parameters:on_hull = 1.0
+                custom double parameters:around_deg = 52.0
+                double inputs:flow_kgs.connect = </ShipCatch/Vehicle/Vents.outputs:flow_kgs>
+                double inputs:stream_x.connect = </ShipCatch/Vehicle/Vents.outputs:stream_x>
+                double inputs:stream_y.connect = </ShipCatch/Vehicle/Vents.outputs:stream_y>
+                double inputs:stream_z.connect = </ShipCatch/Vehicle/Vents.outputs:stream_z>
             }
         }
         def Xform "SkirtVentWest" (
-            prepend references = @lunco://components/environment/vent_puff.usda@</VentPuff>
+            prepend references = @lunco://components/environment/vent_plume.usda@</VentPlume>
         )
         {
-            double3 xformOp:translate = (-4.4, -20.6, -0.6)
-            double3 xformOp:rotateXYZ = (0.0, 0.0, 112.0)
+            double3 xformOp:translate = (-2.77048, -18.6, 3.54605)
+            double3 xformOp:rotateXYZ = (52.0, 0.0, 90.0)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
-            over "Growth"
+            over "Plume"
             {
-                custom double parameters:full_flow_kgs = 1.0
-                double inputs:flow_kgs.connect = </ShipCatch/Vehicle/Engines.outputs:throttle_out>
-            }
-            over "Looks"
-            {
-                over "Gas"
-                {
-                    over "Shader"
-                    {
-                        float inputs:bound_m = 6.0
-                        float inputs:top_m = 4.0
-                        float inputs:thickness = 0.03
-                    }
-                }
-            }
-            over "Bound"
-            {
-                uniform token axis = "Y"
-                double radius = 6.0
-                double height = 4.0
-                float3[] extent = [(-6.0, -2.0, -6.0), (6.0, 2.0, 6.0)]
-                double3 xformOp:translate = (0.0, 2.0, 0.0)
-                uniform token[] xformOpOrder = ["xformOp:translate"]
+                custom double parameters:on_hull = 1.0
+                custom double parameters:around_deg = 128.0
+                double inputs:flow_kgs.connect = </ShipCatch/Vehicle/Vents.outputs:flow_kgs>
+                double inputs:stream_x.connect = </ShipCatch/Vehicle/Vents.outputs:stream_x>
+                double inputs:stream_y.connect = </ShipCatch/Vehicle/Vents.outputs:stream_y>
+                double inputs:stream_z.connect = </ShipCatch/Vehicle/Vents.outputs:stream_z>
             }
         }
-        def Xform "Vent" (
-            prepend references = @lunco://components/environment/vent_puff.usda@</VentPuff>
+        def Xform "TankVent" (
+            prepend references = @lunco://components/environment/vent_plume.usda@</VentPlume>
         )
         {
-            double3 xformOp:translate = (0.0, -8.0, 4.4)
-            double3 xformOp:rotateXYZ = (90.0, 0.0, 0.0)
+            double3 xformOp:translate = (1.16469, -4.0, 4.34667)
+            double3 xformOp:rotateXYZ = (105.0, 0.0, 90.0)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
-            over "Growth"
+            over "Plume"
             {
-                custom double parameters:full_flow_kgs = 1.0
-                double inputs:flow_kgs.connect = </ShipCatch/Vehicle/Engines.outputs:throttle_out>
-            }
-            over "Looks"
-            {
-                over "Gas"
-                {
-                    over "Shader"
-                    {
-                        float inputs:bound_m = 9.0
-                        float inputs:top_m = 14.0
-                        float inputs:thickness = 0.02
-                    }
-                }
-            }
-            over "Bound"
-            {
-                uniform token axis = "Y"
-                double radius = 9.0
-                double height = 14.0
-                float3[] extent = [(-9.0, -7.0, -9.0), (9.0, 7.0, 9.0)]
-                double3 xformOp:translate = (0.0, 7.0, 0.0)
-                uniform token[] xformOpOrder = ["xformOp:translate"]
+                custom double parameters:on_hull = 1.0
+                custom double parameters:around_deg = 75.0
+                double inputs:flow_kgs.connect = </ShipCatch/Vehicle/Vents.outputs:flow_kgs>
+                double inputs:stream_x.connect = </ShipCatch/Vehicle/Vents.outputs:stream_x>
+                double inputs:stream_y.connect = </ShipCatch/Vehicle/Vents.outputs:stream_y>
+                double inputs:stream_z.connect = </ShipCatch/Vehicle/Vents.outputs:stream_z>
             }
         }
         def Scope "Shake" (

@@ -96,6 +96,7 @@ def Xform "Return" (
         double outputs:perigee_now_m
         double outputs:inclination_deg
         double outputs:phase_out
+        double outputs:room_m
         double outputs:cutoff_time_s
         double outputs:insertion_start_s
         double outputs:insertion_end_s
@@ -288,7 +289,18 @@ def Xform "Return" (
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                     over "Gas"
                     {
+                        custom double parameters:thrust_n = 10000.0
                         double inputs:open.connect = </Return/Pilot.outputs:jet_forward_back>
+                    }
+                    over "Looks"
+                    {
+                        over "Gas"
+                        {
+                            over "Shader"
+                            {
+                                float inputs:planet_share = 0.6
+                            }
+                        }
                     }
                 }
                 def Xform "JetAftBack" (
@@ -300,7 +312,18 @@ def Xform "Return" (
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                     over "Gas"
                     {
+                        custom double parameters:thrust_n = 10000.0
                         double inputs:open.connect = </Return/Pilot.outputs:jet_aft_back>
+                    }
+                    over "Looks"
+                    {
+                        over "Gas"
+                        {
+                            over "Shader"
+                            {
+                                float inputs:planet_share = 0.6
+                            }
+                        }
                     }
                 }
                 def Xform "JetForwardRight" (
@@ -312,7 +335,18 @@ def Xform "Return" (
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                     over "Gas"
                     {
+                        custom double parameters:thrust_n = 10000.0
                         double inputs:open.connect = </Return/Pilot.outputs:jet_forward_right>
+                    }
+                    over "Looks"
+                    {
+                        over "Gas"
+                        {
+                            over "Shader"
+                            {
+                                float inputs:planet_share = 0.6
+                            }
+                        }
                     }
                 }
                 def Xform "JetAftLeft" (
@@ -324,7 +358,18 @@ def Xform "Return" (
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                     over "Gas"
                     {
+                        custom double parameters:thrust_n = 10000.0
                         double inputs:open.connect = </Return/Pilot.outputs:jet_forward_right>
+                    }
+                    over "Looks"
+                    {
+                        over "Gas"
+                        {
+                            over "Shader"
+                            {
+                                float inputs:planet_share = 0.6
+                            }
+                        }
                     }
                 }
                 def Xform "JetForwardLeft" (
@@ -336,7 +381,18 @@ def Xform "Return" (
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                     over "Gas"
                     {
+                        custom double parameters:thrust_n = 10000.0
                         double inputs:open.connect = </Return/Pilot.outputs:jet_forward_left>
+                    }
+                    over "Looks"
+                    {
+                        over "Gas"
+                        {
+                            over "Shader"
+                            {
+                                float inputs:planet_share = 0.6
+                            }
+                        }
                     }
                 }
                 def Xform "JetAftRight" (
@@ -348,7 +404,18 @@ def Xform "Return" (
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                     over "Gas"
                     {
+                        custom double parameters:thrust_n = 10000.0
                         double inputs:open.connect = </Return/Pilot.outputs:jet_forward_left>
+                    }
+                    over "Looks"
+                    {
+                        over "Gas"
+                        {
+                            over "Shader"
+                            {
+                                float inputs:planet_share = 0.6
+                            }
+                        }
                     }
                 }
                 def Xform "JetRollRight" (
@@ -360,7 +427,18 @@ def Xform "Return" (
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                     over "Gas"
                     {
+                        custom double parameters:thrust_n = 10000.0
                         double inputs:open.connect = </Return/Pilot.outputs:jet_roll_right>
+                    }
+                    over "Looks"
+                    {
+                        over "Gas"
+                        {
+                            over "Shader"
+                            {
+                                float inputs:planet_share = 0.6
+                            }
+                        }
                     }
                 }
                 def Xform "JetRollLeft" (
@@ -372,7 +450,18 @@ def Xform "Return" (
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                     over "Gas"
                     {
+                        custom double parameters:thrust_n = 10000.0
                         double inputs:open.connect = </Return/Pilot.outputs:jet_roll_left>
+                    }
+                    over "Looks"
+                    {
+                        over "Gas"
+                        {
+                            over "Shader"
+                            {
+                                float inputs:planet_share = 0.6
+                            }
+                        }
                     }
                 }
             }

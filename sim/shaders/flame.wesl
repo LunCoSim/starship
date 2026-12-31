@@ -191,7 +191,8 @@ fn gas(p: vec3<f32>, j: Jet, steep: f32, m: Material, t: f32, flicker: f32) -> v
     // Radius of the plume: almost straight in air, a wide fan in space.
     // In air the flame draws in to a tip over its last half, unless the ground stops it first.
     let tip = 1.0 - smoothstep(0.45, 1.0, s);
-    let wide = mix(j.reach*0.92*pow(s, 0.62) + r0*(1.0 - s), r0*((squeeze + 0.10*sin(min(s*9.0, 1.57)) + 1.25*s)*mix(0.2 + 0.8*tip, 1.0, foot) + 1.5*foot), j.air);
+    // In space, gas that something stops spreads all the more: so the ship's leaves the ring on top of the booster.
+    let wide = mix(j.reach*0.92*pow(s, 0.62) + r0*(1.0 - s + 3.0*foot), r0*((squeeze + 0.10*sin(min(s*9.0, 1.57)) + 1.25*s)*mix(0.2 + 0.8*tip, 1.0, foot) + 1.5*foot), j.air);
     // A few engines' own jets stand outside the merged flame's outline and are not cut by it.
     let many = cluster(m); let apart = j.air*(1.0 - many) > 0.01;
     if r > wide*1.25 && !apart { return vec4<f32>(0.0); }

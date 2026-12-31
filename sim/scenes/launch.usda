@@ -80,6 +80,7 @@ def Xform "Launch" (
         double outputs:propellant_kg
         double outputs:load_factor
         double outputs:pitch_deg
+        double outputs:turn_dps
         double outputs:phase_out
         double outputs:predicted_miss_m
         double outputs:largest_q_pa
@@ -123,7 +124,7 @@ def Xform "Launch" (
     {
         uniform token info:implementationSource = "sourceAsset"
         uniform asset info:sourceAsset = @../models/FogAir.mo@
-        custom double parameters:full_kg = 2845187.3766
+        custom double parameters:full_kg = 2915330.88
         double inputs:propellant_kg.connect = </Launch/BoosterFlight.outputs:propellant_kg>
         double inputs:height_m.connect = </Launch/BoosterFlight.outputs:height_m>
         double outputs:wetted
@@ -205,6 +206,7 @@ def Xform "Launch" (
         double outputs:perigee_now_m
         double outputs:inclination_deg
         double outputs:phase_out
+        double outputs:room_m
         double outputs:cutoff_time_s
         double outputs:insertion_start_s
         double outputs:insertion_end_s
@@ -227,6 +229,7 @@ def Xform "Launch" (
         double inputs:engines.connect = </Launch/ShipFlight.outputs:flame_engines>
         double inputs:thrust_n.connect = </Launch/ShipFlight.outputs:flame_thrust_n>
         double inputs:air_pressure_pa.connect = </Launch/ShipFlight.outputs:air_pressure_pa>
+        double inputs:ground_m.connect = </Launch/ShipFlight.outputs:room_m>
         double outputs:throttle
         double outputs:pressure_ratio
         double outputs:jet_mach
@@ -412,6 +415,224 @@ def Xform "Launch" (
                             uniform token[] xformOpOrder = ["xformOp:translate"]
                         }
                     }
+                    def Xform "VentEast" (
+                        prepend references = @lunco://components/environment/vent_plume.usda@</VentPlume>
+                    )
+                    {
+                        double3 xformOp:translate = (4.22862, 7.0, 1.53909)
+                        double3 xformOp:rotateXYZ = (160.0, 0.0, 90.0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                        over "Plume"
+                        {
+                            custom double parameters:on_hull = 1.0
+                            custom double parameters:around_deg = 20.0
+                            double inputs:flow_kgs.connect = </Launch/PadVents.outputs:flow_kgs>
+                            double inputs:stream_x.connect = </Launch/PadVents.outputs:stream_x>
+                            double inputs:stream_y.connect = </Launch/PadVents.outputs:stream_y>
+                            double inputs:stream_z.connect = </Launch/PadVents.outputs:stream_z>
+                        }
+                    }
+                    def Xform "VentSouth" (
+                        prepend references = @lunco://components/environment/vent_plume.usda@</VentPlume>
+                    )
+                    {
+                        double3 xformOp:translate = (1.53909, 7.0, 4.22862)
+                        double3 xformOp:rotateXYZ = (110.0, 0.0, 90.0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                        over "Plume"
+                        {
+                            custom double parameters:on_hull = 1.0
+                            custom double parameters:around_deg = 70.0
+                            double inputs:flow_kgs.connect = </Launch/PadVents.outputs:flow_kgs>
+                            double inputs:stream_x.connect = </Launch/PadVents.outputs:stream_x>
+                            double inputs:stream_y.connect = </Launch/PadVents.outputs:stream_y>
+                            double inputs:stream_z.connect = </Launch/PadVents.outputs:stream_z>
+                        }
+                    }
+                    def Xform "JetEast" (
+                        prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                    )
+                    {
+                        double3 xformOp:translate = (4.7, 41.4, 0.0)
+                        double3 xformOp:rotateXYZ = (0.0, 0.0, -90.0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                        over "Gas"
+                        {
+                            custom double parameters:thrust_n = 30000.0
+                            double inputs:open.connect = </Launch/BoosterPilot.outputs:jet_east>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
+                        }
+                    }
+                    def Xform "JetWest" (
+                        prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                    )
+                    {
+                        double3 xformOp:translate = (-4.7, 41.4, 0.0)
+                        double3 xformOp:rotateXYZ = (0.0, 0.0, 90.0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                        over "Gas"
+                        {
+                            custom double parameters:thrust_n = 30000.0
+                            double inputs:open.connect = </Launch/BoosterPilot.outputs:jet_west>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
+                        }
+                    }
+                    def Xform "JetSouth" (
+                        prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                    )
+                    {
+                        double3 xformOp:translate = (0.0, 41.4, 4.7)
+                        double3 xformOp:rotateXYZ = (90.0, 0.0, 0.0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                        over "Gas"
+                        {
+                            custom double parameters:thrust_n = 30000.0
+                            double inputs:open.connect = </Launch/BoosterPilot.outputs:jet_south>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
+                        }
+                    }
+                    def Xform "JetNorth" (
+                        prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                    )
+                    {
+                        double3 xformOp:translate = (0.0, 41.4, -4.7)
+                        double3 xformOp:rotateXYZ = (-90.0, 0.0, 0.0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                        over "Gas"
+                        {
+                            custom double parameters:thrust_n = 30000.0
+                            double inputs:open.connect = </Launch/BoosterPilot.outputs:jet_north>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
+                        }
+                    }
+                    def Xform "JetRollEast" (
+                        prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                    )
+                    {
+                        double3 xformOp:translate = (4.7, 40.2, 0.5)
+                        double3 xformOp:rotateXYZ = (90.0, 0.0, 0.0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                        over "Gas"
+                        {
+                            custom double parameters:thrust_n = 4000.0
+                            double inputs:open.connect = </Launch/BoosterPilot.outputs:jet_roll_right>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
+                        }
+                    }
+                    def Xform "JetRollWest" (
+                        prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                    )
+                    {
+                        double3 xformOp:translate = (-4.7, 40.2, -0.5)
+                        double3 xformOp:rotateXYZ = (-90.0, 0.0, 0.0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                        over "Gas"
+                        {
+                            custom double parameters:thrust_n = 4000.0
+                            double inputs:open.connect = </Launch/BoosterPilot.outputs:jet_roll_right>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
+                        }
+                    }
+                    def Xform "JetRollBackEast" (
+                        prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                    )
+                    {
+                        double3 xformOp:translate = (4.7, 40.2, -0.5)
+                        double3 xformOp:rotateXYZ = (-90.0, 0.0, 0.0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                        over "Gas"
+                        {
+                            custom double parameters:thrust_n = 4000.0
+                            double inputs:open.connect = </Launch/BoosterPilot.outputs:jet_roll_left>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
+                        }
+                    }
+                    def Xform "JetRollBackWest" (
+                        prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                    )
+                    {
+                        double3 xformOp:translate = (-4.7, 40.2, 0.5)
+                        double3 xformOp:rotateXYZ = (90.0, 0.0, 0.0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                        over "Gas"
+                        {
+                            custom double parameters:thrust_n = 4000.0
+                            double inputs:open.connect = </Launch/BoosterPilot.outputs:jet_roll_left>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
+                        }
+                    }
                 }
                 def Xform "Compass"
                 {
@@ -582,6 +803,23 @@ def Xform "Launch" (
                             uniform token[] xformOpOrder = ["xformOp:translate"]
                         }
                     }
+                    def Xform "TankVent" (
+                        prepend references = @lunco://components/environment/vent_plume.usda@</VentPlume>
+                    )
+                    {
+                        double3 xformOp:translate = (1.16469, -4.0, 4.34667)
+                        double3 xformOp:rotateXYZ = (105.0, 0.0, 90.0)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                        over "Plume"
+                        {
+                            custom double parameters:on_hull = 1.0
+                            custom double parameters:around_deg = 75.0
+                            double inputs:flow_kgs.connect = </Launch/PadVents.outputs:flow_kgs>
+                            double inputs:stream_x.connect = </Launch/PadVents.outputs:stream_x>
+                            double inputs:stream_y.connect = </Launch/PadVents.outputs:stream_y>
+                            double inputs:stream_z.connect = </Launch/PadVents.outputs:stream_z>
+                        }
+                    }
                     def Xform "JetForwardBack" (
                         prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
                     )
@@ -591,7 +829,18 @@ def Xform "Launch" (
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                         over "Gas"
                         {
+                            custom double parameters:thrust_n = 10000.0
                             double inputs:open.connect = </Launch/Pilot.outputs:jet_forward_back>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
                         }
                     }
                     def Xform "JetAftBack" (
@@ -603,7 +852,18 @@ def Xform "Launch" (
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                         over "Gas"
                         {
+                            custom double parameters:thrust_n = 10000.0
                             double inputs:open.connect = </Launch/Pilot.outputs:jet_aft_back>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
                         }
                     }
                     def Xform "JetForwardRight" (
@@ -615,7 +875,18 @@ def Xform "Launch" (
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                         over "Gas"
                         {
+                            custom double parameters:thrust_n = 10000.0
                             double inputs:open.connect = </Launch/Pilot.outputs:jet_forward_right>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
                         }
                     }
                     def Xform "JetAftLeft" (
@@ -627,7 +898,18 @@ def Xform "Launch" (
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                         over "Gas"
                         {
+                            custom double parameters:thrust_n = 10000.0
                             double inputs:open.connect = </Launch/Pilot.outputs:jet_forward_right>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
                         }
                     }
                     def Xform "JetForwardLeft" (
@@ -639,7 +921,18 @@ def Xform "Launch" (
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                         over "Gas"
                         {
+                            custom double parameters:thrust_n = 10000.0
                             double inputs:open.connect = </Launch/Pilot.outputs:jet_forward_left>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
                         }
                     }
                     def Xform "JetAftRight" (
@@ -651,7 +944,18 @@ def Xform "Launch" (
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                         over "Gas"
                         {
+                            custom double parameters:thrust_n = 10000.0
                             double inputs:open.connect = </Launch/Pilot.outputs:jet_forward_left>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
                         }
                     }
                     def Xform "JetRollRight" (
@@ -663,7 +967,18 @@ def Xform "Launch" (
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                         over "Gas"
                         {
+                            custom double parameters:thrust_n = 10000.0
                             double inputs:open.connect = </Launch/Pilot.outputs:jet_roll_right>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
                         }
                     }
                     def Xform "JetRollLeft" (
@@ -675,7 +990,18 @@ def Xform "Launch" (
                         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
                         over "Gas"
                         {
+                            custom double parameters:thrust_n = 10000.0
                             double inputs:open.connect = </Launch/Pilot.outputs:jet_roll_left>
+                        }
+                        over "Looks"
+                        {
+                            over "Gas"
+                            {
+                                over "Shader"
+                                {
+                                    float inputs:planet_share = 0.6
+                                }
+                            }
                         }
                     }
                 }
@@ -980,6 +1306,82 @@ def Xform "Launch" (
             uniform token info:implementationSource = "sourceAsset"
             uniform asset info:sourceAsset = @../scripts/sequence.rhai@
         }
+    }
+    def Scope "BoosterGusts" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Aerodynamics/Gusts.mo@
+        custom double parameters:strength_mps = 6.0
+        double inputs:airspeed.connect = </Launch/BoosterFlight.outputs:speed_mps>
+        double outputs:gust_x
+        double outputs:gust_y
+        double outputs:gust_z
+    }
+    def Scope "BoosterPilot" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @../models/BoosterPilot.mo@
+        double inputs:engines_on = 1.0
+        double inputs:jets_on = 0.0
+        double inputs:fins_on = 0.0
+        double inputs:mass_kg.connect = </Launch/BoosterFlight.outputs:mass_kg>
+        double inputs:thrust_n.connect = </Launch/BoosterFlight.outputs:thrust_n>
+        double inputs:engines.connect = </Launch/BoosterFlight.outputs:engines_lit>
+        double inputs:dynamic_pressure.connect = </Launch/BoosterFlight.outputs:dynamic_pressure_pa>
+        double inputs:airspeed.connect = </Launch/BoosterFlight.outputs:speed_mps>
+        double inputs:pace.connect = </Launch/BoosterFlight.outputs:pace>
+        double inputs:velocity_x.connect = </Launch/BoosterFlight.outputs:velocity_x_mps>
+        double inputs:velocity_y.connect = </Launch/BoosterFlight.outputs:velocity_y_mps>
+        double inputs:velocity_z.connect = </Launch/BoosterFlight.outputs:velocity_z_mps>
+        double inputs:nose_x.connect = </Launch/BoosterFlight.outputs:nose_x>
+        double inputs:nose_y.connect = </Launch/BoosterFlight.outputs:nose_y>
+        double inputs:nose_z.connect = </Launch/BoosterFlight.outputs:nose_z>
+        double inputs:back_x.connect = </Launch/BoosterFlight.outputs:back_x>
+        double inputs:back_y.connect = </Launch/BoosterFlight.outputs:back_y>
+        double inputs:back_z.connect = </Launch/BoosterFlight.outputs:back_z>
+        double inputs:gust_x.connect = </Launch/BoosterGusts.outputs:gust_x>
+        double inputs:gust_y.connect = </Launch/BoosterGusts.outputs:gust_y>
+        double inputs:gust_z.connect = </Launch/BoosterGusts.outputs:gust_z>
+        double outputs:pitch_deg
+        double outputs:roll_deg
+        double outputs:yaw_deg
+        double outputs:swivel_x_deg
+        double outputs:swivel_z_deg
+        double outputs:swivel_roll_deg
+        double outputs:fin_east_deg
+        double outputs:fin_west_deg
+        double outputs:fin_south_deg
+        double outputs:jet_flow_kgs
+        double outputs:gas_used_kg
+        double outputs:fins_moved_deg
+        double outputs:jet_east
+        double outputs:jet_north
+        double outputs:jet_roll_left
+        double outputs:jet_roll_right
+        double outputs:jet_south
+        double outputs:jet_west
+    }
+    def Scope "PadVents" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @../models/TankVents.mo@
+        custom double parameters:idle_kgs = 30.0
+        custom double parameters:burn_kgs = 0.0
+        custom double parameters:after_kgs = 0.0
+        double inputs:wind_x = -3.0
+        double inputs:wind_z = 2.0
+        double inputs:engines_lit.connect = </Launch/BoosterFlight.outputs:engines_lit>
+        double inputs:velocity_y.connect = </Launch/BoosterFlight.outputs:speed_mps>
+        double outputs:flow_kgs
+        double outputs:stream_x
+        double outputs:stream_y
+        double outputs:stream_z
     }
     def Xform "Dust" (
         prepend references = @lunco://components/environment/ground_cloud.usda@</GroundCloud>

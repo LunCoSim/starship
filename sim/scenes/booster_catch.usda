@@ -384,6 +384,62 @@ def Xform "BoosterCatch" (
                 }
             }
         }
+        def Scope "Vents" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
+        )
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @../models/TankVents.mo@
+            double inputs:engines_lit.connect = </BoosterCatch/Vehicle/Engines.outputs:engines_lit>
+            double inputs:throttle_out.connect = </BoosterCatch/Vehicle/Engines.outputs:throttle_out>
+            double inputs:quat_w.connect = </BoosterCatch/Vehicle.outputs:quat_w>
+            double inputs:quat_x.connect = </BoosterCatch/Vehicle.outputs:quat_x>
+            double inputs:quat_y.connect = </BoosterCatch/Vehicle.outputs:quat_y>
+            double inputs:quat_z.connect = </BoosterCatch/Vehicle.outputs:quat_z>
+            double inputs:velocity_x.connect = </BoosterCatch/Vehicle.outputs:velocity_x>
+            double inputs:velocity_y.connect = </BoosterCatch/Vehicle.outputs:velocity_y>
+            double inputs:velocity_z.connect = </BoosterCatch/Vehicle.outputs:velocity_z>
+            double inputs:wind_x.connect = </BoosterCatch/Vehicle/Aero.inputs:wind_x>
+            double inputs:wind_z.connect = </BoosterCatch/Vehicle/Aero.inputs:wind_z>
+            double outputs:flow_kgs
+            double outputs:stream_x
+            double outputs:stream_y
+            double outputs:stream_z
+        }
+        def Xform "VentEast" (
+            prepend references = @lunco://components/environment/vent_plume.usda@</VentPlume>
+        )
+        {
+            double3 xformOp:translate = (4.22862, 7.0, 1.53909)
+            double3 xformOp:rotateXYZ = (160.0, 0.0, 90.0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+            over "Plume"
+            {
+                custom double parameters:on_hull = 1.0
+                custom double parameters:around_deg = 20.0
+                double inputs:flow_kgs.connect = </BoosterCatch/Vehicle/Vents.outputs:flow_kgs>
+                double inputs:stream_x.connect = </BoosterCatch/Vehicle/Vents.outputs:stream_x>
+                double inputs:stream_y.connect = </BoosterCatch/Vehicle/Vents.outputs:stream_y>
+                double inputs:stream_z.connect = </BoosterCatch/Vehicle/Vents.outputs:stream_z>
+            }
+        }
+        def Xform "VentSouth" (
+            prepend references = @lunco://components/environment/vent_plume.usda@</VentPlume>
+        )
+        {
+            double3 xformOp:translate = (1.53909, 7.0, 4.22862)
+            double3 xformOp:rotateXYZ = (110.0, 0.0, 90.0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+            over "Plume"
+            {
+                custom double parameters:on_hull = 1.0
+                custom double parameters:around_deg = 70.0
+                double inputs:flow_kgs.connect = </BoosterCatch/Vehicle/Vents.outputs:flow_kgs>
+                double inputs:stream_x.connect = </BoosterCatch/Vehicle/Vents.outputs:stream_x>
+                double inputs:stream_y.connect = </BoosterCatch/Vehicle/Vents.outputs:stream_y>
+                double inputs:stream_z.connect = </BoosterCatch/Vehicle/Vents.outputs:stream_z>
+            }
+        }
         def Scope "Shake" (
             prepend apiSchemas = ["LunCoProgramAPI"]
         )

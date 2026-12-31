@@ -33,7 +33,7 @@ are SpaceX's plan as quoted by 16 and 35, not times as flown: those have not bee
 | # | Source | Used for |
 |---|---|---|
 | 8 | M. Herberhold et al., CEAS Space Journal, 2025, [doi:10.1007/s12567-025-00625-8](https://doi.org/10.1007/s12567-025-00625-8) (DLR) | Drag of the descending booster over Mach number (Fig. 6), dry mass estimates, sea-level specific impulse of 326 to 329 s, 13 engines from below 2 km, deceleration over 50 m/s² to about 60 m/s, belly fall at about 100 m/s |
-| 9 | Wikipedia, [Starship](https://en.wikipedia.org/wiki/SpaceX_Starship), [Super Heavy](https://en.wikipedia.org/wiki/SpaceX_Super_Heavy), [Starship spacecraft](https://en.wikipedia.org/wiki/SpaceX_Starship_%28spacecraft%29), [Raptor](https://en.wikipedia.org/wiki/SpaceX_Raptor) | V3 sizes, 33 engines with 13 for landing, three grid fins, Raptor 3 thrust of 2452 kN at sea level and 2697 kN in vacuum, specific impulse, propellant masses, nozzle size |
+| 9 | Wikipedia, [Starship](https://en.wikipedia.org/wiki/SpaceX_Starship), [Super Heavy](https://en.wikipedia.org/wiki/SpaceX_Super_Heavy), [Starship spacecraft](https://en.wikipedia.org/wiki/SpaceX_Starship_%28spacecraft%29), [Raptor](https://en.wikipedia.org/wiki/SpaceX_Raptor) | V3 sizes, 33 engines with 13 for landing, three grid fins, Raptor 3 thrust of 2452 kN at sea level and 2697 kN in vacuum, specific impulse, propellant masses, nozzle size. The booster keeps five engines burning until the ship's burn, then turns back; cold gas from its tanks leaves through four vents at right angles in the ring between the stages. Vents at the ship's base, on its oxygen tank and near its nose |
 | 10 | Everyday Astronaut, [Starship's belly flop maneuver](https://everydayastronaut.com/starships-belly-flop-maneuver/), 2021 | Speed before the flip, 40 % lowest throttle (early vehicles) |
 
 ## Site
@@ -85,6 +85,6 @@ are SpaceX's plan as quoted by 16 and 35, not times as flown: those have not bee
 
 | # | Source | Used for |
 |---|---|---|
-| 38 | SpaceX, Falcon User's Guide, September 2021, and Starship Users Guide, revision 1.0, March 2020 | Shaking and sound that a payload must stand: the check of `HullVibration` in LunCoSim's `PublishedLimits` |
-| 39 | M. Kellison and K. Gee, [Sound power of NASA's lunar rockets](https://par.nsf.gov/servlets/purl/10500729), JASA Express Letters 3, 113601, 2023 | Sound power of a large rocket: the check of `RocketNoise` |
-| 40 | K. Eldred, [NASA SP-8072](https://ntrs.nasa.gov/api/citations/19710023719/downloads/19710023719.pdf), 1971 | How jet power becomes sound |
+| 40 | SpaceX, Falcon User's Guide, September 2021, and Starship Users Guide, revision 1.0, March 2020 | Shaking and sound that a payload must stand: the check of `HullVibration` in LunCoSim's `PublishedLimits` |
+| 41 | M. Kellison and K. Gee, [Sound power of NASA's lunar rockets](https://par.nsf.gov/servlets/purl/10500729), JASA Express Letters 3, 113601, 2023 | Sound power of a large rocket: the check of `RocketNoise` |
+| 42 | K. Eldred, [NASA SP-8072](https://ntrs.nasa.gov/api/citations/19710023719/downloads/19710023719.pdf), 1971 | How jet power becomes sound |

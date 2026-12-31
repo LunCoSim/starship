@@ -75,7 +75,7 @@ where it breaks.
 | | Real flights | This twin |
 |---|---|---|
 | Booster landing burn | 25 s (Flight 16's plan); 24 s on Flights 5 and 7 | 24.7 s |
-| Ship landing burn | 18 s (Flight 16's plan); 12 s on Flight 15 | 15.8 s |
+| Ship landing burn | 18 s (Flight 16's plan); 12 s on Flight 15 | 15.9 s |
 
 The burn times were targets while tuning, so they show consistency, not
 prediction.

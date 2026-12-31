@@ -33,7 +33,6 @@ fn on_start(me, ctx) {
     this.stage = if this.both { "Booster" } else { "Ship" };       // the one the camera and the panel follow
     this.view = if this.both { "Pad" } else { this.chase() };
     this.opened = false; this.left = false; this.sea = true; this.country = true;
-    this.noses = #{ Ship: (), Booster: () }; this.surfaces = #{ Ship: [0.0, 0.0], Booster: [0.0, 0.0] };
     this.shown_at = -1.0; this.done_at = -1.0; this.sun_at = -1.0e9;
     subscribe("runtime.ui.action");
 }
@@ -149,6 +148,12 @@ fn facing(y, z) {
     [(c[0] + a[2]) / s, (c[1] + b[2]) / s, s / 4.0, (a[1] - b[0]) / s]
 }
 
+/// How far a hull stands off the attitude that its path asks for, from its autopilot.
+fn stands_off(pilot) {
+    if pilot.roll_deg == () { return STILL; }
+    quat_mul(quat_mul(about_x(pilot.pitch_deg / DEG), about_z(pilot.yaw_deg / DEG)), about_y(pilot.roll_deg / DEG))
+}
+
 /// Along the Earth's axis to the south, seen from 25.997 degrees north where +Z is south.
 fn south_pole() { [0.0, -0.438324, 0.898817] }
 
@@ -168,25 +173,6 @@ fn place(stage, f, off) {
     let south = unit(cross(cross(up, south_pole()), up));
     let aside = cross([f.heading_x, f.heading_y, f.heading_z], up);
     #{ at: at, level: level, hull: hull, side: atan(dot(aside, cross(up, south)), dot(aside, south)) }
-}
-
-/// Angles for a stage's steering surfaces, about its two cross axes, from how fast its nose turns.
-fn steering(stage, f, active) {
-    let nose = [f.nose_x, f.nose_y, f.nose_z];
-    let before = this.noses[stage]; let was = this.surfaces[stage];
-    this.noses[stage] = [nose, f.clock_s];
-    let want = [0.0, 0.0];
-    if active && before != () && f.clock_s > before[1] + 1.0e-6 {
-        let turn_rate = cross(before[0], nose); let dt = f.clock_s - before[1];
-        let across = unit(cross(nose, [f.back_x, f.back_y, f.back_z])); let back = cross(across, nose);
-        for i in 0..2 {
-            let a = 5.8 * dot(turn_rate, if i == 0 { across } else { back }) / dt;
-            want[i] = if a > 0.35 { 0.35 } else if a < -0.35 { -0.35 } else { a };
-        }
-    }
-    let now = [was[0] + 0.15 * (want[0] - was[0]), was[1] + 0.15 * (want[1] - was[1])];
-    this.surfaces[stage] = now;
-    now
 }
 
 /// The sun over the pad, from the date and the time of day of the flight (21 December, liftoff 21:13 UTC).
@@ -209,7 +195,8 @@ fn on_tick(me, ctx) {
 
     // The carrier of all stages goes first; see tools/build_scenes.py.
     move_to(this.stack, [lead.place_x_m, lead.place_y_m, lead.place_z_m], [0.0, 0.0, 0.0, 1.0]);
-    let booster_at = if this.both { this.place("Booster", booster, STILL) } else { () };
+    let b = if this.both { port_map(find_path(w + "/BoosterPilot"), ["pitch_deg", "yaw_deg", "roll_deg", "swivel_x_deg", "swivel_z_deg", "fin_east_deg", "fin_west_deg", "fin_south_deg"]) } else { #{ roll_deg: () } };
+    let booster_at = if this.both { this.place("Booster", booster, stands_off(b)) } else { () };
     // Until staging the ship stands on the booster. Its own model follows the booster to within a metre,
     // so it leaves from where it is drawn.
     if this.both && booster.phase_out < 1.5 {
@@ -221,7 +208,7 @@ fn on_tick(me, ctx) {
     // The ship has inertia of its own: its autopilot turns it with engines, gas jets or flaps and never holds it quite still.
     let p = if w == "/Coast" { #{ roll_deg: () } } else { port_map(find_path(w + "/Pilot"), ["forward_right_deg", "forward_left_deg", "aft_right_deg", "aft_left_deg", "pitch_deg", "yaw_deg", "roll_deg"]) };
     let steered = p.roll_deg != () && ship.phase_out > 0.5;
-    let off = if steered { quat_mul(quat_mul(about_x(p.pitch_deg / DEG), about_z(p.yaw_deg / DEG)), about_y(p.roll_deg / DEG)) } else { STILL };
+    let off = if steered { stands_off(p) } else { STILL };
     let ship_at = this.place("Ship", ship, off);
     let here = if this.stage == "Ship" { ship_at } else { booster_at };
     let at = here.at;
@@ -234,12 +221,16 @@ fn on_tick(me, ctx) {
     let apart = !this.both || booster.phase_out > 1.5;
     this.shake_onboard("Ship", if apart { "ShipShake" } else { "ShipStackShake" });
     if this.both { this.shake_onboard("Booster", if apart { "BoosterShake" } else { "BoosterStackShake" }); }
-    // The booster's flight is a point's: how fast its nose turns shows on its grid fins (20 degrees at 0.06 rad/s).
-    if this.both {
-        let fins = this.steering("Booster", booster, booster.phase_out > 1.5 && booster.height_m < 70000.0);
-        turn(this.stack + "/Booster/Body/Shape/FinEast", about_x(fins[0]));
-        turn(this.stack + "/Booster/Body/Shape/FinWest", about_x(fins[0]));
-        turn(this.stack + "/Booster/Body/Shape/FinSouth", about_z(fins[1]));
+    // Its engines swivel to steer, and in the fall its grid fins turn, as BoosterPilot.mo says.
+    if b.roll_deg != () {
+        turn(this.stack + "/Booster/Body/Shape/FinEast", about_x(b.fin_east_deg / DEG));
+        turn(this.stack + "/Booster/Body/Shape/FinWest", about_x(b.fin_west_deg / DEG));
+        turn(this.stack + "/Booster/Body/Shape/FinSouth", about_z(b.fin_south_deg / DEG));
+        let swivel = quat_mul(about_x(-b.swivel_x_deg / DEG), about_z(-b.swivel_z_deg / DEG));
+        for i in 0..13 { turn(this.stack + "/Booster/Body/Shape/Gimbal/E" + i, swivel); }
+        // The flame leans with the engines that swivel, 13 at most.
+        let share = if booster.engines_lit > 13.0 { 13.0 / booster.engines_lit } else { 1.0 };
+        turn(this.stack + "/Booster/Body/Glow", quat_mul(about_x(-share * b.swivel_x_deg / DEG), about_z(-share * b.swivel_z_deg / DEG)));
     }
 
     // From space: a camera straight above and a marker large enough to see.
