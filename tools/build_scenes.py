@@ -382,6 +382,7 @@ def ring(n, r, phase=0.0):
 
 # Rings of engines, from the middle outwards: engines, radius (m), angle of the first (rad).
 BOOSTER_RINGS = ((3, 0.85, math.pi/2), (10, 2.45, math.pi/10), (20, 3.85, 0.0))
+DOCK_DROGUES, DOCK_COUPLINGS, DOCK_HALF, DOCK_OUT = (10.0, 20.0), (13.0, 17.0), 0.95, 0.30     # heights above the base; half the width between drogues; how far they stand off the hull (m)
 SHIP_RINGS = ((3, 1.05, math.pi/2), (3, 2.75, math.pi/2 + math.pi/3))
 
 def booster():
@@ -445,6 +446,21 @@ def ship():
         end = lambda x, half, y1: [(x, y1, -s*half), (x, y1, s*half), (x, SHIP_PIN, s*half), (x, SHIP_PIN, -s*half)]
         pins.add(end(s*4.38, 0.75, SHIP_PIN + 0.9) + end(s*5.0, 0.275, SHIP_PIN + 0.16), [[3,2,1,0],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])
     body += pins.usd("CatchPins", L + "/Dark")
+    # The gear on the back that holds another ship and passes propellant: four drogues, cones that catch a probe, and two
+    # couplings. SpaceX says that V3 ships have four drogues and propellant connections there; places and sizes are assumed.
+    rim = Mesh(); cone = Mesh(); plug = Mesh()
+    def outwards(m, x, y, profile, n=32):
+        """Turn (metres off the hull's back, radius) points about a line that runs out of the back."""
+        m.add([(x + r*math.cos(2*math.pi*j/n), y + r*math.sin(2*math.pi*j/n), 4.5 + t) for t, r in profile for j in range(n)],
+              [[i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j] for i in range(len(profile)-1) for j in range(n)])
+    for h in DOCK_DROGUES:
+        for x in (-DOCK_HALF, DOCK_HALF):
+            outwards(rim, x, b+h, [(-0.22, 0.62), (DOCK_OUT-0.1, 0.62)]); outwards(rim, x, b+h, [(DOCK_OUT-0.1, 0.62), (DOCK_OUT, 0.55)]); outwards(rim, x, b+h, [(DOCK_OUT, 0.55), (DOCK_OUT, 0.47)])
+            outwards(cone, x, b+h, [(-0.2, 0.01), (-0.2, 0.10)]); outwards(cone, x, b+h, [(-0.2, 0.10), (DOCK_OUT, 0.47)])
+    for h in DOCK_COUPLINGS:
+        outwards(rim, 0, b+h, [(-0.1, 0.52), (DOCK_OUT-0.1, 0.52)]); outwards(rim, 0, b+h, [(DOCK_OUT-0.1, 0.52), (DOCK_OUT, 0.44)]); outwards(rim, 0, b+h, [(DOCK_OUT, 0.44), (DOCK_OUT, 0.30)])
+        outwards(plug, 0, b+h, [(0.1, 0.01), (0.1, 0.30)]); outwards(plug, 0, b+h, [(0.1, 0.30), (DOCK_OUT, 0.30)])
+    body += rim.usd("DockingRims", L + "/Plain") + cone.usd("Drogues", L + "/Dark", smooth=True) + plug.usd("Couplings", L + "/Nozzle")
     # Round covers over the aft flaps' hinges, two cable runs on the steel side and the payload door: sizes by eye.
     trim = Mesh(); slot = Mesh()
     for s in (1, -1):

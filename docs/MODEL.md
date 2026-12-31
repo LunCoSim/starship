@@ -270,6 +270,7 @@ to [REFERENCES.md](REFERENCES.md).
 | Light lost in the fog | Kunkel's fit used up to 10 g/m³ | It was measured in natural fogs, up to about 0.5 g/m³ |
 | Flame's motion | Eddies at 300 m/s, streaks at 1400 and 2100 m/s, flicker of a tenth | By eye |
 | Fins and flaps in the far flight | 20 degrees at a nose turn of 0.06 rad/s | Chosen: they show the steering the point-mass model does; it has no surfaces of its own |
+| Docking gear on the ship's back: four funnels and two couplings for propellant, at the places where the Starship Refueling twin's depot has its probes | | An assumption: no drawing is published |
 | Ship's fairings, cable runs and payload door; booster's cable runs and engine shield | | Sizes by eye |
 | Flaps under power and in orbit | 29 and 9 degrees from straight out | Chosen |
 | Steel's dark side and sun glint | Mirror picture down to 16 % away from the sun; the sun as a narrow bright line | By eye: the mirror picture is not lit by anything, so the shading is added by hand |
