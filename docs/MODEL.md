@@ -38,7 +38,8 @@ is by then.
 | `HeatShieldTile` of LunCoSim's `LunCo.Effects` | Temperature through one tile and the steel behind it, at the hottest place |
 
 The flights move a point mass in three dimensions over a round, turning Earth with
-the pull of its bulge (J2) and the US Standard Atmosphere 1976. The nose angle is set by guidance, not by torques.
+the pull of its bulge (J2) and the US Standard Atmosphere 1976. The path model says where
+the nose shall point; the ship's hull is then turned there by torques (*Steering*, below), the booster's is not.
 `sim/scripts/mission.rhai` puts the vehicles where the models say; it computes
 no flight. Quiet stretches run up to 40 times faster, and the orbits 1200 times,
 by a longer step of the models.
@@ -57,8 +58,27 @@ belly at 51 degrees to the air stream. How far it goes is steered by how much of
 up, against two glides flown beforehand (`tools/openmodelica/glides.py`); the side
 it leans to steers left and right.
 
+**Steering.** LunCoSim's `AttitudePilot` turns the ship's hull, which has inertia, towards the attitude that the path
+asks for, and gusts push it off. While engines burn they swivel and hold it. In space, pulses of cold gas turn it. In the
+fall the four flaps do. `sim/scripts/sequence.rhai` is a behaviour tree over the phases of the flight that decides which of
+them steers: flaps take over from the gas jets when the air pushes with 100 Pa. The path is still that of a point: the few
+degrees that the hull is off do not change it. In time-lapse the gas jets are drawn only at true speed.
+
 **Heat.** Heating follows Sutton and Graves for a 4.5 m sphere. It goes into a tile
 of five layers, which radiates most of it away, and the rest warms the steel.
+
+### Sound and shaking
+
+LunCoSim's `LunCo.Acoustics` follows the thrust, engines, air and mass of every flight. Nothing in the flight reads it back.
+
+| Model | Computes |
+|---|---|
+| `RocketNoise` | What the ground cameras and a camera beside a stage hear: later, weaker, and nothing in space |
+| `HullVibration` | How engines and passing air shake each hull and the camera fixed to it. Until staging both stages are one hull |
+| `GroundShake`, `TripodShake` | How the pressure under the engines, waves in the ground, gas and sound shake a camera on the ground |
+
+The scripts turn the cameras by these values. An onboard camera shows its shift, some millimetres, as the turn that moves
+the picture of a hull 15 m away as far. The cameras that fly beside a stage do not shake.
 
 ### Picture only
 
@@ -235,6 +255,7 @@ to [REFERENCES.md](REFERENCES.md).
 | Broadside drag coefficient | 0.7 | Gives the 90 to 100 m/s of 8 and 10 |
 | Ship axial drag | Half the booster's table | Chosen |
 | Fin and flap authority | 60 m², 40 m² | Chosen |
+| Fin and flap drives | Lag of 0.12 s, full travel in 0.5 s | Chosen |
 | Centre of mass above the engines | 25 m, 20 m | Estimate for nearly empty tanks |
 | Rails | 118 m high, 6 and 3 MN/m each | Chosen; the booster's base hangs at 58 m |
 | Catch point on its rail | Friction 0.35; 1 MN/m sideways before it slides; swing damping 12 m·s | Chosen; the softness is a numerical choice |
@@ -269,16 +290,16 @@ to [REFERENCES.md](REFERENCES.md).
 | Fog in the layer (library's `ColdWallFog`, `mist.wesl`) | Rides at 0.3 of Eckert and Jackson's reference speed; most at the wall and none beyond the share `edge` of the layer, with power 1.3; the layer thickens with power 0.7 of the distance down the wall | Fitted to that layer's profiles of speed and temperature (seventh root). The billows and wisps are noise, sized by eye |
 | Light lost in the fog | Kunkel's fit used up to 10 g/m³ | It was measured in natural fogs, up to about 0.5 g/m³ |
 | Flame's motion | Eddies at 300 m/s, streaks at 1400 and 2100 m/s, flicker of a tenth | By eye |
-| Fins and flaps in the far flight | 20 degrees at a nose turn of 0.06 rad/s | Chosen: they show the steering the point-mass model does; it has no surfaces of its own |
+| Booster's fins in the far flight | 20 degrees at a nose turn of 0.06 rad/s | Chosen: they show the steering that the path model does; it has no surfaces of its own |
 | Ship's fairings, cable runs and payload door; booster's cable runs and engine shield | | Sizes by eye |
-| Flaps under power and in orbit | 29 and 9 degrees from straight out | Chosen |
+| Flaps while engines or gas jets steer | 45 degrees | Chosen |
 | Steel's dark side and sun glint | Mirror picture down to 16 % away from the sun; the sun as a narrow bright line | By eye: the mirror picture is not lit by anything, so the shading is added by hand |
 | Heat shield | Black glass with a soft shine (roughness 0.3); single tiles show from five pixels a tile, with four pale ones in a thousand; from far, rows every 1.8 m and faint patches | By eye |
 | Flaps' shape | Rounded bodies, 0.48 m thick at the hinge and 0.2 m at the tip; the forward pair follows the nose | By eye |
 | Hot-staging ring | Two round rims and 24 pairs of struts 0.13 m wide | By eye |
 | Grid fins | 6 m square lattices of 8 by 10 cells, 0.3 m deep | By eye |
 | Camera that leaves the ship (`Pull`) | From 90 m to 9000 km in 4.4 s, slow at both ends, starting 15.1 s into the scene, then drifting on by a fortieth each second; 14 mm lens; north is up | Chosen for the film; further out LunCoSim's Earth loses its land |
-| Grid fins' turn on screen | 20 degrees at the guidance's full demand | Chosen; the force is in `CatchAero.mo` and does not use the angle |
+| Grid fins' turn on screen | 20 degrees at full travel of their drives | Chosen; the force is in `StageAero.mo` and does not use the angle |
 | Ground pictures from high up | 40 km and 500 km squares, on a sphere 10 % flatter than the Earth | Reference 12b; flatter so that it stays above LunCoSim's globe |
 | Age of the booster's values at the riding ship | 0.53 steps of 1/60 s | Measured: the ship stood that share of a step's way behind its place |
 | Ship's size in the view from space | 12000 times | Chosen, so that it can be seen |
@@ -305,6 +326,12 @@ to [REFERENCES.md](REFERENCES.md).
 | Belly to the air stream | 51° | Chosen: a lift to drag ratio of 0.81, against 0.70 in 16 |
 | Deorbit burn | 9.4 s, one engine at 41 % | 10 s (16); one engine (1) |
 | Tile | 40 mm of LI-900 (17) on 3.97 mm of steel (18) | Thickness chosen; SpaceX's own tile data are not published |
+| Gas jets of the ship | Eight nozzles of 10 kN, 90 s, 16 m ahead of and 17 m behind the middle | Chosen: SpaceX publishes neither their number nor their thrust |
+| Turning in space | 1 % of what is left every second: at first about 2 degrees a second | Chosen, for the gas jets |
+| Gusts | 1.5 m/s in the landings, 3 m/s in the return | Chosen |
+| Ground at Starbase | Waves at 200 m/s, 1900 kg/m³, damping factor 20 | Typical of wet coastal soil; not measured there |
+| Noise that reaches the hull | 0.3 of what leaves sideways | Set by hand; see the library's `PublishedLimits` |
+| Camera bracket | 11 Hz, 0.4 m, damping 0.08 | Chosen |
 | Heating at the hottest tile | That of a 4.5 m sphere, head-on | Chosen; nose tip and flap edges are hotter |
 
 ## How well it matches
@@ -390,16 +417,18 @@ These are limits of this guidance, not of the real vehicle.
 
 ## Left out
 
-- Attitude control and propellant settling in the far flight. Its engines give their thrust at
+- Attitude control of the booster in the far flight and of the ship during the 14 orbits, and propellant settling. The
+  far flight's engines give their thrust at
   once; only the flame starts and ends gradually.
 - Heat flowing sideways between tiles, gaps, melting, and heating of flaps and nose tip.
 - Air drag in orbit, and the pull of the Moon and the Sun.
-- Propellant slosh, bending of the hull, arms and tower.
+- Propellant slosh, and bending of arms and tower. The hull bends only for its camera, not for the flight.
 - Engine exhaust hitting the ground, the mount or the tower; ground effect. Only the picture
   has the flame spread over the ground.
 - Frost that grows, melts or falls off, and the vents of the tanks. The frost is there while
   the tanks hold propellant.
-- Gusts and wind that changes with height; the wind is steady and starts calm.
+- Wind that changes with height: apart from gusts it is steady and starts calm.
+- The sonic boom, and sound thrown back by the ground and the tower.
 - Contact between hull and tower. The hull touches only the arms and the ground.
 - Separate engines: each ring's thrust acts on the centre line, so an engine out
   costs thrust but gives no sideways torque.

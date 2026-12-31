@@ -86,9 +86,9 @@ prediction.
 LUNCOSIM=/path/to/luncosim tools/test.sh
 ```
 
-flies twelve cases and judges them against 21 requirements in
+flies thirteen cases and judges them against 23 requirements in
 [requirements/starship.sysml](requirements/starship.sysml): the launch, the climb
-to orbit, the 14 orbits, the return, both catches, the booster with all engines, both in crosswind and a
+to orbit, the 14 orbits, the return, the turn on gas jets, both catches, the booster with all engines, both in crosswind and a
 light ship. Two cases must be reported as failures: a ship whose engines do not
 light, and a missing heat shield tile.
 

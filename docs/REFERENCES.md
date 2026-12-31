@@ -80,3 +80,11 @@ are SpaceX's plan as quoted by 16 and 35, not times as flown: those have not bee
 |---|---|---|
 | 15 | NASA Visible Earth, [Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble), public domain | Globe. Downloaded by LunCoSim, address in `Assets.toml` |
 | 37 | NOAA Global Monitoring Laboratory, [Solar calculation details](https://gml.noaa.gov/grad/solcalc/calcdetails.html) | Sun's direction over the site at each scene's date |
+
+## Sound and shaking
+
+| # | Source | Used for |
+|---|---|---|
+| 38 | SpaceX, Falcon User's Guide, September 2021, and Starship Users Guide, revision 1.0, March 2020 | Shaking and sound that a payload must stand: the check of `HullVibration` in LunCoSim's `PublishedLimits` |
+| 39 | M. Kellison and K. Gee, [Sound power of NASA's lunar rockets](https://par.nsf.gov/servlets/purl/10500729), JASA Express Letters 3, 113601, 2023 | Sound power of a large rocket: the check of `RocketNoise` |
+| 40 | K. Eldred, [NASA SP-8072](https://ntrs.nasa.gov/api/citations/19710023719/downloads/19710023719.pdf), 1971 | How jet power becomes sound |

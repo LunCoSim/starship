@@ -391,7 +391,8 @@ equation
   gny = my - mb*gby;
   gnz = mz - mb*gbz;
   mm = max(0.05, sqrt((gnx*gnx + gny*gny + gnz*gnz)));
-  rate = run*(if phase < 1.5 then 0.8 elseif phase > 5.5 and vs < 1500 then 0.5 else 0.05);
+  // In space only small gas jets turn the ship (AttitudePilot): it starts to turn by about 2 deg/s and takes minutes.
+  rate = run*(if phase < 1.5 then 0.8 elseif phase > 5.5 and vs < 1500 then 0.5 elseif height_m > 125000 then 0.01 else 0.05);
   der(nx) = rate*(gnx/mm - nx) + ride*20*(carrier_nose_x - nx);
   der(ny) = rate*(gny/mm - ny) + ride*20*(carrier_nose_y - ny);
   der(nz) = rate*(gnz/mm - nz) + ride*20*(carrier_nose_z - nz);

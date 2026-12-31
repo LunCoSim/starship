@@ -279,6 +279,102 @@ def Xform "Return" (
                         }
                     }
                 }
+                def Xform "JetForwardBack" (
+                    prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                )
+                {
+                    double3 xformOp:translate = (0.0, 16.0, 4.5)
+                    double3 xformOp:rotateXYZ = (90.0, 0.0, 0.0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    over "Gas"
+                    {
+                        double inputs:open.connect = </Return/Pilot.outputs:jet_forward_back>
+                    }
+                }
+                def Xform "JetAftBack" (
+                    prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                )
+                {
+                    double3 xformOp:translate = (0.0, -17.0, 4.5)
+                    double3 xformOp:rotateXYZ = (90.0, 0.0, 0.0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    over "Gas"
+                    {
+                        double inputs:open.connect = </Return/Pilot.outputs:jet_aft_back>
+                    }
+                }
+                def Xform "JetForwardRight" (
+                    prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                )
+                {
+                    double3 xformOp:translate = (4.3, 16.0, 1.5)
+                    double3 xformOp:rotateXYZ = (0.0, 0.0, -90.0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    over "Gas"
+                    {
+                        double inputs:open.connect = </Return/Pilot.outputs:jet_forward_right>
+                    }
+                }
+                def Xform "JetAftLeft" (
+                    prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                )
+                {
+                    double3 xformOp:translate = (-4.3, -17.0, 1.5)
+                    double3 xformOp:rotateXYZ = (0.0, 0.0, 90.0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    over "Gas"
+                    {
+                        double inputs:open.connect = </Return/Pilot.outputs:jet_forward_right>
+                    }
+                }
+                def Xform "JetForwardLeft" (
+                    prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                )
+                {
+                    double3 xformOp:translate = (-4.3, 16.0, 1.5)
+                    double3 xformOp:rotateXYZ = (0.0, 0.0, 90.0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    over "Gas"
+                    {
+                        double inputs:open.connect = </Return/Pilot.outputs:jet_forward_left>
+                    }
+                }
+                def Xform "JetAftRight" (
+                    prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                )
+                {
+                    double3 xformOp:translate = (4.3, -17.0, 1.5)
+                    double3 xformOp:rotateXYZ = (0.0, 0.0, -90.0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    over "Gas"
+                    {
+                        double inputs:open.connect = </Return/Pilot.outputs:jet_forward_left>
+                    }
+                }
+                def Xform "JetRollRight" (
+                    prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                )
+                {
+                    double3 xformOp:translate = (4.6, 0.0, 1.0)
+                    double3 xformOp:rotateXYZ = (90.0, 0.0, 0.0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    over "Gas"
+                    {
+                        double inputs:open.connect = </Return/Pilot.outputs:jet_roll_right>
+                    }
+                }
+                def Xform "JetRollLeft" (
+                    prepend references = @lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>
+                )
+                {
+                    double3 xformOp:translate = (-4.6, 0.0, 1.0)
+                    double3 xformOp:rotateXYZ = (90.0, 0.0, 0.0)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    over "Gas"
+                    {
+                        double inputs:open.connect = </Return/Pilot.outputs:jet_roll_left>
+                    }
+                }
             }
             def Xform "Compass"
             {
@@ -322,6 +418,118 @@ def Xform "Return" (
         double outputs:across_mps
         double outputs:nose_mps
         double outputs:back_mps
+    }
+    def Scope "ShipShake" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/HullVibration.mo@
+        custom double parameters:length_m = 52.1
+        custom double parameters:camera_m = 52.1
+        double inputs:angle_deg = 60.0
+        double inputs:engines.connect = </Return/ShipFlight.outputs:flame_engines>
+        double inputs:thrust_n.connect = </Return/ShipFlight.outputs:flame_thrust_n>
+        double inputs:mass_kg.connect = </Return/ShipFlight.outputs:mass_kg>
+        double inputs:dynamic_pressure_pa.connect = </Return/ShipFlight.outputs:dynamic_pressure_pa>
+        double inputs:air_pressure_pa.connect = </Return/ShipFlight.outputs:air_pressure_pa>
+        double outputs:shake_x_m
+        double outputs:shake_y_m
+        double outputs:shake_z_m
+        double outputs:turn_x_deg
+        double outputs:turn_z_deg
+        double outputs:bend_hz
+        double outputs:stretch_hz
+        double outputs:hull_g
+        double outputs:vibration_g
+        double outputs:wall_db
+        double outputs:jet_pa
+        double outputs:stream_pa
+    }
+    def Scope "ShipSound" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/RocketNoise.mo@
+        custom double parameters:ground_db = 0.0
+        double inputs:nose_x = 1.0
+        double inputs:nose_y = 0.0
+        double inputs:listener_y_m = 0.0
+        double inputs:listener_z_m = 130.0
+        double inputs:engines.connect = </Return/ShipFlight.outputs:flame_engines>
+        double inputs:thrust_n.connect = </Return/ShipFlight.outputs:flame_thrust_n>
+        double inputs:origin_height_m.connect = </Return/ShipFlight.outputs:height_m>
+        double outputs:source_db
+        double outputs:peak_hz
+        double outputs:distance_m
+        double outputs:travel_s
+        double outputs:pitch
+        double outputs:level_db
+        double outputs:level_dba
+        double outputs:pressure_pa
+        double outputs:low_pressure_pa
+    }
+    def Scope "Gusts" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Aerodynamics/Gusts.mo@
+        custom double parameters:strength_mps = 3.0
+        double inputs:airspeed.connect = </Return/ShipFlight.outputs:speed_mps>
+        double outputs:gust_x
+        double outputs:gust_y
+        double outputs:gust_z
+    }
+    def Scope "Pilot" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/GNC/AttitudePilot.mo@
+        double inputs:flaps_on = 0.0
+        double inputs:jets_on = 0.0
+        double inputs:held_on = 1.0
+        double inputs:dynamic_pressure.connect = </Return/ShipFlight.outputs:dynamic_pressure_pa>
+        double inputs:airspeed.connect = </Return/ShipFlight.outputs:speed_mps>
+        double inputs:mass_kg.connect = </Return/ShipFlight.outputs:mass_kg>
+        double inputs:pace.connect = </Return/ShipFlight.outputs:pace>
+        double inputs:nose_x.connect = </Return/ShipFlight.outputs:nose_x>
+        double inputs:nose_y.connect = </Return/ShipFlight.outputs:nose_y>
+        double inputs:nose_z.connect = </Return/ShipFlight.outputs:nose_z>
+        double inputs:back_x.connect = </Return/ShipFlight.outputs:back_x>
+        double inputs:back_y.connect = </Return/ShipFlight.outputs:back_y>
+        double inputs:back_z.connect = </Return/ShipFlight.outputs:back_z>
+        double inputs:gust_x.connect = </Return/Gusts.outputs:gust_x>
+        double inputs:gust_y.connect = </Return/Gusts.outputs:gust_y>
+        double inputs:gust_z.connect = </Return/Gusts.outputs:gust_z>
+        double outputs:forward_right_deg
+        double outputs:forward_left_deg
+        double outputs:aft_right_deg
+        double outputs:aft_left_deg
+        double outputs:pitch_deg
+        double outputs:yaw_deg
+        double outputs:roll_deg
+        double outputs:busy_dps
+        double outputs:jet_flow_kgs
+        double outputs:gas_used_kg
+        double outputs:jet_aft_back
+        double outputs:jet_forward_back
+        double outputs:jet_forward_left
+        double outputs:jet_forward_right
+        double outputs:jet_roll_left
+        double outputs:jet_roll_right
+    }
+    def Scope "Autopilot"
+    {
+        def Scope "Sequence" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
+        )
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @../scripts/sequence.rhai@
+        }
     }
     def Xform "Above"
     {

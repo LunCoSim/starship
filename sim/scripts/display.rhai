@@ -4,6 +4,7 @@
 // numbers. Nothing here changes the flight: that is in sim/models.
 // Where the scenes put the tracking camera.
 const CAM = [215.0, 14.0, 175.0];
+const DEG = 57.29577951;       // degrees in a radian
 
 // `find_path` gives -1 for a prim that is not there.
 fn known(id) { id != () && id > 0 }
@@ -89,7 +90,7 @@ fn on_tick(me, ctx) {
     let v = port_map(find_path(at), ["position_x", "position_y", "position_z", "velocity_x", "velocity_y", "velocity_z", "quat_x", "quat_y", "quat_z", "quat_w"]);
     let g = port_map(find_path(at + "/Guidance"), ["phase_out", "height_to_catch_m", "miss_m", "tilt_deg", "burn_time_s", "surface_x_cmd", "surface_z_cmd", "roll_cmd"]);
     let e = port_map(find_path(at + "/Engines"), ["engines_lit", "throttle_out", "thrust_n", "propellant_kg", "gimbal_x_rad", "gimbal_z_rad"]);
-    let a = port_map(find_path(at + "/Aero"), ["mach", "wind_x"]);
+    let a = port_map(find_path(at + "/Aero"), ["mach", "wind_x", "surface_x", "surface_z", "surface_roll"]);
     let r = port_map(find_path(at + "/Arms"), ["arm_angle_rad", "arm_angle_deg", "load_n", "caught", "missed"]);
     let l = port_map(find_path(at + "/Loads"), ["load_factor"]);
     if v.position_y == () || g.phase_out == () || e.engines_lit == () || a.mach == () || r.arm_angle_rad == () || l.load_factor == () { return; }
@@ -107,22 +108,32 @@ fn on_tick(me, ctx) {
         turn(at + "/Shape/Gimbal/E" + i, quat_mul(gimbal, [cos(a) * sin(roll / 2.0), 0.0, sin(a) * sin(roll / 2.0), cos(roll / 2.0)]));
     }
     if !this.ship {
-        // Grid fins: each turns about its own arm, as far as the guidance asks, up to 20 degrees.
-        let fx = if g.surface_x_cmd == () { 0.0 } else { 0.35 * g.surface_x_cmd };
-        let fz = if g.surface_z_cmd == () { 0.0 } else { 0.35 * g.surface_z_cmd };
-        turn(at + "/Shape/FinEast", about_x(fx));
-        turn(at + "/Shape/FinWest", about_x(fx));
-        turn(at + "/Shape/FinSouth", about_z(fz));
+        // Grid fins: each turns about its own arm to where its drive has brought it, up to 20 degrees; the two on the
+        // sides turn against each other for roll.
+        turn(at + "/Shape/FinEast", about_x(0.35 * a.surface_x + 0.12 * a.surface_roll));
+        turn(at + "/Shape/FinWest", about_x(0.35 * a.surface_x - 0.12 * a.surface_roll));
+        turn(at + "/Shape/FinSouth", about_z(0.35 * a.surface_z));
     }
     if this.ship {
-        // Flaps: spread in the fall, moving with the demand; folded back under power.
+        // Flaps: where their drives have brought them. Folding both in front lets the nose sink, folding one side
+        // lets that side sink. Under power they fold back.
         let falling = g.phase_out < 0.5;
-        let aft = if falling { 0.35 - 0.3 * g.surface_x_cmd } else { 0.5 };
-        let fore = if falling { 0.35 + 0.3 * g.surface_x_cmd } else { 0.5 };
-        turn(at + "/Shape/AftEast", about_y(-aft));
-        turn(at + "/Shape/AftWest", about_y(aft));
-        turn(at + "/Shape/ForwardEast", about_y(-fore));
-        turn(at + "/Shape/ForwardWest", about_y(fore));
+        let aft = if falling { 0.35 - 0.3 * a.surface_x } else { 0.5 };
+        let fore = if falling { 0.35 + 0.3 * a.surface_x } else { 0.5 };
+        let side = if falling { 0.15 * a.surface_roll } else { 0.0 };
+        turn(at + "/Shape/AftEast", about_y(-aft - side));
+        turn(at + "/Shape/AftWest", about_y(aft - side));
+        turn(at + "/Shape/ForwardEast", about_y(-fore - side));
+        turn(at + "/Shape/ForwardWest", about_y(fore - side));
+    }
+
+    // The camera on board shakes with the hull; its place and aim are those of tools/build_scenes.py. An object can be
+    // turned on its parent but not shifted, so the shift, some millimetres, is shown as the turn that moves the picture
+    // of a hull 15 m away as far.
+    let s = port_map(find_path(at + "/Shake"), ["shake_x_m", "shake_z_m", "turn_x_deg", "turn_z_deg"]);
+    if s.turn_z_deg != () {
+        let aim = if this.ship { about_x(-80.0 / DEG) } else { quat_mul(about_y(40.0 / DEG), about_x(-78.0 / DEG)) };
+        turn(at + "/Onboard", quat_mul(quat_mul(about_x(s.turn_x_deg / DEG - s.shake_z_m / 15.0), about_z(s.turn_z_deg / DEG + s.shake_x_m / 15.0)), aim));
     }
 
     // The tracking camera comes down with the vehicle and stops on the ground, framing vehicle and arms.
@@ -132,8 +143,12 @@ fn on_tick(me, ctx) {
     let dx = v.position_x * 0.5 - CAM[0]; let dy = this.aim - up; let dz = v.position_z * 0.5 - CAM[2];
     let camera = find_path(this.world + "/Rig/Track");
     if known(camera) {
-        check("Camera", cmd("TransformEntity", #{ entity_id: camera, translation: [CAM[0], up, CAM[2]],
-            rotation: quat_mul(about_y(atan(-dx, -dz)), about_x(atan(dy, sqrt(dx * dx + dz * dz)))) }));
+        // Sound is heard where the camera is; on the ground it also shakes the camera on its legs.
+        write_ports(find_path(this.world + "/TrackSound"), [["listener_y_m", up]]);
+        let legs = port_map(find_path(this.world + "/TrackLegs"), ["shake_x_m", "shake_y_m", "turn_x_deg", "turn_y_deg"]);
+        if up > CAM[1] || legs.turn_y_deg == () { legs = #{ shake_x_m: 0.0, shake_y_m: 0.0, turn_x_deg: 0.0, turn_y_deg: 0.0 }; }
+        check("Camera", cmd("TransformEntity", #{ entity_id: camera, translation: [CAM[0] + legs.shake_x_m, up + legs.shake_y_m, CAM[2]],
+            rotation: quat_mul(about_y(atan(-dx, -dz) + legs.turn_y_deg / DEG), about_x(atan(dy, sqrt(dx * dx + dz * dz)) + legs.turn_x_deg / DEG)) }));
     }
 
     // A camera that flies with the stage: it starts above and beside it, swings round it and comes down towards it, with the ground behind.

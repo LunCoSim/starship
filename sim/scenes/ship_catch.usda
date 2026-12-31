@@ -230,6 +230,9 @@ def Xform "ShipCatch" (
             double outputs:drag_n
             double outputs:surface_authority_nm
             double outputs:angle_of_attack_deg
+            double outputs:surface_x
+            double outputs:surface_z
+            double outputs:surface_roll
         }
         def Scope "Arms" (
             prepend apiSchemas = ["LunCoProgramAPI"]
@@ -520,6 +523,32 @@ def Xform "ShipCatch" (
                 uniform token[] xformOpOrder = ["xformOp:translate"]
             }
         }
+        def Scope "Shake" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
+        )
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/HullVibration.mo@
+            custom double parameters:length_m = 52.1
+            custom double parameters:camera_m = 35.0
+            double inputs:angle_deg = 0.0
+            double inputs:engines.connect = </ShipCatch/Vehicle/Engines.outputs:engines_lit>
+            double inputs:thrust_n.connect = </ShipCatch/Vehicle/Engines.outputs:thrust_n>
+            double inputs:mass_kg.connect = </ShipCatch/Vehicle/Engines.outputs:mass_kg>
+            double inputs:dynamic_pressure_pa.connect = </ShipCatch/Vehicle/Aero.outputs:dynamic_pressure_pa>
+            double outputs:shake_x_m
+            double outputs:shake_y_m
+            double outputs:shake_z_m
+            double outputs:turn_x_deg
+            double outputs:turn_z_deg
+            double outputs:bend_hz
+            double outputs:stretch_hz
+            double outputs:hull_g
+            double outputs:vibration_g
+            double outputs:wall_db
+            double outputs:jet_pa
+            double outputs:stream_pa
+        }
         def Camera "Onboard" (
             prepend apiSchemas = ["LunCoCameraAPI"]
         )
@@ -576,6 +605,66 @@ def Xform "ShipCatch" (
             double inputs:splash_m.connect = </ShipCatch/Vehicle/Plume.outputs:splash_m>
             double inputs:jet_m.connect = </ShipCatch/Vehicle/Plume.outputs:radius_m>
         }
+    }
+    def Scope "TrackSound" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/RocketNoise.mo@
+        double inputs:listener_x_m = 215.0
+        double inputs:listener_y_m = 14.0
+        double inputs:listener_z_m = 175.0
+        double inputs:engines.connect = </ShipCatch/Vehicle/Engines.outputs:engines_lit>
+        double inputs:thrust_n.connect = </ShipCatch/Vehicle/Engines.outputs:thrust_n>
+        double inputs:place_x_m.connect = </ShipCatch/Vehicle.outputs:position_x>
+        double inputs:place_y_m.connect = </ShipCatch/Vehicle.outputs:position_y>
+        double inputs:place_z_m.connect = </ShipCatch/Vehicle.outputs:position_z>
+        double outputs:source_db
+        double outputs:peak_hz
+        double outputs:distance_m
+        double outputs:travel_s
+        double outputs:pitch
+        double outputs:level_db
+        double outputs:level_dba
+        double outputs:pressure_pa
+        double outputs:low_pressure_pa
+    }
+    def Scope "TrackGround" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/GroundShake.mo@
+        custom double parameters:shear_mps = 200.0
+        custom double parameters:soil_kgm3 = 1900.0
+        custom double parameters:quality = 20.0
+        custom double parameters:spread = 0.1
+        custom double parameters:core_m = 250.0
+        double inputs:distance_m = 277.21833
+        double inputs:thrust_n.connect = </ShipCatch/Vehicle/Engines.outputs:thrust_n>
+        double inputs:height_m.connect = </ShipCatch/Vehicle.outputs:position_y>
+        double outputs:patch_m
+        double outputs:ground_pressure_pa
+        double outputs:shake_hz
+        double outputs:travel_s
+        double outputs:ground_m
+        double outputs:ground_mps2
+        double outputs:gas_pa
+    }
+    def Scope "TrackLegs" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/TripodShake.mo@
+        double inputs:sound_pa.connect = </ShipCatch/TrackSound.outputs:low_pressure_pa>
+        double inputs:gas_pa.connect = </ShipCatch/TrackGround.outputs:gas_pa>
+        double inputs:ground_mps2.connect = </ShipCatch/TrackGround.outputs:ground_mps2>
+        double outputs:shake_x_m
+        double outputs:shake_y_m
+        double outputs:turn_x_deg
+        double outputs:turn_y_deg
     }
     def Scope "Display" (
         prepend apiSchemas = ["LunCoProgramAPI"]

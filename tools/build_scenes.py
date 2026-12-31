@@ -499,7 +499,7 @@ def program(name, asset, parameters=None, inputs=None, outputs=(), wires=None):
 STATE = ["position_x", "position_y", "position_z", "velocity_x", "velocity_y", "velocity_z", "quat_w", "quat_x", "quat_y", "quat_z"]
 AXES = "xyz"
 ENGINE_OUT = ["force_x_n", "force_y_n", "force_z_n", "torque_x_nm", "torque_y_nm", "torque_z_nm", "thrust_n", "thrust_per_engine_n", "engines_lit", "flame_light_lm", "flow_kgs", "mass_kg", "inertia_long_kgm2", "inertia_roll_kgm2", "propellant_kg", "burnt_kg", "gimbal_deg", "throttle_out", "gimbal_x_rad", "gimbal_z_rad"]
-AERO_OUT = ["force_x_n", "force_y_n", "force_z_n", "torque_x_nm", "torque_y_nm", "torque_z_nm", "airspeed_mps", "mach", "dynamic_pressure_pa", "density_kgm3", "drag_n", "surface_authority_nm", "angle_of_attack_deg"]
+AERO_OUT = ["force_x_n", "force_y_n", "force_z_n", "torque_x_nm", "torque_y_nm", "torque_z_nm", "airspeed_mps", "mach", "dynamic_pressure_pa", "density_kgm3", "drag_n", "surface_authority_nm", "angle_of_attack_deg", "surface_x", "surface_z", "surface_roll"]
 ARMS_OUT = ["force_x_n", "force_y_n", "force_z_n", "torque_x_nm", "torque_y_nm", "torque_z_nm", "arm_angle_rad", "arm_angle_deg", "load_east_n", "load_west_n", "load_n", "sag_m", "caught", "missed", "clearance_m", "tower_clearance_m", "pin_miss_m"]
 GUIDE_OUT = ["engines_cmd", "throttle_cmd", "gimbal_x_cmd", "gimbal_z_cmd", "roll_cmd", "surface_x_cmd", "surface_z_cmd", "surface_roll_cmd", "close_cmd", "phase_out", "height_to_catch_m", "speed_reference_mps", "miss_m", "tilt_deg", "burn_time_s", "burn_start_height_m", "burn_start_speed_mps", "catch_speed_mps", "catch_time_s"]
 SUM_OUT = [f"{k}_{a}" for k in ("force", "torque") for a in AXES] + ["load_factor"]
@@ -540,8 +540,72 @@ def vehicle(world, c):
         for name, side in (("SkirtVentEast", 1), ("SkirtVentWest", -1)):
             body += puff(name, f"{V}/Engines", 6, 4, 0.03, (side*4.4, c["gimbal_y"] - 1.6, 0.6*side), (0, 0, -side*112))
         body += puff("Vent", f"{V}/Engines", 9, 14, 0.02, (0, c["gimbal_y"] + 11, 4.4), (90, 0, 0))
+    # The camera on board hangs on the hull; heights on the hull count from its lower end.
+    body += hull("Shake", c["length"], c["onboard"][0][1] + c["length"]/2 - c["centre"], e+"engines_lit", e+"thrust_n", e+"mass_kg", ae+"dynamic_pressure_pa", None)
     body += camera("Onboard", c["onboard"][0], c["onboard"][1], 14) + camera("Fins", (10, c["length"]*0.5 + 24, 26), (-43, 21, 0), 18)
     return prim("Xform", "Vehicle", body, ["PhysicsRigidBodyAPI", "PhysicsMassAPI"])
+
+# ---------------------------------------------------------------- sound and shaking
+NOISE_OUT = ["source_db", "peak_hz", "distance_m", "travel_s", "pitch", "level_db", "level_dba", "pressure_pa", "low_pressure_pa"]
+HULL_OUT = ["shake_x_m", "shake_y_m", "shake_z_m", "turn_x_deg", "turn_z_deg", "bend_hz", "stretch_hz", "hull_g", "vibration_g", "wall_db", "jet_pa", "stream_pa"]
+GROUND_OUT = ["patch_m", "ground_pressure_pa", "shake_hz", "travel_s", "ground_m", "ground_mps2", "gas_pa"]
+TRIPOD_OUT = ["shake_x_m", "shake_y_m", "turn_x_deg", "turn_y_deg"]
+# Wet sand and clay under the pad, and a jet in air that mixes away: a few lengths of its core.
+STARBASE_GROUND = dict(shear_mps=200, soil_kgm3=1900, quality=20, spread=0.1, core_m=250)
+
+def tripod(W, name, at, engines, thrust, place, nose, height):
+    """What a camera on the ground hears and feels of a stage: the sound that arrives, the ground and its own legs."""
+    b = program(name + "Sound", "lunco://models/LunCo/Acoustics/RocketNoise.mo", None, {f"listener_{a}_m": v for a, v in zip(AXES, at)}, NOISE_OUT,
+        {"engines": engines, "thrust_n": thrust, **{f"place_{a}_m": place[a] for a in AXES}, **({f"nose_{a}": nose[a] for a in AXES} if nose else {})})
+    b += program(name + "Ground", "lunco://models/LunCo/Acoustics/GroundShake.mo", STARBASE_GROUND, {"distance_m": math.hypot(at[0], at[2])}, GROUND_OUT, {"thrust_n": thrust, "height_m": height})
+    return b + program(name + "Legs", "lunco://models/LunCo/Acoustics/TripodShake.mo", None, None, TRIPOD_OUT,
+        {"sound_pa": f"{W}/{name}Sound.outputs:low_pressure_pa", "gas_pa": f"{W}/{name}Ground.outputs:gas_pa", "ground_mps2": f"{W}/{name}Ground.outputs:ground_mps2"})
+
+def beside(W, stage, distance):
+    """What is heard beside a stage from a camera that flies along: nothing where there is no air."""
+    f = f"{W}/{stage}Flight.outputs:"
+    return program(stage + "Sound", "lunco://models/LunCo/Acoustics/RocketNoise.mo", {"ground_db": 0}, {"nose_x": 1, "nose_y": 0, "listener_y_m": 0, "listener_z_m": distance}, NOISE_OUT,
+        {"engines": f + "flame_engines", "thrust_n": f + "flame_thrust_n", "origin_height_m": f + "height_m"})
+
+def hull(name, length, camera_m, engines, thrust, mass, pressure, air, angle=0, **more):
+    """A hull that its engines and the air shake, at the place of a camera on it."""
+    return program(name, "lunco://models/LunCo/Acoustics/HullVibration.mo", dict(length_m=length, camera_m=camera_m, **more), {"angle_deg": angle}, HULL_OUT,
+        {"engines": engines, "thrust_n": thrust, "mass_kg": mass, "dynamic_pressure_pa": pressure, **({"air_pressure_pa": air} if air else {})})
+
+# The ship's nozzles for cold gas: which output of the pilot opens them, place on the hull and turn of the jet, which
+# blows along its own +Y. Places are assumed: on the back and the sides, clear of the tiles and the flaps.
+NOZZLES = {"ForwardBack": ("jet_forward_back", (0, 16, 4.5), (90, 0, 0)), "AftBack": ("jet_aft_back", (0, -17, 4.5), (90, 0, 0)),
+    "ForwardRight": ("jet_forward_right", (4.3, 16, 1.5), (0, 0, -90)), "AftLeft": ("jet_forward_right", (-4.3, -17, 1.5), (0, 0, 90)),
+    "ForwardLeft": ("jet_forward_left", (-4.3, 16, 1.5), (0, 0, 90)), "AftRight": ("jet_forward_left", (4.3, -17, 1.5), (0, 0, -90)),
+    "RollRight": ("jet_roll_right", (4.6, 0, 1), (90, 0, 0)), "RollLeft": ("jet_roll_left", (-4.6, 0, 1), (90, 0, 0))}
+PILOT_OUT = ["forward_right_deg", "forward_left_deg", "aft_right_deg", "aft_left_deg", "pitch_deg", "yaw_deg", "roll_deg", "busy_dps", "jet_flow_kgs", "gas_used_kg"] + sorted({n[0] for n in NOZZLES.values()})
+
+def pilot(W):
+    """The ship's autopilot: it turns a hull that has inertia with flaps in the air and gas jets in space, against gusts
+    and as its path asks. The behaviour tree in sim/scripts/sequence.rhai says which of them is in charge."""
+    f = f"{W}/ShipFlight.outputs:"
+    b = program("Gusts", "lunco://models/LunCo/Aerodynamics/Gusts.mo", {"strength_mps": 3}, None, ["gust_x", "gust_y", "gust_z"], {"airspeed": f + "speed_mps"})
+    b += program("Pilot", "lunco://models/LunCo/GNC/AttitudePilot.mo", None, {"flaps_on": 0, "jets_on": 0, "held_on": 1}, PILOT_OUT, {"dynamic_pressure": f + "dynamic_pressure_pa", "airspeed": f + "speed_mps", "mass_kg": f + "mass_kg", "pace": f + "pace",
+        **{f"{n}_{a}": f"{f}{n}_{a}" for n in ("nose", "back") for a in AXES}, **{f"gust_{a}": f"{W}/Gusts.outputs:gust_{a}" for a in AXES}})
+    return b + prim("Scope", "Autopilot", prim("Scope", "Sequence", 'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../scripts/sequence.rhai@\n', ["LunCoProgramAPI"]))
+
+def nozzles(W):
+    """The gas jets on the ship's hull, each opened by the pilot."""
+    return "".join(prim("Xform", "Jet" + n, xform(at, rot) + prim("", "Gas", values(None, {"open": f"{W}/Pilot.outputs:{port}"}), over=True), refs="@lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>")
+        for n, (port, at, rot) in NOZZLES.items())
+
+def far_shaking(W, name):
+    s = f"{W}/ShipFlight.outputs:"; b = f"{W}/BoosterFlight.outputs:"
+    ship = lambda n, angle=0: hull(n, 52.1, 52.1, s + "flame_engines", s + "flame_thrust_n", s + "mass_kg", s + "dynamic_pressure_pa", s + "air_pressure_pa", angle)
+    if name == "Launch":
+        place = {a: f"{b}place_{a}_m" for a in AXES}; nose = {a: f"{b}nose_{a}" for a in AXES}
+        out = tripod(W, "Pad", (620, 9, 520), b + "flame_engines", b + "flame_thrust_n", place, nose, b + "height_m")
+        # The booster and the ship on it are one hull until they part: its length and mass, and both cameras on it.
+        for n, at in (("BoosterStackShake", 60), ("ShipStackShake", 125)):
+            out += hull(n, 124.4, min(at, 124.4), b + "flame_engines", b + "flame_thrust_n", b + "mass_kg", b + "dynamic_pressure_pa", b + "air_pressure_pa")
+        return out + hull("BoosterShake", 72.3, 60, b + "flame_engines", b + "flame_thrust_n", b + "mass_kg", b + "dynamic_pressure_pa", b + "air_pressure_pa") + ship("ShipShake") + beside(W, "Booster", 400) + beside(W, "Ship", 130) + pilot(W)
+    # The ship comes back lying across the stream.
+    return (ship("ShipShake", 60 if name == "Return" else 0) + beside(W, "Ship", 130) + pilot(W) if name != "Coast" else "")
 
 def camera(name, at, rot=None, focal=24.0, look=None):
     b = f"float focalLength = {num(focal)}\nfloat2 clippingRange = (0.5, 200000)\nfloat exposure:fStop = 11\nfloat exposure:iso = 100\nfloat exposure:responsivity = 1\nfloat exposure:time = 0.004\n"
@@ -556,6 +620,8 @@ def scene(name, c, doc):
     b += vehicle(W, c)
     # The catch is some 80 m up: the guidance counts height from there, which is near enough for the dust.
     b += cloud(f"{W}/Vehicle/Engines.outputs:thrust_n", f"{W}/Vehicle/Guidance.outputs:height_to_catch_m", f"{W}/Vehicle/Plume", c["dust_full_n"], 2.0, 0.3)
+    v = f"{W}/Vehicle.outputs:"; e = f"{W}/Vehicle/Engines.outputs:"
+    b += tripod(W, "Track", (215, 14, 175), e+"engines_lit", e+"thrust_n", {a: f"{v}position_{a}" for a in AXES}, None, v+"position_y")
     b += prim("Scope", "Display", 'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../scripts/display.rhai@\nuniform bool lunco:program:realtimeSafe = false\n', ["LunCoProgramAPI"])
     # LunCoSim draws an object that enters another grid cell a step ahead (Hyperdrive task in docs/MODEL.md);
     # under a plain parent the moving camera has no cell.
@@ -728,12 +794,12 @@ def far_scene(name, flights, sun, epoch, doc, extra=lambda W: ""):
         if name == "Launch":
             b += fog(W, stage, f"{W}/{stage}Flight", f"{W}/BoosterFlight")
             flame += mist(stage, f"{W}/{stage}FogAir", f"{W}/BoosterFlight")
-        stages += far_vehicle(stage, shape, turn, distance, up, height, flame + (entry_glow(W) if name == "Return" else ""), f"{W}/{stage}Flight")
+        stages += far_vehicle(stage, shape, turn, distance, up, height, flame + (entry_glow(W) if name == "Return" else "") + (nozzles(W) if stage == "Ship" and name != "Coast" else ""), f"{W}/{stage}Flight")
     # LunCoSim draws an object that enters another grid cell a step ahead (Hyperdrive task in
     # docs/MODEL.md). One carrier for both stages makes them do that together. In the launch, near
     # enough for single precision, a plain parent keeps the carrier out of the grid.
     b += prim("Xform", "Rig", xform((0, 0, 0)) + prim("Xform", "Stack", xform((0, 0, 0)) + stages)) if name == "Launch" else prim("Xform", "Stack", xform((0, 0, 0)) + stages)
-    b += extra(W)
+    b += extra(W) + far_shaking(W, name)
     if name == "Launch": b += cloud(f"{W}/BoosterFlight.outputs:thrust_n", f"{W}/BoosterFlight.outputs:height_m", f"{W}/BoosterPlume")
     b += prim("Xform", "Above", xform((0, 0, 0)) + camera("Globe", (0, 9.0e6, 0), (-90, 0, 0), 24).replace("(0.5, 200000)", "(1000, 100000000)"))
     # One camera leaves the ship straight up until the whole Earth is in the picture (mission.rhai moves it); its lens is short, so that the Earth fits from 9000 km.
@@ -806,6 +872,7 @@ LAYERS = {
     "sim/scenes/tests/verify_coast.usda": lambda: verify("Coast", "coast", "verify_coast", {}, "The 14 orbits between insertion and the deorbit burn."),
     "sim/scenes/tests/verify_missing_tile.usda": lambda: verify("Return", "return", "verify_missing_tile", {REENTRY + "/Shield": {"parameters:tile_fitted": 0}}, "Reentry with a tile missing: the twin must report steel that is too hot."),
     "sim/scenes/tests/verify_return.usda": lambda: verify("Return", "return", "verify_return", {}, "Orbit to the ship's landing."),
+    "sim/scenes/tests/verify_turn.usda": lambda: verify("Return", "return", "verify_turn", {"/ShipFlight": {"inputs:warp": 1}}, "The deorbit burn and the turn after it at true speed: gas jets alone turn the ship."),
     "sim/scenes/tests/verify_booster.usda": lambda: verify("BoosterCatch", "booster_catch", "verify_booster", {}, "Booster catch as flown."),
     "sim/scenes/tests/verify_ship.usda": lambda: verify("ShipCatch", "ship_catch", "verify_ship", {}, "Ship catch as flown."),
     "sim/scenes/tests/verify_booster_nominal.usda": lambda: verify("BoosterCatch", "booster_catch", "verify_booster", {n: {"inputs:failed_engines": 0} for n in ("Guidance", "Engines", "EngineGroups")}, "Booster catch with all 13 engines."),

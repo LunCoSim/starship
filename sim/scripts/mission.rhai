@@ -4,6 +4,8 @@
 // script puts it there over LunCoSim's Earth, fades the sky, runs the panel and
 // opens the next part of the mission. Nothing here changes the flight.
 const RIDE = 67.3;           // m, between the two stages' reference points while they fly together
+const STILL = [0.0, 0.0, 0.0, 1.0];
+const DEG = 57.29577951;       // degrees in a radian
 const RADIUS = 6373900.0;     // the models' Earth radius at the pad
 
 fn known(id) { id != () && id > 0 }
@@ -120,6 +122,16 @@ fn move_to(path, at, rotation) {
     if known(id) { check(path, cmd("TransformEntity", #{ entity_id: id, translation: at, rotation: rotation })); }
 }
 
+/// The camera on a hull looks down along it from where tools/build_scenes.py puts it, and shakes with the hull and its
+/// bracket. An object can be turned on its parent but not shifted, so the shift, some millimetres, is shown as the turn
+/// that moves the picture of a hull 15 m away as far.
+fn shake_onboard(stage, model) {
+    let s = port_map(find_path(this.world + "/" + model), ["shake_x_m", "shake_z_m", "turn_x_deg", "turn_z_deg"]);
+    if s.turn_z_deg == () { return; }
+    turn(this.stack + "/" + stage + "/Body/" + stage + "Onboard", quat_mul(quat_mul(about_x(s.turn_x_deg / DEG - s.shake_z_m / 15.0),
+        about_z(s.turn_z_deg / DEG + s.shake_x_m / 15.0)), quat_mul(about_y(40.0 / DEG), about_x(-72.0 / DEG))));
+}
+
 fn dot(a, b) { a[0]*b[0] + a[1]*b[1] + a[2]*b[2] }
 fn cross(a, b) { [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]] }
 fn unit(a) { let n = sqrt(dot(a, a)); if n < 1.0e-9 { [1.0, 0.0, 0.0] } else { [a[0] / n, a[1] / n, a[2] / n] } }
@@ -141,11 +153,12 @@ fn facing(y, z) {
 fn south_pole() { [0.0, -0.438324, 0.898817] }
 
 /// Put a stage where its model says; the cameras that travel with it stay level and look across its path.
-fn place(stage, f) {
+/// `off` is how far the hull stands off the attitude its path asks for, in its own axes.
+fn place(stage, f, off) {
     let at = [f.place_x_m, f.place_y_m, f.place_z_m];
     let up = unit([at[0], at[1] + RADIUS, at[2]]);
     let level = facing(up, cross([f.heading_x, f.heading_y, f.heading_z], up));
-    let hull = facing([f.nose_x, f.nose_y, f.nose_z], [f.back_x, f.back_y, f.back_z]);
+    let hull = quat_mul(facing([f.nose_x, f.nose_y, f.nose_z], [f.back_x, f.back_y, f.back_z]), off);
     let path = this.stack + "/" + stage;
     move_to(path, at, level);
     turn(path + "/Body", quat_mul([-level[0], -level[1], -level[2], level[3]], hull));
@@ -196,7 +209,7 @@ fn on_tick(me, ctx) {
 
     // The carrier of all stages goes first; see tools/build_scenes.py.
     move_to(this.stack, [lead.place_x_m, lead.place_y_m, lead.place_z_m], [0.0, 0.0, 0.0, 1.0]);
-    let booster_at = if this.both { this.place("Booster", booster) } else { () };
+    let booster_at = if this.both { this.place("Booster", booster, STILL) } else { () };
     // Until staging the ship stands on the booster. Its own model follows the booster to within a metre,
     // so it leaves from where it is drawn.
     if this.both && booster.phase_out < 1.5 {
@@ -205,17 +218,23 @@ fn on_tick(me, ctx) {
             ship["place_" + a + "_m"] = booster["place_" + a + "_m"] + RIDE * booster["nose_" + a];
         }
     }
-    let ship_at = this.place("Ship", ship);
+    // The ship has inertia of its own: its autopilot turns it with engines, gas jets or flaps and never holds it quite still.
+    let p = if w == "/Coast" { #{ roll_deg: () } } else { port_map(find_path(w + "/Pilot"), ["forward_right_deg", "forward_left_deg", "aft_right_deg", "aft_left_deg", "pitch_deg", "yaw_deg", "roll_deg"]) };
+    let steered = p.roll_deg != () && ship.phase_out > 0.5;
+    let off = if steered { quat_mul(quat_mul(about_x(p.pitch_deg / DEG), about_z(p.yaw_deg / DEG)), about_y(p.roll_deg / DEG)) } else { STILL };
+    let ship_at = this.place("Ship", ship, off);
     let here = if this.stage == "Ship" { ship_at } else { booster_at };
     let at = here.at;
     this.side = here.side;
     if (f.clock_s - this.sun_at).abs() > 20.0 { this.sun_at = f.clock_s; this.sun(f.clock_s); }
-    let falling = w == "/Return" && ship.phase_out > 5.5;
-    // The steering that the flight model does shows on the surfaces: how fast the nose turns, about the
-    // stage's own two cross axes, moves the booster's grid fins and the ship's flaps (20 degrees at 0.06 rad/s).
-    let steer = this.steering("Ship", ship, falling && ship.height_m < 90000.0);
-    let aft = if falling { 0.35 } else { 0.15 };
-    for flap in [["AftEast", -aft + steer[0]], ["AftWest", aft + steer[0]], ["ForwardEast", -aft - steer[0]], ["ForwardWest", aft - steer[0]]] { turn(this.stack + "/Ship/Body/Shape/" + flap[0], about_y(flap[1])); }
+    let folds = if steered { [p.aft_right_deg, p.aft_left_deg, p.forward_right_deg, p.forward_left_deg] } else { [45.0, 45.0, 45.0, 45.0] };
+    let i = 0;
+    for flap in [["AftEast", -1.0], ["AftWest", 1.0], ["ForwardEast", -1.0], ["ForwardWest", 1.0]] { turn(this.stack + "/Ship/Body/Shape/" + flap[0], about_y(flap[1] * folds[i] / DEG)); i += 1; }
+    // Until they part, both stages shake as one hull.
+    let apart = !this.both || booster.phase_out > 1.5;
+    this.shake_onboard("Ship", if apart { "ShipShake" } else { "ShipStackShake" });
+    if this.both { this.shake_onboard("Booster", if apart { "BoosterShake" } else { "BoosterStackShake" }); }
+    // The booster's flight is a point's: how fast its nose turns shows on its grid fins (20 degrees at 0.06 rad/s).
     if this.both {
         let fins = this.steering("Booster", booster, booster.phase_out > 1.5 && booster.height_m < 70000.0);
         turn(this.stack + "/Booster/Body/Shape/FinEast", about_x(fins[0]));
@@ -252,7 +271,10 @@ fn on_tick(me, ctx) {
 
     // The pad camera follows the vehicle from the ground.
     let dx = at[0] - 620.0; let dy = at[1] + 20.0 - 9.0; let dz = at[2] - 520.0;
-    turn(w + "/Pad", quat_mul(about_y(atan(-dx, -dz)), about_x(atan(dy, sqrt(dx * dx + dz * dz)))));
+    // It shakes on its legs once the sound and the waves in the ground arrive.
+    let legs = if this.both { port_map(find_path(w + "/PadLegs"), ["shake_x_m", "shake_y_m", "turn_x_deg", "turn_y_deg"]) } else { #{ turn_y_deg: () } };
+    if legs.turn_y_deg == () { legs = #{ shake_x_m: 0.0, shake_y_m: 0.0, turn_x_deg: 0.0, turn_y_deg: 0.0 }; }
+    move_to(w + "/Pad", [620.0 + legs.shake_x_m, 9.0 + legs.shake_y_m, 520.0], quat_mul(about_y(atan(-dx, -dz) + legs.turn_y_deg / DEG), about_x(atan(dy, sqrt(dx * dx + dz * dz)) + legs.turn_x_deg / DEG)));
     // A second camera stands close to the mount and looks up the stack.
     let cx = at[0] - 150.0; let cy = at[1] + 10.0 - 5.0; let cz = at[2] - 215.0;
     turn(w + "/Close", quat_mul(about_y(atan(-cx, -cz)), about_x(atan(cy, sqrt(cx * cx + cz * cz)))));

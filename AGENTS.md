@@ -10,6 +10,8 @@ and `docs/MODEL.md` before a change. The simulator is a separate repository,
 | Shapes, wiring, start state, parameters | `tools/build_scenes.py`, which writes every `.usda`; the ground picture near the pad is made by `tools/ground_bake.py` |
 | Landing scenes on screen: arms, gimbal, flaps, camera, panel | `sim/scripts/display.rhai`, `ui/` |
 | Far flight on screen: both stages, cameras, going on to the next part | `sim/scripts/mission.rhai` |
+| Who steers the ship when: engines, gas jets or flaps | `sim/scripts/sequence.rhai` (behaviour tree) |
+| Autopilot, gas jets, sound and shaking | LunCoSim's library: `AttitudePilot`, `cold_gas_jet.usda`, `LunCo.Acoustics`; wiring in `tools/build_scenes.py` |
 | Flames, frosted steel and tiles (picture only) | `sim/shaders/*.wesl` |
 | Dust and steam, vented gas, fog off the tanks, reentry glow and the heat shield's tile | LunCoSim's library: `components/environment` and `LunCo.Effects`; change them there |
 | Requirements and limits | `requirements/starship.sysml`; tests read them from there |

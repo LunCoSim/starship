@@ -1,6 +1,6 @@
 uuid = "00c33497-2277-4d3a-8993-2817ef5a4ec6"
 name = "Starship Flight 16"
-version = "0.3.0"
+version = "0.4.0"
 description = "Starship Flight 16 from liftoff to both catches: ascent, staging, orbit, reentry, and both stages landing in the arms of the Pad 2 tower at Starbase."
 
 [documents]
@@ -75,6 +75,12 @@ name = "Starship::ShipReturned"
 scene = "sim/scenes/tests/verify_return.usda"
 script = "sim/scripts/tests/verify_return.rhai"
 verdict_channel = "STARSHIP_RETURN"
+
+[[verification.cases]]
+name = "Starship::ShipTurnedByGas"
+scene = "sim/scenes/tests/verify_turn.usda"
+script = "sim/scripts/tests/verify_turn.rhai"
+verdict_channel = "STARSHIP_TURN"
 
 [[verification.cases]]
 name = "Starship::OrbitKept"
