@@ -93,7 +93,6 @@ model LaunchFlight "Liftoff to the booster's arrival over the pad: a point mass 
   output Real throttle_out;
   output Real engines_lit;
   output Real air_pressure_pa "Pressure of the air around the stage (Pa)";
-  output Real flame_engines(start=0, fixed=true) "Engines whose flame shows: engines_lit with the flame's start and end";
   output Real flame_thrust_n(start=0, fixed=true) "Thrust that the flame shows (N)";
   output Real flame_light_lm "Light of the flames: 0.02 % of the jet power, 200 lm for each watt of it, the values of LunCo.Propulsion.PlumePhotometry (lm)";
   output Real mass_kg;
@@ -219,7 +218,6 @@ equation
   // The flame on screen. The flight takes an engine's thrust at once; the flame comes and goes
   // with the time constant of LandingEngines.mo. In time-lapse it takes as long on screen as
   // at real speed, or the picture would jump.
-  der(flame_engines) = min(run, 1)*(engines_lit - flame_engines)/start_tau_s;
   der(flame_thrust_n) = min(run, 1)*(thrust_n - flame_thrust_n)/start_tau_s;
   // Jet power: half the flow times the square of the exhaust speed, here thrust*Isp*g0/2.
   flame_light_lm = 0.5*max(0, flame_thrust_n)*isp_vacuum_s*9.80665*0.0002*200;

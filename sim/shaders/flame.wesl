@@ -31,11 +31,11 @@ import lunco::shaders::volume_resolution::volume_march_start;
 //! 1/250 s, ISO 100).
 //!
 //! The path tracer takes the gas from `medium_at`. What is not in it: the white discs in the engines' mouths, which
-//! are thinner than its samples find; and the `veil`, because there the cloud itself hides the flame. No model gives
-//! a clock for the gas: it moves with the scene's time in the rasterizer and stands still in the path tracer.
+//! are thinner than its samples find; and the `veil`, because there the cloud itself hides the flame. The flame's
+//! tongues in air move with the scene's time in the rasterizer and stand still in the path tracer.
 
 //! The gas moves: eddies drift down the flame at some 300 m/s, streaks run down it faster, and the
-//! whole flame flickers by about a tenth. These speeds are set by eye.
+//! flame flickers as its engines do (see `out_0`). These speeds are set by eye.
 //!
 //! Near the nozzles every burning engine has its own jet: a bright core with shock diamonds in air, a
 //! bell of thin gas in space. The engines stand in up to three rings (`ring_count` engines at
@@ -76,6 +76,37 @@ import lunco::shaders::volume_resolution::volume_march_start;
 //! Gas left in the engines burns off under them for a few seconds after the last has stopped: `burn_off`,
 //! EnginePlume.mo's, is near 1 as it stops and fades to 0.
 //!@default burn_off        0.0
+//! The engines never burn evenly, and what is r away left them r/`exit_mps` ago. LunCo.Propulsion.UnsteadyCluster says
+//! how much gas left when: `out_0` now, `out_1` `since_s` ago and each next one 0.05 s before that, against a full
+//! cluster of which `share_out` burns now; `lean_x_n` and `lean_z_n` say how much more of it left on the side of +x
+//! and +z. So a start, a stop and every unevenness run out through the plume. Gas that leaves in one direction is
+//! mostly one engine's and differs from the rest by `uneven`; `clock_s` gives it its own lumps, how large is set by eye.
+//! `veil_m`, EnginePlume.mo's, is the light that the frozen part of the exhaust stops far out. It shows in sunlight,
+//! which is taken as coming from everywhere.
+//!@default veil_m          0.0
+//!@default exit_mps        3175.0
+//!@default clock_s         0.0
+//!@default since_s         0.0
+//!@default share_out       1.0
+//!@default uneven          0.0
+//!@default out_0         1.0
+//!@default lean_x_0         0.0
+//!@default lean_z_0         0.0
+//!@default out_1         1.0
+//!@default lean_x_1         0.0
+//!@default lean_z_1         0.0
+//!@default out_2         1.0
+//!@default lean_x_2         0.0
+//!@default lean_z_2         0.0
+//!@default out_3         1.0
+//!@default lean_x_3         0.0
+//!@default lean_z_3         0.0
+//!@default out_4         1.0
+//!@default lean_x_4         0.0
+//!@default lean_z_4         0.0
+//!@default out_5         1.0
+//!@default lean_x_5         0.0
+//!@default lean_z_5         0.0
 struct Material {
     ring_count: vec3<f32>,
     ring_radius_m: vec3<f32>,
@@ -101,6 +132,30 @@ struct Material {
     steps: f32,
     veil: f32,
     burn_off: f32,
+    veil_m: f32,
+    exit_mps: f32,
+    clock_s: f32,
+    since_s: f32,
+    share_out: f32,
+    uneven: f32,
+    out_0: f32,
+    lean_x_0: f32,
+    lean_z_0: f32,
+    out_1: f32,
+    lean_x_1: f32,
+    lean_z_1: f32,
+    out_2: f32,
+    lean_x_2: f32,
+    lean_z_2: f32,
+    out_3: f32,
+    lean_x_3: f32,
+    lean_z_3: f32,
+    out_4: f32,
+    lean_x_4: f32,
+    lean_z_4: f32,
+    out_5: f32,
+    lean_x_5: f32,
+    lean_z_5: f32,
 }
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> mat: Material;
 
@@ -125,10 +180,20 @@ struct Jet {
     air: f32,       // 1 at the ground, 0 in space
     throttle: f32,  // thrust of a burning engine against its full thrust
 }
-/// Burning is never steady: the whole flame flickers a little.
-fn flickering(t: f32) -> f32 {
-    return 1.0 + 0.07*sin(t*53.0) + 0.05*sin(t*37.0 + 1.3) + 0.10*(noise(vec3<f32>(t*17.0, 3.0, 7.0)) - 0.5);
+/// What the engines blew out `flown` seconds ago: how much (x), and how much more on the side of +x (y) and +z (z).
+fn let_out(flown: f32, m: Material) -> vec3<f32> {
+    let a = vec3<f32>(m.out_0, m.lean_x_0, m.lean_z_0); let b = vec3<f32>(m.out_1, m.lean_x_1, m.lean_z_1);
+    if flown < m.since_s { return mix(a, b, flown/max(m.since_s, 1.0e-4)); }
+    let c = vec3<f32>(m.out_2, m.lean_x_2, m.lean_z_2); let d = vec3<f32>(m.out_3, m.lean_x_3, m.lean_z_3);
+    let e = vec3<f32>(m.out_4, m.lean_x_4, m.lean_z_4); let f = vec3<f32>(m.out_5, m.lean_x_5, m.lean_z_5);
+    let k = (flown - m.since_s)/0.05;
+    if k < 1.0 { return mix(b, c, k); }
+    if k < 2.0 { return mix(c, d, k - 1.0); }
+    if k < 3.0 { return mix(d, e, k - 2.0); }
+    return mix(e, f, min(k - 3.0, 1.0));
 }
+/// The unevenness of the gas that left `flown` seconds ago, against what burns now.
+fn flickering(flown: f32, m: Material) -> f32 { return clamp(let_out(flown, m).x/max(m.share_out, 0.05), 0.0, 1.5); }
 /// 1 where the air squeezes the jet or just holds it, 0 where the jet has spread to nine times its exit radius.
 fn air_of(m: Material) -> f32 { return clamp(1.0 - log(max(m.jet_widen, 1.0))/2.1972, 0.0, 1.0); }
 /// 0 for a few engines, 1 for a large cluster, whose jets touch at once.
@@ -192,8 +257,12 @@ fn barrel(z: f32, j: Jet, foot: f32, m: Material) -> f32 {
     let open = clamp(1.0 - z/(0.55*max(m.shock_m, 1.0)), 0.0, 1.0);
     return j.radius*(1.0 + 3.0*foot) + m.barrel_m*sqrt(1.0 - open*open);
 }
+/// Light that the frozen part of a steady exhaust stops in a metre, `far` from the nozzles, at an angle to the axis with the
+/// cosine `straight`. The gas has to cool on its way before grains grow.
+fn grains(straight: f32, far: f32, m: Material) -> f32 { return m.veil_m*pow(straight, m.fan_power)/((far + 30.0)*(far + 30.0)); }
+
 /// Light for each metre, in cluster radii, of the gas that expands freely, `z` below the nozzles and `r` beside the axis.
-/// `foot` is 1 where something solid stops it, and spreads it there. The gas is steady: only the engines' own rays show.
+/// `foot` is 1 where something solid stops it, and spreads it there. Unevenness flies out with the gas.
 fn fan(p: vec3<f32>, r: f32, z: f32, j: Jet, foot: f32, m: Material) -> vec3<f32> {
     // All streamlines come from one point a radius above the exit.
     let across = r/(1.0 + 1.3*foot); let along = z + j.radius;
@@ -201,26 +270,34 @@ fn fan(p: vec3<f32>, r: f32, z: f32, j: Jet, foot: f32, m: Material) -> vec3<f32
     let dense = pow(along/sqrt(across*across + along*along), mix(m.fan_power, 1.6, foot))/far2;
     let x = r/barrel(z, j, foot, m);
     let inside = 1.0 - smoothstep(0.8, 1.06, x); let shell = exp(-pow((x - 0.93)/0.09, 2.0))*(1.0 - exp(-z/(4.0*j.radius)));
-    // Where neighbouring jets meet the gas is denser: rays that keep their direction.
-    let way = p.xz/along; let ray = noise(vec3<f32>(way*7.0, 1.0))*0.6 + noise(vec3<f32>(way*19.0, 5.0))*0.4;
-    let rays = mix(1.0, 0.45 + 1.1*ray, clamp(z/(3.0*j.radius), 0.0, 1.0));
+    let far = sqrt(across*across + along*along); let flown = far/max(m.exit_mps, 1.0);
+    let then = let_out(flown, m); let side = p.xz/max(r, 1.0e-3)*min(1.0, 1.5*across/far);
+    let much = max(0.0, then.x*(1.0 + dot(then.yz, side)));
+    // Where neighbouring jets meet the gas is denser: rays that waver. Lumps are looked up by the gas's direction and by
+    // when it left the nozzles, so they fly outwards with it.
+    let way = p.xz/along; let left = m.clock_s - flown;
+    let ray = noise(vec3<f32>(way*7.0, 1.0 + 1.3*left))*0.6 + noise(vec3<f32>(way*19.0, 5.0 + 2.1*left))*0.4;
+    let lump = noise(vec3<f32>(way*1.3 + 13.0, left*7.0))*0.8 + noise(vec3<f32>(way*4.5 + 29.0, left*12.0))*0.2;
+    // This noise has a root mean square of about 0.15.
+    let own = clamp(1.0 + m.uneven*(lump - 0.5)/0.15, 0.1, 2.5);
+    let rays = mix(1.0, 0.35 + 1.3*ray, clamp(z/(3.0*j.radius), 0.0, 1.0))*own;
     // Nothing is cut off at the bound of the cylinder.
-    let kept = (1.0 - smoothstep(0.35, 1.0, z/m.length_m))*(1.0 - smoothstep(0.55, 0.98, r/m.bound_m));
+    let kept = (1.0 - smoothstep(0.15, 1.0, z/m.length_m))*(1.0 - smoothstep(0.12, 0.98, r/m.bound_m));
     // Close to the nozzles molecules still meet and give light by themselves, with the square of the density. Further out
     // what shows is the cooled gas and its frozen grains, with the density. Colours and shares by eye from photographs of
     // rocket stages (docs/REFERENCES.md 46).
-    let hot = vec3<f32>(0.86, 0.88, 1.0)*3.4*dense*dense*m.glow;
-    let cool = vec3<f32>(0.60, 0.72, 1.0)*dense*j.throttle*rays;
-    return ((hot + cool)*inside + vec3<f32>(0.55, 0.72, 1.0)*0.5*dense*shell*j.throttle)*kept*(1.0 + 1.4*foot);
+    let hot = vec3<f32>(0.86, 0.88, 1.0)*3.4*dense*dense*m.glow*flickering(flown, m)*mix(1.0, own, 0.5);
+    let cool = vec3<f32>(0.80, 0.88, 1.0)*0.45*grains(along/far, far, m)*much*rays*j.radius;
+    return ((hot + cool)*inside + vec3<f32>(0.55, 0.72, 1.0)*0.5*dense*shell*j.throttle*much)*kept*(1.0 + 1.4*foot);
 }
 
 /// The most light that the flame can lose in a metre.
 fn soot(j: Jet, m: Material) -> f32 { return j.air*0.9*mix(0.08, 1.0, cluster(m))*j.throttle/j.radius; }
 
 /// Light (rgb) and light lost (a) for each metre at a point, `t` seconds into the scene. `steep` is the upright part
-/// of the line of sight and `flicker` is `flickering(t)`. The air and the space part of the light are worked out only
+/// of the line of sight. The air and the space part of the light are worked out only
 /// where they show.
-fn gas(p: vec3<f32>, j: Jet, steep: f32, m: Material, t: f32, flicker: f32) -> vec4<f32> {
+fn gas(p: vec3<f32>, j: Jet, steep: f32, m: Material, t: f32) -> vec4<f32> {
     let r0 = j.radius; let z = -p.y; let s = z/j.length;
     // The flame ends at the ground; near it the stage stands upright, so the way along the flame is the way down.
     let ground = m.nozzle_height_m;
@@ -293,8 +370,8 @@ fn gas(p: vec3<f32>, j: Jet, steep: f32, m: Material, t: f32, flicker: f32) -> v
     let seen = 1.0 - hidden*(1.0 - smoothstep(0.5, 0.75, steep));
     // Gas that has spread out is thinner, and higher up there is less air for it to burn with.
     let thinned = min(1.0, 2.0*r0/wide);
-    let burnt = (lined*0.85*thinned*thinned*mix(vec3<f32>(0.75, 0.85, 1.0), vec3<f32>(1.0), smoothstep(0.2, 0.8, j.air))*joined + hot*r0/m.nozzle_m*0.35*(0.8 + 0.4*streak))*j.throttle*flicker*(1.0 + 1.4*foot)*max(tip*tip, foot);
-    let free = thin + cold*r0/m.nozzle_m*0.35*j.throttle;
+    let burnt = (lined*0.85*thinned*thinned*mix(vec3<f32>(0.75, 0.85, 1.0), vec3<f32>(1.0), smoothstep(0.2, 0.8, j.air))*joined + hot*r0/m.nozzle_m*0.35*(0.8 + 0.4*streak))*j.throttle*flickering(z/1400.0, m)*(1.0 + 1.4*foot)*max(tip*tip, foot);
+    let free = thin + cold*r0/m.nozzle_m*0.35*j.throttle*flickering(z/max(m.exit_mps, 1.0), m);
     let light = mix(free, burnt, j.air)*seen;
     return vec4<f32>(light/r0, soot(j, m)*thinned*thinned*body*fade*(1.0 - smoothstep(0.5, 0.95, s))*seen);
 }
@@ -323,7 +400,7 @@ fn medium_at(position: vec3<f32>, m: Material) -> MediumSample {
     let p = position - raise(m); let j = jet(m); var g = vec4<f32>(0.0);
     // Looked at from straight above, the veil hides nothing.
     if j.throttle <= 0.0 { g = burning(p, leftover(m), m, 0.0); }
-    else if length(p.xz) < j.reach { g = gas(p, j, 1.0, m, 0.0, flickering(0.0)); }
+    else if length(p.xz) < j.reach { g = gas(p, j, 1.0, m, 0.0); }
     return MediumSample(g.a, 0.0, vec3<f32>(0.0), g.rgb*m.luminance_cd_m2);
 }
 
@@ -361,7 +438,6 @@ fn light_along(ray: VolumeRay) -> VolumeLight {
     let y0 = -eye.y/y; let y1 = (-j.length - eye.y)/y;
     let from_m = max(0.0, max((-b - sqrt(h))/a, min(y0, y1))); let to_m = min(solid, min((-b + sqrt(h))/a, max(y0, y1)));
     if to_m <= from_m { return no_light(); }
-    let flicker = flickering(globals.time);
     let n = clamp(mat.steps, 8.0, 96.0); let d = (to_m - from_m)/n;
     // In space the light sits close to the nozzles in a plume hundreds of metres wide: short steps where the ray passes
     // next to them, long ones far off, x = near + scale*sinh(u).
@@ -371,7 +447,7 @@ fn light_along(ray: VolumeRay) -> VolumeLight {
     for (var i = 0.0; i < n; i += 1.0) {
         let u = u0 + (i + grain)*du; let at = select(from_m + d*(i + grain), near + scale*sinh(u), spread);
         let step_m = select(d, scale*cosh(u)*du, spread);
-        let g = gas(eye + toward*at, j, abs(toward.y), mat, globals.time, flicker);
+        let g = gas(eye + toward*at, j, abs(toward.y), mat, globals.time);
         light += g.rgb*step_m*clear; clear *= exp(-g.a*step_m);
         if clear < 0.02 { break; }
     }

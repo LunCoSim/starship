@@ -109,7 +109,6 @@ model ShipFlight "The ship from staging to orbit, or from orbit to its landing: 
   output Real throttle_out;
   output Real engines_lit;
   output Real air_pressure_pa "Pressure of the air around the ship (Pa)";
-  output Real flame_engines(start=start_engines, fixed=true) "Engines whose flame shows: engines_lit with the flame's start and end";
   output Real flame_thrust_n(start=start_thrust_n, fixed=true) "Thrust that the flame shows (N)";
   output Real flame_light_lm "Light of the flames: 0.02 % of the jet power, 200 lm for each watt of it, the values of LunCo.Propulsion.PlumePhotometry (lm)";
   output Real mass_kg;
@@ -287,7 +286,6 @@ equation
   // The flame on screen. The flight takes an engine's thrust at once; the flame comes and goes
   // with the time constant of LandingEngines.mo. In time-lapse it takes as long on screen as
   // at real speed, or the picture would jump.
-  der(flame_engines) = min(run + ride*pace, 1)*(engines_lit - flame_engines)/start_tau_s;
   der(flame_thrust_n) = min(run + ride*pace, 1)*(thrust_n - flame_thrust_n)/start_tau_s;
   // Jet power: half the thrust times the exhaust speed, here that of the sea-level engines
   // (the vacuum engines' is 9 % more).

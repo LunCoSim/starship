@@ -17,7 +17,7 @@ model Launch "Liftoff to the booster's handover, the ship riding along and then 
   // Picture only: the fog off the booster's tanks and the shape of its flame, as the launch scene wires them.
   FogAir damp(propellant_kg = booster.propellant_kg, height_m = booster.height_m);
   LunCo.Effects.ColdWallFog fog(wetted = damp.wetted, air_k = damp.air_k, air_pressure_pa = booster.air_pressure_pa, speed = booster.speed_mps, wind_x = -3, wind_z = 2);
-  EnginePlume plume(engines = booster.flame_engines, thrust_n = booster.flame_thrust_n, air_pressure_pa = booster.air_pressure_pa, stream_pa = booster.dynamic_pressure_pa, ground_m = booster.height_m, nozzle_below_m = 27);
+  EnginePlume plume(engines = booster.engines_lit, thrust_n = booster.thrust_n, air_pressure_pa = booster.air_pressure_pa, stream_pa = booster.dynamic_pressure_pa, ground_m = booster.height_m, nozzle_below_m = 27);
 end Launch;
 
 model Orbit "The ship from the booster's catch to its orbit"

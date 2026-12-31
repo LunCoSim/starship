@@ -2,6 +2,7 @@ model EnginePlume
   "Shape of the exhaust of a cluster of engines, from the gas at the nozzles and the air round it: picture only, no force on anything"
   input Real engines = 0 "Engines that burn";
   input Real thrust_n = 0 "Their thrust together (N)";
+  input Real thrust_full_n = 0 "Thrust that the grains' `veil_m` stands for (N)";
   input Real air_pressure_pa = 101325 "Pressure of the air round the stage (Pa)";
   input Real stream_pa = 0 "Dynamic pressure of the air that streams past the stage: it presses on the plume too (Pa)";
   input Real ground_m = 1e6 "Height of the stage's reference point above the ground (m)";
@@ -18,6 +19,8 @@ model EnginePlume
   parameter Real glow_lengths = 1.3 "Length of the flame that shows, in lengths of the supersonic core; by eye from films";
   parameter Real burn_off_s = 3 "Seconds for which gas left in the engines burns under them once the last has stopped; by eye from films (reference 39)";
   parameter Real ground_share = 0.5 "Of the flame's length left where it meets the ground, the share that shows along the ground; by eye";
+  parameter Real frozen = 0.01 "Share of the exhaust, nearly half of it water, that freezes to grains; assumed, the same as for the gas jets";
+  parameter Real grain_m = 1e-6 "Radius of a grain; assumed, as for the gas jets (m)";
   output Real throttle "Chamber pressure against its full value";
   output Real pressure_ratio "Pressure of the gas at the exit against the air's: below 1 the air squeezes the jet, above 1 the jet spreads";
   output Real jet_mach "Mach number of the gas once it has the air's pressure";
@@ -32,6 +35,7 @@ model EnginePlume
   output Real exit_mps "Its speed (m/s)";
   output Real exit_kgm3 "Its density (kg/m3)";
   output Real fan_power "How the density falls beside the axis in free space: as this power of the cosine of the angle";
+  output Real veil_m "Light that the frozen part of the exhaust stops per metre on the axis, times the square of the distance: LunCo.Propulsion.grainVeil, the same law as for the gas jets (m)";
   output Real shock_m "Distance below the nozzles at which the air stops the free expansion of the merged jet (m)";
   output Real barrel_m "Largest radius of the merged jet before the air turns it back (m)";
   output Real glow "Light of the gas at the exit against that at full throttle";
@@ -75,6 +79,7 @@ equation
   // Free expansion (Roberts 1963): from the nozzle the gas flies straight on, and its density falls with the square of
   // the distance and with this power of the cosine of the angle.
   fan_power = gamma*(gamma - 1)*exit_mach^2;
+  veil_m = LunCo.Propulsion.grainVeil(max(0, thrust_full_n)/exit_mps, exit_mps, fan_power, frozen, grain_m, 917);
   // Ashkenas and Sherman (1966): a free jet ends at 0.67 throat diameters times the root of chamber over outer pressure.
   // Merged jets have the throat of all; the widest place of the barrel is about 0.4 of that distance (Crist et al. 1966).
   shock_m = 0.67*2*nozzle_m*sqrt(max(burning, 0.01)/area_exit)*sqrt(chamber/air);

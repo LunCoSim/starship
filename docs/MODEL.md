@@ -81,14 +81,13 @@ LunCoSim's `LunCo.Acoustics` follows the thrust, engines, air and mass of every 
 
 | Model | Computes |
 |---|---|
-| `RocketNoise` | What the ground cameras and a camera beside a stage hear: later, weaker, and nothing in space |
-| `SonicBoom` | The boom of the booster on its way in, as the camera `Beach` on the ground hears it 12 s into the landing scene: when, how strong, and its pressure. The engines are heard after it. The ship is slower than sound in its landing scene and brings none |
+| `UnsteadyCluster` (`LunCo.Propulsion`) | What the engines really blow out: they light and stop in three groups, and burn unevenly. The flame, the sound and the shaking all take it from here, so they flicker together |
+| `RocketNoise` | What the ground cameras and a camera beside a stage hear: later, weaker, and nothing in space. Also the slow pressure of the engines' gas and the stage's body, `wave_pa`. The bang of engines that light and the boom of the booster on its way in come out of it by themselves: the boom reaches the camera `Beach` 12 s into the landing scene, and the engines are heard after it. The ship is slower than sound in its landing scene and brings none |
 | `HullVibration` | How engines and passing air shake each hull and the camera fixed to it. Until staging both stages are one hull |
 | `GroundShake`, `TripodShake` | How the pressure under the engines, waves in the ground, gas and sound shake a camera on the ground |
 
 The scripts turn the cameras by these values. An onboard camera shows its shift, some millimetres, as the turn that moves
-the picture of a hull 15 m away as far. The cameras that fly beside a stage do not shake,
-and the tracking camera of the landing scenes falls with the stage and so hears no boom.
+the picture of a hull 15 m away as far. The cameras that fly beside a stage do not shake.
 
 ### Picture only
 
@@ -98,7 +97,7 @@ models compute, and no flight model reads them. Their colours and the brightness
 | Shader or effect | Draws | Follows |
 |---|---|---|
 | Library's `entry_glow.usda` | Glowing air on the tiled side, wake, hot tiles; its `Shield` is the tile of the heat check. The hull is a round body with a pointed nose, without flaps | `ReentryAir.mo`: air density and the ship's velocity in its own axes, from `ShipFlight.mo` |
-| `flame.wesl` | Engine flames: narrow with shock diamonds near the ground; in space gas that flies straight on, thins with the square of the distance and has no edge; the flame ends where it meets the ground | Engines that burn and thrust of the stage's flight model; its shape, density and light from `EnginePlume.mo`. On the stack the ship's flame ends at the booster's dome and leaves through the open ring; as the gap grows it flows round the booster (`ShipFlight.room_m`) |
+| `flame.wesl` | Engine flames: narrow with shock diamonds near the ground; in space gas that flies straight on, thins with the square of the distance and has no edge; the flame ends where it meets the ground | Engines that burn, their thrust and its unevenness, now and a moment ago, from the library's `UnsteadyCluster`: starts, stops and lumps fly out through the plume at the gas's speed; its shape, density and light from `EnginePlume.mo`. On the stack the ship's flame ends at the booster's dome and leaves through the open ring; as the gap grows it flows round the booster (`ShipFlight.room_m`) |
 | `hull_steel.wesl`, `heat_tiles.wesl` | Welded rings with a plain mirror picture of sky and ground, frost over the tanks, hexagonal tiles | Frost: propellant and air pressure of the stage's flight model |
 | Library's `ground_cloud.usda` | Dust and steam round the mount at liftoff and at a catch, and the flame that spreads over the ground under them | The stage's thrust and height, and `EnginePlume.splash_m` and `radius_m` |
 | Library's `vent_plume.usda` | Cold gas out of tanks and engine bays in damp air: on the pad until liftoff, and through both landings | `TankVents.mo`: flow from the engines that burn, and the air that passes the hull |
@@ -121,9 +120,8 @@ the luminance of the hot air.
 
 For the path tracer each gas is a function of the place (`medium_at`). It leaves out the
 glow of the hot tiles and the white discs in the engines' mouths, which are surfaces and no
-gas. The models of the library's effects also move their patterns, in both renderers. No model gives the
-flames a clock that runs with the picture: the flights' own clocks run faster in time-lapse. In the
-rasterizer the flames' patterns move with the scene's time, and in the path tracer they stand still.
+gas. The models of the library's effects also move their patterns, in both renderers. The tongues of the
+flames in air move with the scene's time in the rasterizer, and stand still in the path tracer.
 
 Two models work out what two of these shaders draw. Like the shaders they put no force on
 anything, and no other model reads them.
@@ -145,7 +143,8 @@ jet; where it is lower, the jet spreads. From there on these are textbook relati
 | Gas at the nozzles | Expansion without loss from 350 bar and 3600 K: at full thrust 0.89 bar, 1330 K, 3170 m/s |
 | Density of the gas in space | Falls with the square of the distance and, beside the axis, with the 4.1th power of the cosine of the angle (reference 43) |
 | Where the air ends the free expansion | 0.67 throat diameters times the root of chamber pressure over the air's; the barrel's radius is 0.4 of that (references 44, 45) |
-| Light of the gas | Square of the chamber's pressure against full throttle: light from molecules that meet |
+| Light of the gas near the nozzles | Square of the chamber's pressure against full throttle: light from molecules that meet |
+| Grains far out | 1 % of the exhaust freezes; the light they stop follows from the flow by the library's `grainVeil`, the same law as for the gas jets. All 33 engines give some 580 times as much gas as one of the booster's vents |
 | Flame that shows | 1.3 cores, by eye from films |
 | Flame on the ground | Half of the flame's length that is left where it meets the ground, by eye |
 
@@ -162,8 +161,8 @@ For the booster's climb (`tools/openmodelica/run.sh Launch`, columns `plume.*`):
 At liftoff the flame that shows is 171 m long and spreads 76 m over the ground; 8 s after
 liftoff, with the nozzles 180 m up, it no longer reaches the ground. Three landing engines
 at 73 % give a core of 39 m and a flame of 51 m. In air `flame.wesl` draws no flame longer than
-190 m for the booster. In space the gas fills a room 520 m long and 480 m wide and fades out towards its walls; the
-real plume goes on far beyond, too thin to matter in the picture.
+190 m for the booster. In space the gas fills a room 1500 m long and 1400 m wide and fades out towards its walls; the
+real plume goes on far beyond.
 
 **Fog off the tanks.** The library's `ColdWallFog` works out the fog that damp air makes on a frosted tank
 wall, as breath does on a cold day. Air that touches the frost (110 K) is cooled right
@@ -279,13 +278,14 @@ to [REFERENCES.md](REFERENCES.md).
 | Arm swing | 25 m arms, 30° open, 9°/s | Length and place from 11, the rest chosen |
 | Start of each scene | 4 km at 390 m/s; 1.7 km at 90 m/s | Chosen to match the burn times |
 | Approach from the south, slope 1 in 10 | | Chosen |
-| Flame's start and end | 0.25 s | Chosen, as the landing engines' start |
+| Engines' start and end | Three groups, 0.2 s apart; an engine is there after 0.04 s and gone after 0.12 s. The lamp that stands for the flame's light follows in 0.25 s | Groups by eye from films; times assumed |
+| Uneven burning | 3 % of an engine's thrust, 0.7 of its square slower than 0.06 s; what shows in space varies 12 times as much | Assumed |
+| Frozen exhaust | 1 % of it, grains of 1 µm | Assumed, as for the gas jets |
 | Flame that shows | 1.3 lengths of the supersonic core. Where it meets the ground, half of the length that is left spreads over the ground, which is taken as flat | By eye from films. The core's length is `EnginePlume.mo`'s. The real pad's trench steers the flame along itself |
 | Stream on the plume | Half of the passing air's dynamic pressure adds to the air's own | Assumed: a mean over the plume's front and side |
 | Gas in space: bright root, wide glow, rays, faint shell | Glow with the density and its square; brightness of each by eye | By eye from NASA's photographs of a Falcon 9 climbing (reference 46) |
-| Gas jets of both stages | Room 130 m long, 70 m radius; rays along the jet; grains 0.15 µm across, which look blue | By eye from photographs of the Shuttle's thrusters (reference 46) |
-| Boom's shape factor | 0.1375 | Fitted to the 340 Pa measured 9.7 km from the first catch (reference 48) |
-| Boom near the pad | No stronger than from 6 km away; third shock 0.3 of the others; 1.3 times as long as the booster needs to fly its length | Assumed: measured booms level off near the pad, distance and shape are not given in what we could read (48, 49) |
+| Gas jets of both stages | Room 180 m long, 110 m radius; rays along the jet; grains 0.15 µm across, which look blue | By eye from photographs of the Shuttle's thrusters (reference 46) |
+| Push of the falling booster on the air | 3.2 times its drag over its speed | Fitted to the 340 Pa measured 9.7 km from the first catch (reference 48); the strength of the engines' bang follows from their gas, and no measurement of it is published |
 | Flame is a full fan | Where the jet has widened to 9 times its exit radius (some 60 km) | By eye; the widening is `EnginePlume.mo`'s |
 | Engine's chamber, nozzle and gas (`EnginePlume.mo`) | 350 bar at full thrust; exit area 34.34 throats, exit radius 0.65 m; ratio of specific heats 1.2 | Assumed: no figure for Raptor 3's chamber or nozzle is published. 34.34 is the ratio of the first Raptor (9); 350 bar was claimed for a test in 2023; the radius is by eye from pictures. The ratio of specific heats is a usual value for the exhaust of methane and oxygen. Every engine is taken as a sea-level one, the ship's vacuum engines too |
 | One engine's jet: widening, and where the jets have merged | 3.5 % of the way in air, 75 % in space; 22 to 55 nozzle radii; a clear edge for up to 3 engines in air, none from 20 | By eye |

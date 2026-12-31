@@ -73,7 +73,6 @@ def Xform "Launch" (
         double outputs:throttle_out
         double outputs:engines_lit
         double outputs:air_pressure_pa
-        double outputs:flame_engines
         double outputs:flame_thrust_n
         double outputs:flame_light_lm
         double outputs:mass_kg
@@ -92,6 +91,41 @@ def Xform "Launch" (
         double outputs:highest_m
         double outputs:handover_time_s
     }
+    def Scope "BoosterFire" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Propulsion/UnsteadyCluster.mo@
+        custom double parameters:seed = 6203.0
+        double inputs:engines.connect = </Launch/BoosterFlight.outputs:engines_lit>
+        double inputs:thrust_n.connect = </Launch/BoosterFlight.outputs:thrust_n>
+        double outputs:engines_out
+        double outputs:thrust_out_n
+        double outputs:thrust_full_n
+        double outputs:share_out
+        double outputs:uneven
+        double outputs:since_s
+        double outputs:clock_s
+        double outputs:out_0
+        double outputs:lean_x_0
+        double outputs:lean_z_0
+        double outputs:out_1
+        double outputs:lean_x_1
+        double outputs:lean_z_1
+        double outputs:out_2
+        double outputs:lean_x_2
+        double outputs:lean_z_2
+        double outputs:out_3
+        double outputs:lean_x_3
+        double outputs:lean_z_3
+        double outputs:out_4
+        double outputs:lean_x_4
+        double outputs:lean_z_4
+        double outputs:out_5
+        double outputs:lean_x_5
+        double outputs:lean_z_5
+    }
     def Scope "BoosterPlume" (
         prepend apiSchemas = ["LunCoProgramAPI"]
     )
@@ -101,8 +135,9 @@ def Xform "Launch" (
         custom double parameters:engine_vacuum_n = 2600600.0
         custom double parameters:engine_sea_level_n = 2452000.0
         custom double parameters:nozzle_below_m = 27.0
-        double inputs:engines.connect = </Launch/BoosterFlight.outputs:flame_engines>
-        double inputs:thrust_n.connect = </Launch/BoosterFlight.outputs:flame_thrust_n>
+        double inputs:engines.connect = </Launch/BoosterFire.outputs:engines_out>
+        double inputs:thrust_n.connect = </Launch/BoosterFire.outputs:thrust_out_n>
+        double inputs:thrust_full_n.connect = </Launch/BoosterFire.outputs:thrust_full_n>
         double inputs:air_pressure_pa.connect = </Launch/BoosterFlight.outputs:air_pressure_pa>
         double inputs:ground_m.connect = </Launch/BoosterFlight.outputs:height_m>
         double inputs:stream_pa.connect = </Launch/BoosterFlight.outputs:dynamic_pressure_pa>
@@ -120,6 +155,7 @@ def Xform "Launch" (
         double outputs:exit_mps
         double outputs:exit_kgm3
         double outputs:fan_power
+        double outputs:veil_m
         double outputs:shock_m
         double outputs:barrel_m
         double outputs:glow
@@ -202,7 +238,6 @@ def Xform "Launch" (
         double outputs:throttle_out
         double outputs:engines_lit
         double outputs:air_pressure_pa
-        double outputs:flame_engines
         double outputs:flame_thrust_n
         double outputs:flame_light_lm
         double outputs:mass_kg
@@ -226,6 +261,41 @@ def Xform "Launch" (
         double outputs:largest_load
         double outputs:largest_heating_w_m2
     }
+    def Scope "ShipFire" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Propulsion/UnsteadyCluster.mo@
+        custom double parameters:seed = 6101.0
+        double inputs:engines.connect = </Launch/ShipFlight.outputs:engines_lit>
+        double inputs:thrust_n.connect = </Launch/ShipFlight.outputs:thrust_n>
+        double outputs:engines_out
+        double outputs:thrust_out_n
+        double outputs:thrust_full_n
+        double outputs:share_out
+        double outputs:uneven
+        double outputs:since_s
+        double outputs:clock_s
+        double outputs:out_0
+        double outputs:lean_x_0
+        double outputs:lean_z_0
+        double outputs:out_1
+        double outputs:lean_x_1
+        double outputs:lean_z_1
+        double outputs:out_2
+        double outputs:lean_x_2
+        double outputs:lean_z_2
+        double outputs:out_3
+        double outputs:lean_x_3
+        double outputs:lean_z_3
+        double outputs:out_4
+        double outputs:lean_x_4
+        double outputs:lean_z_4
+        double outputs:out_5
+        double outputs:lean_x_5
+        double outputs:lean_z_5
+    }
     def Scope "ShipPlume" (
         prepend apiSchemas = ["LunCoProgramAPI"]
     )
@@ -235,8 +305,9 @@ def Xform "Launch" (
         custom double parameters:engine_vacuum_n = 2648800.0
         custom double parameters:engine_sea_level_n = 2497445.8201953396
         custom double parameters:nozzle_below_m = 22.0
-        double inputs:engines.connect = </Launch/ShipFlight.outputs:flame_engines>
-        double inputs:thrust_n.connect = </Launch/ShipFlight.outputs:flame_thrust_n>
+        double inputs:engines.connect = </Launch/ShipFire.outputs:engines_out>
+        double inputs:thrust_n.connect = </Launch/ShipFire.outputs:thrust_out_n>
+        double inputs:thrust_full_n.connect = </Launch/ShipFire.outputs:thrust_full_n>
         double inputs:air_pressure_pa.connect = </Launch/ShipFlight.outputs:air_pressure_pa>
         double inputs:ground_m.connect = </Launch/ShipFlight.outputs:room_m>
         double inputs:stream_pa.connect = </Launch/ShipFlight.outputs:dynamic_pressure_pa>
@@ -254,6 +325,7 @@ def Xform "Launch" (
         double outputs:exit_mps
         double outputs:exit_kgm3
         double outputs:fan_power
+        double outputs:veil_m
         double outputs:shock_m
         double outputs:barrel_m
         double outputs:glow
@@ -331,22 +403,46 @@ def Xform "Launch" (
                                     uniform token info:implementationSource = "sourceAsset"
                                     asset info:wesl:sourceAsset = @../shaders/flame.wesl@
                                     float inputs:radius_m = 3.8
-                                    float inputs:length_m = 520.0
+                                    float inputs:length_m = 1500.0
                                     float inputs:air_length_m = 190.0
-                                    float inputs:bound_m = 240.0
+                                    float inputs:bound_m = 700.0
                                     float inputs:full_engines = 33.0
                                     float inputs:full_thrust_n = 85819800.0
                                     float inputs:nozzle_m = 0.65
                                     color3f inputs:ring_count = (3.0, 10.0, 20.0)
                                     color3f inputs:ring_radius_m = (0.85, 2.45, 3.85)
                                     color3f inputs:ring_phase = (1.5708, 0.31416, 0.0)
-                                    float inputs:steps = 56.0
+                                    float inputs:steps = 72.0
                                     float inputs:engines = 0.0
                                     float inputs:thrust_n = 0.0
+                                    float inputs:share_out = 0.0
+                                    float inputs:uneven = 0.0
+                                    float inputs:since_s = 0.0
+                                    float inputs:clock_s = 0.0
+                                    float inputs:out_0 = 0.0
+                                    float inputs:lean_x_0 = 0.0
+                                    float inputs:lean_z_0 = 0.0
+                                    float inputs:out_1 = 0.0
+                                    float inputs:lean_x_1 = 0.0
+                                    float inputs:lean_z_1 = 0.0
+                                    float inputs:out_2 = 0.0
+                                    float inputs:lean_x_2 = 0.0
+                                    float inputs:lean_z_2 = 0.0
+                                    float inputs:out_3 = 0.0
+                                    float inputs:lean_x_3 = 0.0
+                                    float inputs:lean_z_3 = 0.0
+                                    float inputs:out_4 = 0.0
+                                    float inputs:lean_x_4 = 0.0
+                                    float inputs:lean_z_4 = 0.0
+                                    float inputs:out_5 = 0.0
+                                    float inputs:lean_x_5 = 0.0
+                                    float inputs:lean_z_5 = 0.0
                                     float inputs:jet_widen = 0.0
                                     float inputs:jet_length_m = 0.0
                                     float inputs:cell_m = 0.0
                                     float inputs:fan_power = 0.0
+                                    float inputs:veil_m = 0.0
+                                    float inputs:exit_mps = 0.0
                                     float inputs:shock_m = 0.0
                                     float inputs:barrel_m = 0.0
                                     float inputs:glow = 0.0
@@ -362,17 +458,61 @@ def Xform "Launch" (
                         )
                         {
                             uniform token axis = "Y"
-                            double radius = 242.4
-                            double height = 520.0
-                            float3[] extent = [(-242.4, -260.0, -242.4), (242.4, 260.0, 242.4)]
-                            double3 xformOp:translate = (0.0, -260.0, 0.0)
+                            double radius = 707.0
+                            double height = 1500.0
+                            float3[] extent = [(-707.0, -750.0, -707.0), (707.0, 750.0, 707.0)]
+                            double3 xformOp:translate = (0.0, -750.0, 0.0)
                             uniform token[] xformOpOrder = ["xformOp:translate"]
                             uniform token purpose = "render"
                             rel material:binding = </Launch/Rig/Stack/Booster/Body/Glow/Looks/Gas>
                             custom double inputs:engines
-                            double inputs:engines.connect = </Launch/BoosterFlight.outputs:flame_engines>
+                            double inputs:engines.connect = </Launch/BoosterFire.outputs:engines_out>
                             custom double inputs:thrust_n
-                            double inputs:thrust_n.connect = </Launch/BoosterFlight.outputs:flame_thrust_n>
+                            double inputs:thrust_n.connect = </Launch/BoosterFire.outputs:thrust_out_n>
+                            custom double inputs:share_out
+                            double inputs:share_out.connect = </Launch/BoosterFire.outputs:share_out>
+                            custom double inputs:uneven
+                            double inputs:uneven.connect = </Launch/BoosterFire.outputs:uneven>
+                            custom double inputs:since_s
+                            double inputs:since_s.connect = </Launch/BoosterFire.outputs:since_s>
+                            custom double inputs:clock_s
+                            double inputs:clock_s.connect = </Launch/BoosterFire.outputs:clock_s>
+                            custom double inputs:out_0
+                            double inputs:out_0.connect = </Launch/BoosterFire.outputs:out_0>
+                            custom double inputs:lean_x_0
+                            double inputs:lean_x_0.connect = </Launch/BoosterFire.outputs:lean_x_0>
+                            custom double inputs:lean_z_0
+                            double inputs:lean_z_0.connect = </Launch/BoosterFire.outputs:lean_z_0>
+                            custom double inputs:out_1
+                            double inputs:out_1.connect = </Launch/BoosterFire.outputs:out_1>
+                            custom double inputs:lean_x_1
+                            double inputs:lean_x_1.connect = </Launch/BoosterFire.outputs:lean_x_1>
+                            custom double inputs:lean_z_1
+                            double inputs:lean_z_1.connect = </Launch/BoosterFire.outputs:lean_z_1>
+                            custom double inputs:out_2
+                            double inputs:out_2.connect = </Launch/BoosterFire.outputs:out_2>
+                            custom double inputs:lean_x_2
+                            double inputs:lean_x_2.connect = </Launch/BoosterFire.outputs:lean_x_2>
+                            custom double inputs:lean_z_2
+                            double inputs:lean_z_2.connect = </Launch/BoosterFire.outputs:lean_z_2>
+                            custom double inputs:out_3
+                            double inputs:out_3.connect = </Launch/BoosterFire.outputs:out_3>
+                            custom double inputs:lean_x_3
+                            double inputs:lean_x_3.connect = </Launch/BoosterFire.outputs:lean_x_3>
+                            custom double inputs:lean_z_3
+                            double inputs:lean_z_3.connect = </Launch/BoosterFire.outputs:lean_z_3>
+                            custom double inputs:out_4
+                            double inputs:out_4.connect = </Launch/BoosterFire.outputs:out_4>
+                            custom double inputs:lean_x_4
+                            double inputs:lean_x_4.connect = </Launch/BoosterFire.outputs:lean_x_4>
+                            custom double inputs:lean_z_4
+                            double inputs:lean_z_4.connect = </Launch/BoosterFire.outputs:lean_z_4>
+                            custom double inputs:out_5
+                            double inputs:out_5.connect = </Launch/BoosterFire.outputs:out_5>
+                            custom double inputs:lean_x_5
+                            double inputs:lean_x_5.connect = </Launch/BoosterFire.outputs:lean_x_5>
+                            custom double inputs:lean_z_5
+                            double inputs:lean_z_5.connect = </Launch/BoosterFire.outputs:lean_z_5>
                             custom double inputs:jet_widen
                             double inputs:jet_widen.connect = </Launch/BoosterPlume.outputs:widen>
                             custom double inputs:jet_length_m
@@ -381,6 +521,10 @@ def Xform "Launch" (
                             double inputs:cell_m.connect = </Launch/BoosterPlume.outputs:cell_m>
                             custom double inputs:fan_power
                             double inputs:fan_power.connect = </Launch/BoosterPlume.outputs:fan_power>
+                            custom double inputs:veil_m
+                            double inputs:veil_m.connect = </Launch/BoosterPlume.outputs:veil_m>
+                            custom double inputs:exit_mps
+                            double inputs:exit_mps.connect = </Launch/BoosterPlume.outputs:exit_mps>
                             custom double inputs:shock_m
                             double inputs:shock_m.connect = </Launch/BoosterPlume.outputs:shock_m>
                             custom double inputs:barrel_m
@@ -840,22 +984,46 @@ def Xform "Launch" (
                                     uniform token info:implementationSource = "sourceAsset"
                                     asset info:wesl:sourceAsset = @../shaders/flame.wesl@
                                     float inputs:radius_m = 2.3
-                                    float inputs:length_m = 520.0
+                                    float inputs:length_m = 1500.0
                                     float inputs:air_length_m = 110.0
-                                    float inputs:bound_m = 240.0
+                                    float inputs:bound_m = 700.0
                                     float inputs:full_engines = 6.0
                                     float inputs:full_thrust_n = 15892800.0
                                     float inputs:nozzle_m = 0.65
                                     color3f inputs:ring_count = (3.0, 3.0, 0.0)
                                     color3f inputs:ring_radius_m = (1.05, 2.75, 0.0)
                                     color3f inputs:ring_phase = (1.5708, 2.61799, 0.0)
-                                    float inputs:steps = 56.0
+                                    float inputs:steps = 72.0
                                     float inputs:engines = 0.0
                                     float inputs:thrust_n = 0.0
+                                    float inputs:share_out = 0.0
+                                    float inputs:uneven = 0.0
+                                    float inputs:since_s = 0.0
+                                    float inputs:clock_s = 0.0
+                                    float inputs:out_0 = 0.0
+                                    float inputs:lean_x_0 = 0.0
+                                    float inputs:lean_z_0 = 0.0
+                                    float inputs:out_1 = 0.0
+                                    float inputs:lean_x_1 = 0.0
+                                    float inputs:lean_z_1 = 0.0
+                                    float inputs:out_2 = 0.0
+                                    float inputs:lean_x_2 = 0.0
+                                    float inputs:lean_z_2 = 0.0
+                                    float inputs:out_3 = 0.0
+                                    float inputs:lean_x_3 = 0.0
+                                    float inputs:lean_z_3 = 0.0
+                                    float inputs:out_4 = 0.0
+                                    float inputs:lean_x_4 = 0.0
+                                    float inputs:lean_z_4 = 0.0
+                                    float inputs:out_5 = 0.0
+                                    float inputs:lean_x_5 = 0.0
+                                    float inputs:lean_z_5 = 0.0
                                     float inputs:jet_widen = 0.0
                                     float inputs:jet_length_m = 0.0
                                     float inputs:cell_m = 0.0
                                     float inputs:fan_power = 0.0
+                                    float inputs:veil_m = 0.0
+                                    float inputs:exit_mps = 0.0
                                     float inputs:shock_m = 0.0
                                     float inputs:barrel_m = 0.0
                                     float inputs:glow = 0.0
@@ -870,17 +1038,61 @@ def Xform "Launch" (
                         )
                         {
                             uniform token axis = "Y"
-                            double radius = 242.4
-                            double height = 520.0
-                            float3[] extent = [(-242.4, -260.0, -242.4), (242.4, 260.0, 242.4)]
-                            double3 xformOp:translate = (0.0, -260.0, 0.0)
+                            double radius = 707.0
+                            double height = 1500.0
+                            float3[] extent = [(-707.0, -750.0, -707.0), (707.0, 750.0, 707.0)]
+                            double3 xformOp:translate = (0.0, -750.0, 0.0)
                             uniform token[] xformOpOrder = ["xformOp:translate"]
                             uniform token purpose = "render"
                             rel material:binding = </Launch/Rig/Stack/Ship/Body/Glow/Looks/Gas>
                             custom double inputs:engines
-                            double inputs:engines.connect = </Launch/ShipFlight.outputs:flame_engines>
+                            double inputs:engines.connect = </Launch/ShipFire.outputs:engines_out>
                             custom double inputs:thrust_n
-                            double inputs:thrust_n.connect = </Launch/ShipFlight.outputs:flame_thrust_n>
+                            double inputs:thrust_n.connect = </Launch/ShipFire.outputs:thrust_out_n>
+                            custom double inputs:share_out
+                            double inputs:share_out.connect = </Launch/ShipFire.outputs:share_out>
+                            custom double inputs:uneven
+                            double inputs:uneven.connect = </Launch/ShipFire.outputs:uneven>
+                            custom double inputs:since_s
+                            double inputs:since_s.connect = </Launch/ShipFire.outputs:since_s>
+                            custom double inputs:clock_s
+                            double inputs:clock_s.connect = </Launch/ShipFire.outputs:clock_s>
+                            custom double inputs:out_0
+                            double inputs:out_0.connect = </Launch/ShipFire.outputs:out_0>
+                            custom double inputs:lean_x_0
+                            double inputs:lean_x_0.connect = </Launch/ShipFire.outputs:lean_x_0>
+                            custom double inputs:lean_z_0
+                            double inputs:lean_z_0.connect = </Launch/ShipFire.outputs:lean_z_0>
+                            custom double inputs:out_1
+                            double inputs:out_1.connect = </Launch/ShipFire.outputs:out_1>
+                            custom double inputs:lean_x_1
+                            double inputs:lean_x_1.connect = </Launch/ShipFire.outputs:lean_x_1>
+                            custom double inputs:lean_z_1
+                            double inputs:lean_z_1.connect = </Launch/ShipFire.outputs:lean_z_1>
+                            custom double inputs:out_2
+                            double inputs:out_2.connect = </Launch/ShipFire.outputs:out_2>
+                            custom double inputs:lean_x_2
+                            double inputs:lean_x_2.connect = </Launch/ShipFire.outputs:lean_x_2>
+                            custom double inputs:lean_z_2
+                            double inputs:lean_z_2.connect = </Launch/ShipFire.outputs:lean_z_2>
+                            custom double inputs:out_3
+                            double inputs:out_3.connect = </Launch/ShipFire.outputs:out_3>
+                            custom double inputs:lean_x_3
+                            double inputs:lean_x_3.connect = </Launch/ShipFire.outputs:lean_x_3>
+                            custom double inputs:lean_z_3
+                            double inputs:lean_z_3.connect = </Launch/ShipFire.outputs:lean_z_3>
+                            custom double inputs:out_4
+                            double inputs:out_4.connect = </Launch/ShipFire.outputs:out_4>
+                            custom double inputs:lean_x_4
+                            double inputs:lean_x_4.connect = </Launch/ShipFire.outputs:lean_x_4>
+                            custom double inputs:lean_z_4
+                            double inputs:lean_z_4.connect = </Launch/ShipFire.outputs:lean_z_4>
+                            custom double inputs:out_5
+                            double inputs:out_5.connect = </Launch/ShipFire.outputs:out_5>
+                            custom double inputs:lean_x_5
+                            double inputs:lean_x_5.connect = </Launch/ShipFire.outputs:lean_x_5>
+                            custom double inputs:lean_z_5
+                            double inputs:lean_z_5.connect = </Launch/ShipFire.outputs:lean_z_5>
                             custom double inputs:jet_widen
                             double inputs:jet_widen.connect = </Launch/ShipPlume.outputs:widen>
                             custom double inputs:jet_length_m
@@ -889,6 +1101,10 @@ def Xform "Launch" (
                             double inputs:cell_m.connect = </Launch/ShipPlume.outputs:cell_m>
                             custom double inputs:fan_power
                             double inputs:fan_power.connect = </Launch/ShipPlume.outputs:fan_power>
+                            custom double inputs:veil_m
+                            double inputs:veil_m.connect = </Launch/ShipPlume.outputs:veil_m>
+                            custom double inputs:exit_mps
+                            double inputs:exit_mps.connect = </Launch/ShipPlume.outputs:exit_mps>
                             custom double inputs:shock_m
                             double inputs:shock_m.connect = </Launch/ShipPlume.outputs:shock_m>
                             custom double inputs:barrel_m
@@ -1287,11 +1503,12 @@ def Xform "Launch" (
     {
         uniform token info:implementationSource = "sourceAsset"
         uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/RocketNoise.mo@
+        custom double parameters:length_m = 124.4
         double inputs:listener_x_m = 620.0
         double inputs:listener_y_m = 9.0
         double inputs:listener_z_m = 520.0
-        double inputs:engines.connect = </Launch/BoosterFlight.outputs:flame_engines>
-        double inputs:thrust_n.connect = </Launch/BoosterFlight.outputs:flame_thrust_n>
+        double inputs:engines.connect = </Launch/BoosterFire.outputs:engines_out>
+        double inputs:thrust_n.connect = </Launch/BoosterFire.outputs:thrust_out_n>
         double inputs:place_x_m.connect = </Launch/BoosterFlight.outputs:place_x_m>
         double inputs:place_y_m.connect = </Launch/BoosterFlight.outputs:place_y_m>
         double inputs:place_z_m.connect = </Launch/BoosterFlight.outputs:place_z_m>
@@ -1306,7 +1523,8 @@ def Xform "Launch" (
         double outputs:level_db
         double outputs:level_dba
         double outputs:pressure_pa
-        double outputs:low_pressure_pa
+        double outputs:wave_pa
+        double outputs:shaking_pa
     }
     def Scope "PadGround" (
         prepend apiSchemas = ["LunCoProgramAPI"]
@@ -1320,7 +1538,7 @@ def Xform "Launch" (
         custom double parameters:spread = 0.1
         custom double parameters:core_m = 250.0
         double inputs:distance_m = 809.19713
-        double inputs:thrust_n.connect = </Launch/BoosterFlight.outputs:flame_thrust_n>
+        double inputs:thrust_n.connect = </Launch/BoosterFire.outputs:thrust_out_n>
         double inputs:height_m.connect = </Launch/BoosterFlight.outputs:height_m>
         double outputs:patch_m
         double outputs:ground_pressure_pa
@@ -1336,7 +1554,7 @@ def Xform "Launch" (
     {
         uniform token info:implementationSource = "sourceAsset"
         uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/TripodShake.mo@
-        double inputs:sound_pa.connect = </Launch/PadSound.outputs:low_pressure_pa>
+        double inputs:sound_pa.connect = </Launch/PadSound.outputs:shaking_pa>
         double inputs:gas_pa.connect = </Launch/PadGround.outputs:gas_pa>
         double inputs:ground_mps2.connect = </Launch/PadGround.outputs:ground_mps2>
         double outputs:shake_x_m
@@ -1352,9 +1570,10 @@ def Xform "Launch" (
         uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/HullVibration.mo@
         custom double parameters:length_m = 124.4
         custom double parameters:camera_m = 60.0
+        custom double parameters:own_rough = 0.0
         double inputs:angle_deg = 0.0
-        double inputs:engines.connect = </Launch/BoosterFlight.outputs:flame_engines>
-        double inputs:thrust_n.connect = </Launch/BoosterFlight.outputs:flame_thrust_n>
+        double inputs:engines.connect = </Launch/BoosterFire.outputs:engines_out>
+        double inputs:thrust_n.connect = </Launch/BoosterFire.outputs:thrust_out_n>
         double inputs:mass_kg.connect = </Launch/BoosterFlight.outputs:mass_kg>
         double inputs:dynamic_pressure_pa.connect = </Launch/BoosterFlight.outputs:dynamic_pressure_pa>
         double inputs:air_pressure_pa.connect = </Launch/BoosterFlight.outputs:air_pressure_pa>
@@ -1379,9 +1598,10 @@ def Xform "Launch" (
         uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/HullVibration.mo@
         custom double parameters:length_m = 124.4
         custom double parameters:camera_m = 124.4
+        custom double parameters:own_rough = 0.0
         double inputs:angle_deg = 0.0
-        double inputs:engines.connect = </Launch/BoosterFlight.outputs:flame_engines>
-        double inputs:thrust_n.connect = </Launch/BoosterFlight.outputs:flame_thrust_n>
+        double inputs:engines.connect = </Launch/BoosterFire.outputs:engines_out>
+        double inputs:thrust_n.connect = </Launch/BoosterFire.outputs:thrust_out_n>
         double inputs:mass_kg.connect = </Launch/BoosterFlight.outputs:mass_kg>
         double inputs:dynamic_pressure_pa.connect = </Launch/BoosterFlight.outputs:dynamic_pressure_pa>
         double inputs:air_pressure_pa.connect = </Launch/BoosterFlight.outputs:air_pressure_pa>
@@ -1406,9 +1626,10 @@ def Xform "Launch" (
         uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/HullVibration.mo@
         custom double parameters:length_m = 72.3
         custom double parameters:camera_m = 60.0
+        custom double parameters:own_rough = 0.0
         double inputs:angle_deg = 0.0
-        double inputs:engines.connect = </Launch/BoosterFlight.outputs:flame_engines>
-        double inputs:thrust_n.connect = </Launch/BoosterFlight.outputs:flame_thrust_n>
+        double inputs:engines.connect = </Launch/BoosterFire.outputs:engines_out>
+        double inputs:thrust_n.connect = </Launch/BoosterFire.outputs:thrust_out_n>
         double inputs:mass_kg.connect = </Launch/BoosterFlight.outputs:mass_kg>
         double inputs:dynamic_pressure_pa.connect = </Launch/BoosterFlight.outputs:dynamic_pressure_pa>
         double inputs:air_pressure_pa.connect = </Launch/BoosterFlight.outputs:air_pressure_pa>
@@ -1433,9 +1654,10 @@ def Xform "Launch" (
         uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/HullVibration.mo@
         custom double parameters:length_m = 52.1
         custom double parameters:camera_m = 52.1
+        custom double parameters:own_rough = 0.0
         double inputs:angle_deg = 0.0
-        double inputs:engines.connect = </Launch/ShipFlight.outputs:flame_engines>
-        double inputs:thrust_n.connect = </Launch/ShipFlight.outputs:flame_thrust_n>
+        double inputs:engines.connect = </Launch/ShipFire.outputs:engines_out>
+        double inputs:thrust_n.connect = </Launch/ShipFire.outputs:thrust_out_n>
         double inputs:mass_kg.connect = </Launch/ShipFlight.outputs:mass_kg>
         double inputs:dynamic_pressure_pa.connect = </Launch/ShipFlight.outputs:dynamic_pressure_pa>
         double inputs:air_pressure_pa.connect = </Launch/ShipFlight.outputs:air_pressure_pa>
@@ -1463,8 +1685,8 @@ def Xform "Launch" (
         double inputs:nose_y = 0.0
         double inputs:listener_y_m = 0.0
         double inputs:listener_z_m = 400.0
-        double inputs:engines.connect = </Launch/BoosterFlight.outputs:flame_engines>
-        double inputs:thrust_n.connect = </Launch/BoosterFlight.outputs:flame_thrust_n>
+        double inputs:engines.connect = </Launch/BoosterFire.outputs:engines_out>
+        double inputs:thrust_n.connect = </Launch/BoosterFire.outputs:thrust_out_n>
         double inputs:origin_height_m.connect = </Launch/BoosterFlight.outputs:height_m>
         double outputs:source_db
         double outputs:peak_hz
@@ -1474,7 +1696,8 @@ def Xform "Launch" (
         double outputs:level_db
         double outputs:level_dba
         double outputs:pressure_pa
-        double outputs:low_pressure_pa
+        double outputs:wave_pa
+        double outputs:shaking_pa
     }
     def Scope "ShipSound" (
         prepend apiSchemas = ["LunCoProgramAPI"]
@@ -1487,8 +1710,8 @@ def Xform "Launch" (
         double inputs:nose_y = 0.0
         double inputs:listener_y_m = 0.0
         double inputs:listener_z_m = 130.0
-        double inputs:engines.connect = </Launch/ShipFlight.outputs:flame_engines>
-        double inputs:thrust_n.connect = </Launch/ShipFlight.outputs:flame_thrust_n>
+        double inputs:engines.connect = </Launch/ShipFire.outputs:engines_out>
+        double inputs:thrust_n.connect = </Launch/ShipFire.outputs:thrust_out_n>
         double inputs:origin_height_m.connect = </Launch/ShipFlight.outputs:height_m>
         double outputs:source_db
         double outputs:peak_hz
@@ -1498,7 +1721,8 @@ def Xform "Launch" (
         double outputs:level_db
         double outputs:level_dba
         double outputs:pressure_pa
-        double outputs:low_pressure_pa
+        double outputs:wave_pa
+        double outputs:shaking_pa
     }
     def Scope "Gusts" (
         prepend apiSchemas = ["LunCoProgramAPI"]
