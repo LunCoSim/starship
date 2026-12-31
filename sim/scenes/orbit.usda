@@ -282,6 +282,7 @@ def Xform "Orbit" (
                     over "Gas"
                     {
                         custom double parameters:thrust_n = 10000.0
+                        custom double parameters:exit_mach = 3.0
                         double inputs:open.connect = </Orbit/Pilot.outputs:jet_forward_back>
                     }
                     over "Looks"
@@ -292,19 +293,19 @@ def Xform "Orbit" (
                             {
                                 float inputs:planet_share = 0.6
                                 float inputs:asymmetry = 0.3
-                                float inputs:fine = 1.0
-                                float inputs:bound_m = 70.0
-                                float inputs:length_m = 130.0
+                                float inputs:fine = 0.7
+                                float inputs:bound_m = 110.0
+                                float inputs:length_m = 180.0
                                 float inputs:steps = 40.0
                             }
                         }
                     }
                     over "Bounds"
                     {
-                        double radius = 70
-                        double height = 130
-                        float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
-                        double3 xformOp:translate = (0, 65.0, 0)
+                        double radius = 110
+                        double height = 180
+                        float3[] extent = [(-110, -90.0, -110), (110, 90.0, 110)]
+                        double3 xformOp:translate = (0, 90.0, 0)
                     }
                 }
                 def Xform "JetAftBack" (
@@ -317,6 +318,7 @@ def Xform "Orbit" (
                     over "Gas"
                     {
                         custom double parameters:thrust_n = 10000.0
+                        custom double parameters:exit_mach = 3.0
                         double inputs:open.connect = </Orbit/Pilot.outputs:jet_aft_back>
                     }
                     over "Looks"
@@ -327,19 +329,19 @@ def Xform "Orbit" (
                             {
                                 float inputs:planet_share = 0.6
                                 float inputs:asymmetry = 0.3
-                                float inputs:fine = 1.0
-                                float inputs:bound_m = 70.0
-                                float inputs:length_m = 130.0
+                                float inputs:fine = 0.7
+                                float inputs:bound_m = 110.0
+                                float inputs:length_m = 180.0
                                 float inputs:steps = 40.0
                             }
                         }
                     }
                     over "Bounds"
                     {
-                        double radius = 70
-                        double height = 130
-                        float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
-                        double3 xformOp:translate = (0, 65.0, 0)
+                        double radius = 110
+                        double height = 180
+                        float3[] extent = [(-110, -90.0, -110), (110, 90.0, 110)]
+                        double3 xformOp:translate = (0, 90.0, 0)
                     }
                 }
                 def Xform "JetForwardRight" (
@@ -352,6 +354,7 @@ def Xform "Orbit" (
                     over "Gas"
                     {
                         custom double parameters:thrust_n = 10000.0
+                        custom double parameters:exit_mach = 3.0
                         double inputs:open.connect = </Orbit/Pilot.outputs:jet_forward_right>
                     }
                     over "Looks"
@@ -362,19 +365,19 @@ def Xform "Orbit" (
                             {
                                 float inputs:planet_share = 0.6
                                 float inputs:asymmetry = 0.3
-                                float inputs:fine = 1.0
-                                float inputs:bound_m = 70.0
-                                float inputs:length_m = 130.0
+                                float inputs:fine = 0.7
+                                float inputs:bound_m = 110.0
+                                float inputs:length_m = 180.0
                                 float inputs:steps = 40.0
                             }
                         }
                     }
                     over "Bounds"
                     {
-                        double radius = 70
-                        double height = 130
-                        float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
-                        double3 xformOp:translate = (0, 65.0, 0)
+                        double radius = 110
+                        double height = 180
+                        float3[] extent = [(-110, -90.0, -110), (110, 90.0, 110)]
+                        double3 xformOp:translate = (0, 90.0, 0)
                     }
                 }
                 def Xform "JetAftLeft" (
@@ -387,6 +390,7 @@ def Xform "Orbit" (
                     over "Gas"
                     {
                         custom double parameters:thrust_n = 10000.0
+                        custom double parameters:exit_mach = 3.0
                         double inputs:open.connect = </Orbit/Pilot.outputs:jet_forward_right>
                     }
                     over "Looks"
@@ -397,19 +401,19 @@ def Xform "Orbit" (
                             {
                                 float inputs:planet_share = 0.6
                                 float inputs:asymmetry = 0.3
-                                float inputs:fine = 1.0
-                                float inputs:bound_m = 70.0
-                                float inputs:length_m = 130.0
+                                float inputs:fine = 0.7
+                                float inputs:bound_m = 110.0
+                                float inputs:length_m = 180.0
                                 float inputs:steps = 40.0
                             }
                         }
                     }
                     over "Bounds"
                     {
-                        double radius = 70
-                        double height = 130
-                        float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
-                        double3 xformOp:translate = (0, 65.0, 0)
+                        double radius = 110
+                        double height = 180
+                        float3[] extent = [(-110, -90.0, -110), (110, 90.0, 110)]
+                        double3 xformOp:translate = (0, 90.0, 0)
                     }
                 }
                 def Xform "JetForwardLeft" (
@@ -422,6 +426,7 @@ def Xform "Orbit" (
                     over "Gas"
                     {
                         custom double parameters:thrust_n = 10000.0
+                        custom double parameters:exit_mach = 3.0
                         double inputs:open.connect = </Orbit/Pilot.outputs:jet_forward_left>
                     }
                     over "Looks"
@@ -432,19 +437,19 @@ def Xform "Orbit" (
                             {
                                 float inputs:planet_share = 0.6
                                 float inputs:asymmetry = 0.3
-                                float inputs:fine = 1.0
-                                float inputs:bound_m = 70.0
-                                float inputs:length_m = 130.0
+                                float inputs:fine = 0.7
+                                float inputs:bound_m = 110.0
+                                float inputs:length_m = 180.0
                                 float inputs:steps = 40.0
                             }
                         }
                     }
                     over "Bounds"
                     {
-                        double radius = 70
-                        double height = 130
-                        float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
-                        double3 xformOp:translate = (0, 65.0, 0)
+                        double radius = 110
+                        double height = 180
+                        float3[] extent = [(-110, -90.0, -110), (110, 90.0, 110)]
+                        double3 xformOp:translate = (0, 90.0, 0)
                     }
                 }
                 def Xform "JetAftRight" (
@@ -457,6 +462,7 @@ def Xform "Orbit" (
                     over "Gas"
                     {
                         custom double parameters:thrust_n = 10000.0
+                        custom double parameters:exit_mach = 3.0
                         double inputs:open.connect = </Orbit/Pilot.outputs:jet_forward_left>
                     }
                     over "Looks"
@@ -467,19 +473,19 @@ def Xform "Orbit" (
                             {
                                 float inputs:planet_share = 0.6
                                 float inputs:asymmetry = 0.3
-                                float inputs:fine = 1.0
-                                float inputs:bound_m = 70.0
-                                float inputs:length_m = 130.0
+                                float inputs:fine = 0.7
+                                float inputs:bound_m = 110.0
+                                float inputs:length_m = 180.0
                                 float inputs:steps = 40.0
                             }
                         }
                     }
                     over "Bounds"
                     {
-                        double radius = 70
-                        double height = 130
-                        float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
-                        double3 xformOp:translate = (0, 65.0, 0)
+                        double radius = 110
+                        double height = 180
+                        float3[] extent = [(-110, -90.0, -110), (110, 90.0, 110)]
+                        double3 xformOp:translate = (0, 90.0, 0)
                     }
                 }
                 def Xform "JetRollRight" (
@@ -492,6 +498,7 @@ def Xform "Orbit" (
                     over "Gas"
                     {
                         custom double parameters:thrust_n = 10000.0
+                        custom double parameters:exit_mach = 3.0
                         double inputs:open.connect = </Orbit/Pilot.outputs:jet_roll_right>
                     }
                     over "Looks"
@@ -502,19 +509,19 @@ def Xform "Orbit" (
                             {
                                 float inputs:planet_share = 0.6
                                 float inputs:asymmetry = 0.3
-                                float inputs:fine = 1.0
-                                float inputs:bound_m = 70.0
-                                float inputs:length_m = 130.0
+                                float inputs:fine = 0.7
+                                float inputs:bound_m = 110.0
+                                float inputs:length_m = 180.0
                                 float inputs:steps = 40.0
                             }
                         }
                     }
                     over "Bounds"
                     {
-                        double radius = 70
-                        double height = 130
-                        float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
-                        double3 xformOp:translate = (0, 65.0, 0)
+                        double radius = 110
+                        double height = 180
+                        float3[] extent = [(-110, -90.0, -110), (110, 90.0, 110)]
+                        double3 xformOp:translate = (0, 90.0, 0)
                     }
                 }
                 def Xform "JetRollLeft" (
@@ -527,6 +534,7 @@ def Xform "Orbit" (
                     over "Gas"
                     {
                         custom double parameters:thrust_n = 10000.0
+                        custom double parameters:exit_mach = 3.0
                         double inputs:open.connect = </Orbit/Pilot.outputs:jet_roll_left>
                     }
                     over "Looks"
@@ -537,19 +545,19 @@ def Xform "Orbit" (
                             {
                                 float inputs:planet_share = 0.6
                                 float inputs:asymmetry = 0.3
-                                float inputs:fine = 1.0
-                                float inputs:bound_m = 70.0
-                                float inputs:length_m = 130.0
+                                float inputs:fine = 0.7
+                                float inputs:bound_m = 110.0
+                                float inputs:length_m = 180.0
                                 float inputs:steps = 40.0
                             }
                         }
                     }
                     over "Bounds"
                     {
-                        double radius = 70
-                        double height = 130
-                        float3[] extent = [(-70, -65.0, -70), (70, 65.0, 70)]
-                        double3 xformOp:translate = (0, 65.0, 0)
+                        double radius = 110
+                        double height = 180
+                        float3[] extent = [(-110, -90.0, -110), (110, 90.0, 110)]
+                        double3 xformOp:translate = (0, 90.0, 0)
                     }
                 }
             }

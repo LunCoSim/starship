@@ -62,12 +62,12 @@ up, against two glides flown beforehand (`tools/openmodelica/glides.py`); the si
 it leans to steers left and right.
 
 **Steering, booster.** `BoosterPilot.mo` turns a hull with inertia, as follows. The 13 inner engines swivel by up to 15 degrees. Four gas
-vents near the top push it sideways and small ones roll it. The three grid fins catch the air. A hull that stands askew
+vents near the top push it sideways and small ones roll it, in pulses of 0.1 to 0.35 s, two a second; how long follows the error. The three grid fins catch the air. A hull that stands askew
 in the air is pushed round by it, and the fins hold it there: that lift steers the booster to the pad. The same behaviour
 tree says which of the three may work: gas until the air pushes with 700 Pa, then fins.
 
 **Steering, ship.** LunCoSim's `AttitudePilot` turns the ship's hull, which has inertia, towards the attitude that the path
-asks for, and gusts push it off. While engines burn they swivel and hold it. In space, pulses of cold gas turn it. In the
+asks for, and gusts push it off. While engines burn they swivel and hold it. In space, pulses of cold gas turn it, longer ones the further it is off. In the
 fall the four flaps do. `sim/scripts/sequence.rhai` is a behaviour tree over the phases of the flight that decides which of
 them steers: flaps take over from the gas jets when the air pushes with 100 Pa. The path is still that of a point: the few
 degrees that the hull is off do not change it. In time-lapse the gas jets are drawn only at true speed.
@@ -102,7 +102,7 @@ models compute, and no flight model reads them. Their colours and the brightness
 | `hull_steel.wesl`, `heat_tiles.wesl` | Welded rings with a plain mirror picture of sky and ground, frost over the tanks, hexagonal tiles | Frost: propellant and air pressure of the stage's flight model |
 | Library's `ground_cloud.usda` | Dust and steam round the mount at liftoff and at a catch, and the flame that spreads over the ground under them | The stage's thrust and height, and `EnginePlume.splash_m` and `radius_m` |
 | Library's `vent_plume.usda` | Cold gas out of tanks and engine bays in damp air: on the pad until liftoff, and through both landings | `TankVents.mo`: flow from the engines that burn, and the air that passes the hull |
-| Library's `cold_gas_jet.usda` | The gas jets that turn both stages in space | Valves of `BoosterPilot.mo` and `AttitudePilot` |
+| Library's `cold_gas_jet.usda` | The gas jets that turn both stages in space: each pulse flies off as a puff. Length of the pulses, size and speed of the frozen flakes and the vents' exit Mach number of 3 are assumed | Valves of `BoosterPilot.mo` and `AttitudePilot` |
 | Library's `tank_fog.usda` | Fog off the frosted hulls on the way up | `FogAir.mo` of each stage, and the air pressure and speed of the booster's flight |
 
 Each stage has one flame and the ship one glow. A connection in the scene carries the
@@ -346,7 +346,7 @@ to [REFERENCES.md](REFERENCES.md).
 | Ship's exhaust on the booster | Half of the ship's thrust, for 1.2 s | Chosen |
 | Boostback | 33 engines until 168 s, then 13, at 45 % | Times of 16; the rest fitted |
 | Booster's hull | Turns at up to 20 degrees a second on its engines; engines act 25 m below the centre of mass, gas 40 m above it | Chosen, after its size and films |
-| Gas jets of the booster | Four vents of 30 kN, four small ones of 4 kN for roll, 90 s | Four vents at right angles in the ring (9); thrust and the small ones are chosen |
+| Gas jets of the booster | Four vents of 43 kN in pulses, 30 kN on average at the longest; four small ones of 4 kN for roll, 90 s | Four vents at right angles in the ring (9); thrust and the small ones are chosen |
 | Booster in the fall | Leans 10 degrees against the air stream at most, to steer; a grid fin at full travel lifts like 10 m² | Lean chosen. Fin: 11 walls of 6 m by 0.3 m, thin plates at Mach 3 |
 | Drag of the falling booster | 1.89 times the engines-first value of 8 | Fitted: it flies at an angle with grid fins out |
 | Ship drag area in reentry | 870 m² above Mach 3 with the belly square, 440 m² below 0.8 | Fitted to the times of 16 |

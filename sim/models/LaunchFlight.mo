@@ -37,7 +37,7 @@ model LaunchFlight "Liftoff to the booster's arrival over the pad: a point mass 
   parameter Real gyration_m = 21 "Radius of gyration of the booster across its nose, as in LandingEngines.mo (m)";
   parameter Real engine_arm_m = 25 "Swivelling engines below the centre of mass (m)";
   parameter Real turn_swivel_deg = 9 "Swivel that a turn asks for, of the 15 there are (deg)";
-  parameter Real jet_torque_nm = 9.6e5 "Of one gas jet: 24 kN of BoosterPilot's 30, 40 m above the centre of mass (N.m)";
+  parameter Real jet_torque_nm = 9.6e5 "Of one gas jet: 24 kN of the 30 that BoosterPilot's pulses give on average, 40 m above the centre of mass (N.m)";
   parameter Real fin_torque_m3 = 240 "Torque of the grid fins over the air load; a third of what they have (m3)";
   parameter Real turn_rate_max = 0.35 "Fastest turn (rad/s)";
   parameter Real coast_lean_deg = 25 "Largest lean of the nose from vertical after boostback, tail towards the pad (deg)";

@@ -607,12 +607,12 @@ def pilot(W):
         **{f"{n}_{a}": f"{f}{n}_{a}" for n in ("nose", "back") for a in AXES}, **{f"gust_{a}": f"{W}/Gusts.outputs:gust_{a}" for a in AXES}})
     return b + prim("Scope", "Autopilot", prim("Scope", "Sequence", 'uniform token info:implementationSource = "sourceAsset"\nuniform asset info:sourceAsset = @../scripts/sequence.rhai@\n', ["LunCoProgramAPI"]))
 
-GAS_ROOM = (70, 130)               # radius and length of the room for the gas of one jet (m)
+GAS_ROOM = (110, 180)              # radius and length of the room for the gas of one jet (m)
 def gas_jets(W, stage):
     """The gas jets on a stage's hull, each opened by its pilot. The Earth fills half of the view and sends back 0.3 of the Sun's light."""
     which, by = (BOOSTER_NOZZLES, "BoosterPilot") if stage == "Booster" else (NOZZLES, "Pilot")
     push = lambda port: parameter("BoosterPilot", "roll_jet_n" if "roll" in port else "jet_n") if stage == "Booster" else 10000
-    return "".join(prim("Xform", "Jet" + n, xform(at, rot) + prim("", "Gas", values(None, {"open": f"{W}/{by}.outputs:{port}"}, dict(thrust_n=push(port))), over=True) + prim("", "Looks", prim("", "Gas", prim("", "Shader", values(dict(planet_share=0.6, asymmetry=0.3, fine=1, bound_m=GAS_ROOM[0], length_m=GAS_ROOM[1], steps=40), kind="float"), over=True), over=True), over=True)
+    return "".join(prim("Xform", "Jet" + n, xform(at, rot) + prim("", "Gas", values(None, {"open": f"{W}/{by}.outputs:{port}"}, dict(thrust_n=push(port), exit_mach=3)), over=True) + prim("", "Looks", prim("", "Gas", prim("", "Shader", values(dict(planet_share=0.6, asymmetry=0.3, fine=0.7, bound_m=GAS_ROOM[0], length_m=GAS_ROOM[1], steps=40), kind="float"), over=True), over=True), over=True)
         + prim("", "Bounds", f"double radius = {GAS_ROOM[0]}\ndouble height = {GAS_ROOM[1]}\nfloat3[] extent = [({-GAS_ROOM[0]}, {-GAS_ROOM[1]/2}, {-GAS_ROOM[0]}), ({GAS_ROOM[0]}, {GAS_ROOM[1]/2}, {GAS_ROOM[0]})]\ndouble3 xformOp:translate = (0, {GAS_ROOM[1]/2}, 0)\n", over=True), refs="@lunco://components/propulsion/cold_gas_jet.usda@</ColdGasJet>")
         for n, (port, at, rot) in which.items())
 

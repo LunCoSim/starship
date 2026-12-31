@@ -3,7 +3,7 @@ model BoosterPilot "Autopilot that holds the booster's hull to its path with swi
   // it there. Axes of the booster: x across, to the east fin; y to the nose; z to the south fin.
   //
   // While engines burn, the inner 13 swivel. In space without engines four vents in the ring between the stages, at
-  // right angles to each other (9), blow gas from the tanks in pulses: far above the centre of mass, each pushes the
+  // right angles to each other (9), blow gas from the tanks in pulses, longer ones the further the hull is off: far above the centre of mass, each pushes the
   // top of the hull away from the side it blows to. In the fall the three grid fins turn about their arms: the pair
   // on the sides against pitch, the third against yaw, the pair against each other against roll.
   // sim/scripts/sequence.rhai says which of them are in charge.
@@ -15,7 +15,7 @@ model BoosterPilot "Autopilot that holds the booster's hull to its path with swi
   parameter Real roll_arm_m = 1.4 "Lever of the engines swivelled round the nose's axis (m)";
   parameter Real swivel_max_deg = 15;
   parameter Real swivel_s = 0.1 "Lag of the engines' drives (s)";
-  parameter Real jet_n = 30000 "Thrust of one vent; assumed (N)";
+  parameter Real jet_n = 43000 "Thrust of one vent while it is open: 30 kN on average over the longest pulses; assumed (N)";
   parameter Real jet_isp_s = 90 "Specific impulse of tank gas; assumed (s)";
   parameter Real jet_arm_m = 40 "Vents above the centre of mass (m)";
   parameter Real roll_jet_n = 4000 "Thrust of one of the two small nozzles of a pair that rolls the hull; assumed (N)";
@@ -35,6 +35,10 @@ model BoosterPilot "Autopilot that holds the booster's hull to its path with swi
   parameter Real learn_s = 5 "Time in which the autopilot learns a steady push (s)";
   parameter Real dead_deg = 0.5 "Error at which a pulse of gas starts (deg)";
   parameter Real lead_s = 3 "Rate counts as this many seconds of error";
+  parameter Real full_deg = 1 "Error from which pulses are as long as they get (deg)";
+  parameter Real period_steps = 30 "Steps from one pulse to the next: 0.5 s; assumed";
+  parameter Real least_pulse = 0.2 "Shortest pulse as a share of that: 0.1 s; assumed";
+  parameter Real most_pulse = 0.7 "Longest pulse as a share of it, so that the feed line fills again; assumed";
   parameter Real least_pa = 300 "Air load from which the fins steer (Pa)";
   parameter Real step_s(unit = "s") = 1/60 "Step of the autopilot";
   input Real mass_kg = 375000 "(kg)";
@@ -86,6 +90,8 @@ protected
   discrete Real ask[3](each start = 0, each fixed = true) "Turning asked for (rad/s2)";
   discrete Real swivel_ask[3](each start = 0, each fixed = true) "(rad)";
   discrete Real fin_ask[3](each start = 0, each fixed = true) "Share of full travel";
+  discrete Real count(start = -1, fixed = true) "Steps into the period of the jets";
+  discrete Real share[3](each start = 0, each fixed = true) "Of the period for which the jets blow, with the sign of the turn";
   discrete Real blow[3](each start = 0, each fixed = true) "Turn that the jets make now: -1, 0 or 1";
   Real swivel[3](each start = 0, each fixed = true) "(rad)";
   Real fin[3](each start = 0, each fixed = true) "Share of full travel for pitch, roll and yaw";
@@ -102,11 +108,12 @@ algorithm
       ask[k] := ahead[k] - (bandwidth^2*e[k] + 2*damping*bandwidth*w[k]) - learnt[k];
       swivel_ask[k] := if power > 0 then max(-swivel_max_deg/deg, min(swivel_max_deg/deg, ask[k]*inertia[k]/engine_room[k])) else 0;
       fin_ask[k] := if live > 0 then max(-1, min(1, ask[k]*inertia[k]/fin_room[k])) else 0;
-      // A pulse goes on until the hull turns back by itself.
-      blow[k] := if jets_on < 0.5 or live > 0.5 then 0
-        elseif e[k] + lead_s*w[k] > dead_deg/deg then -1
-        elseif e[k] + lead_s*w[k] < -dead_deg/deg then 1
-        elseif pre(blow[k])*(e[k] + lead_s*w[k]) < -0.1*dead_deg/deg then pre(blow[k]) else 0;
+    end for;
+    count := if pre(count) >= period_steps - 1 then 0 else pre(count) + 1;
+    for k in 1:3 loop
+      // Once a period the autopilot decides how long the next pulse is.
+      share[k] := if count < 0.5 then LunCo.GNC.pulseShare(e[k] + lead_s*w[k], dead_deg/deg, full_deg/deg, least_pulse, most_pulse) else pre(share[k]);
+      blow[k] := if jets_on < 0.5 or live > 0.5 then 0 elseif share[k]*period_steps > count + 0.5 then 1 elseif -share[k]*period_steps > count + 0.5 then -1 else 0;
     end for;
   end when;
 initial equation
