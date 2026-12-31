@@ -111,6 +111,10 @@ struct Jet {
     air: f32,       // 1 at the ground, 0 in space
     throttle: f32,  // thrust of a burning engine against its full thrust
 }
+/// Burning is never steady: the whole flame flickers a little.
+fn flickering(t: f32) -> f32 {
+    return 1.0 + 0.07*sin(t*53.0) + 0.05*sin(t*37.0 + 1.3) + 0.10*(noise(vec3<f32>(t*17.0, 3.0, 7.0)) - 0.5);
+}
 /// 1 where the air squeezes the jet or just holds it, 0 where the jet has spread to nine times its exit radius.
 fn air_of(m: Material) -> f32 { return clamp(1.0 - log(max(m.jet_widen, 1.0))/2.1972, 0.0, 1.0); }
 /// 0 for a few engines, 1 for a large cluster, whose jets touch at once.
@@ -171,8 +175,9 @@ fn jets(p: vec3<f32>, z: f32, air: f32, m: Material) -> vec4<f32> {
 fn soot(j: Jet, m: Material) -> f32 { return j.air*0.9*mix(0.08, 1.0, cluster(m))*j.throttle/j.radius; }
 
 /// Light (rgb) and light lost (a) for each metre at a point, `t` seconds into the scene. `steep` is the upright part
-/// of the line of sight.
-fn gas(p: vec3<f32>, j: Jet, steep: f32, m: Material, t: f32) -> vec4<f32> {
+/// of the line of sight and `flicker` is `flickering(t)`. The air and the space part of the light are worked out only
+/// where they show.
+fn gas(p: vec3<f32>, j: Jet, steep: f32, m: Material, t: f32, flicker: f32) -> vec4<f32> {
     let r0 = j.radius; let z = -p.y; let s = z/j.length;
     // The flame ends at the ground; near it the stage stands upright, so the way along the flame is the way down.
     let ground = m.nozzle_height_m;
@@ -192,39 +197,47 @@ fn gas(p: vec3<f32>, j: Jet, steep: f32, m: Material, t: f32) -> vec4<f32> {
     if r > wide*1.25 && !apart { return vec4<f32>(0.0); }
     // Turbulence moves with the gas and grows downstream.
     let flow = vec3<f32>(p.x, p.y + t*mix(260.0, 340.0, j.air), p.z)/r0;
-    // Burning is never steady: the whole flame flickers a little, and streaks run down it.
-    let flicker = 1.0 + 0.07*sin(t*53.0) + 0.05*sin(t*37.0 + 1.3) + 0.10*(noise(vec3<f32>(t*17.0, 3.0, 7.0)) - 0.5);
-    let around = atan2(p.z, p.x);
-    let streak = noise(vec3<f32>(around*3.0, (z - t*1400.0)/(r0*7.0), r/r0*1.5))*0.6 + noise(vec3<f32>(around*9.0 + 5.0, (z - t*2100.0)/(r0*3.0), 2.0))*0.4;
-    let rough = noise(flow*vec3<f32>(0.85, 0.38, 0.85))*0.55 + noise(flow*vec3<f32>(2.2, 1.0, 2.2))*0.30 + noise(flow*vec3<f32>(5.5, 2.6, 5.5))*0.15;
     // In air the gas draws its lumps out into long tongues, so the flame's edge waves gently and has no knots.
-    let tongue = noise(flow*vec3<f32>(0.7, 0.10, 0.7))*0.6 + noise(flow*vec3<f32>(1.9, 0.26, 1.9))*0.4;
+    var tongue = 0.5;
+    if j.air > 0.0 || m.veil > 0.02 { tongue = noise(flow*vec3<f32>(0.7, 0.10, 0.7))*0.6 + noise(flow*vec3<f32>(1.9, 0.26, 1.9))*0.4; }
     // The edge of the flame is smooth for a few metres below the nozzles and wavy from there on.
     let ragged = clamp(s*2.6 + z/(5.0*r0), 0.0, 1.0)*j.air;
     let x = r/(wide*(1.0 + 0.45*(tongue - 0.5)*ragged));
     if x >= 1.0 && !apart { return vec4<f32>(0.0); }
+    // Streaks run down the flame.
+    let around = atan2(p.z, p.x);
+    let streak = noise(vec3<f32>(around*3.0, (z - t*1400.0)/(r0*7.0), r/r0*1.5))*0.6 + noise(vec3<f32>(around*9.0 + 5.0, (z - t*2100.0)/(r0*3.0), 2.0))*0.4;
     let body = 1.0 - smoothstep(0.35, 1.0, x);
     // In air the flame is bright along the supersonic core, three quarters of the length that shows, and fades beyond it.
     let fade = (1.0 - smoothstep(mix(0.35, 0.4, j.air), 1.0, s + 0.2*(tongue - 0.5)*ragged));
-    // Shock diamonds: bright knots along the axis, fading downstream.
-    let cell = fract(z/cells); let knot = exp(-pow((cell - 0.5)/0.17, 2.0))*exp(-r*r/(r0*r0*0.22))*exp(-5.0*s);
-    let core = exp(-x*x*5.0)*exp(-2.4*s);
-    // Methane burns clean: at the nozzles the gas is a clear blue-violet, and where it has mixed and burns with air
-    // the flame is orange. A few engines give a paler, thinner flame than a large cluster. By eye from photographs
-    // of a landing booster (docs/REFERENCES.md 31).
-    // One to three engines leave no orange flame in daylight: each jet is a clear lilac column with blue-white
-    // diamonds, and the gas between and beyond them a faint pink haze (reference 39).
-    let dense = mix(vec3<f32>(0.95, 0.62, 0.86)*0.3, vec3<f32>(1.0, 0.36, 0.085), many)*body*(0.42 + 0.66*tongue)*fade*(1.0 - 0.35*exp(-s*16.0))
-        + mix(vec3<f32>(1.0, 0.84, 0.66), vec3<f32>(1.0, 0.72, 0.42), many)*core*2.0 + vec3<f32>(0.95, 0.85, 1.0)*knot*3.0
-        + vec3<f32>(0.30, 0.42, 1.0)*exp(-s*22.0)*body*1.2;
-    // Streaks run down the dense flame too, so that it reads as gas in motion from any side.
-    let lined = dense*(0.72 + 0.56*streak);
-    let shell = exp(-pow((x - 0.8)/0.16, 2.0));
+    var lined = vec3<f32>(0.0);
+    if j.air > 0.0 {
+        // Shock diamonds: bright knots along the axis, fading downstream.
+        let cell = fract(z/cells); let knot = exp(-pow((cell - 0.5)/0.17, 2.0))*exp(-r*r/(r0*r0*0.22))*exp(-5.0*s);
+        let core = exp(-x*x*5.0)*exp(-2.4*s);
+        // Methane burns clean: at the nozzles the gas is a clear blue-violet, and where it has mixed and burns with air
+        // the flame is orange. A few engines give a paler, thinner flame than a large cluster. By eye from photographs
+        // of a landing booster (docs/REFERENCES.md 31).
+        // One to three engines leave no orange flame in daylight: each jet is a clear lilac column with blue-white
+        // diamonds, and the gas between and beyond them a faint pink haze (reference 39).
+        let dense = mix(vec3<f32>(0.95, 0.62, 0.86)*0.3, vec3<f32>(1.0, 0.36, 0.085), many)*body*(0.42 + 0.66*tongue)*fade*(1.0 - 0.35*exp(-s*16.0))
+            + mix(vec3<f32>(1.0, 0.84, 0.66), vec3<f32>(1.0, 0.72, 0.42), many)*core*2.0 + vec3<f32>(0.95, 0.85, 1.0)*knot*3.0
+            + vec3<f32>(0.30, 0.42, 1.0)*exp(-s*22.0)*body*1.2;
+        // Streaks run down the dense flame too, so that it reads as gas in motion from any side.
+        lined = dense*(0.72 + 0.56*streak);
+    }
     // In thin air the plume is a wide bell: a pale core, a violet body and a bright cyan edge. The gas there is smooth,
     // with fine streaks along the flow and no lumps. By eye from films.
-    let thin = (vec3<f32>(0.40, 0.33, 1.0)*0.38*body + vec3<f32>(0.42, 0.78, 1.0)*0.75*shell + vec3<f32>(0.9, 0.93, 1.0)*exp(-x*x*9.0)*1.7)*pow(r0/wide, 1.15)*(1.0 - s)*(1.0 - s)*(0.8 + 0.4*rough)*2.3*(0.62 + 0.76*streak);
-    // The engines' own jets, until they have merged.
-    let own = jets(p, z, j.air, m); let merge = m.nozzle_m*mix(55.0, mix(42.0, 22.0, many), j.air);
+    var thin = vec3<f32>(0.0); var rough = 0.5;
+    if j.air < 1.0 || m.engines != floor(m.engines) {
+        rough = noise(flow*vec3<f32>(0.85, 0.38, 0.85))*0.55 + noise(flow*vec3<f32>(2.2, 1.0, 2.2))*0.30 + noise(flow*vec3<f32>(5.5, 2.6, 5.5))*0.15;
+        let shell = exp(-pow((x - 0.8)/0.16, 2.0));
+        thin = (vec3<f32>(0.40, 0.33, 1.0)*0.38*body + vec3<f32>(0.42, 0.78, 1.0)*0.75*shell + vec3<f32>(0.9, 0.93, 1.0)*exp(-x*x*9.0)*1.7)*pow(r0/wide, 1.15)*(1.0 - s)*(1.0 - s)*(0.8 + 0.4*rough)*2.3*(0.62 + 0.76*streak);
+    }
+    // The engines' own jets, until they have merged: past ten times that length less than e^-4.5 of a faint light is left.
+    let merge = m.nozzle_m*mix(55.0, mix(42.0, 22.0, many), j.air);
+    var own = vec4<f32>(0.0);
+    if z < 10.0*merge { own = jets(p, z, j.air, m); }
     let near = exp(-z/merge);
     // A jet leaves its nozzle blue-violet and turns orange as it takes in air.
     let young = exp(-z/(merge*0.45));
@@ -268,7 +281,7 @@ fn medium_at(position: vec3<f32>, m: Material) -> MediumSample {
     let p = position - raise(m); let j = jet(m); var g = vec4<f32>(0.0);
     // Looked at from straight above, the veil hides nothing.
     if j.throttle <= 0.0 { g = burning(p, leftover(m), m, 0.0); }
-    else if length(p.xz) < j.reach { g = gas(p, j, 1.0, m, 0.0); }
+    else if length(p.xz) < j.reach { g = gas(p, j, 1.0, m, 0.0, flickering(0.0)); }
     return MediumSample(g.a, 0.0, vec3<f32>(0.0), g.rgb*m.luminance_cd_m2);
 }
 
@@ -306,10 +319,11 @@ fn light_along(ray: VolumeRay) -> VolumeLight {
     let y0 = -eye.y/y; let y1 = (-j.length - eye.y)/y;
     let from_m = max(0.0, max((-b - sqrt(h))/a, min(y0, y1))); let to_m = min(solid, min((-b + sqrt(h))/a, max(y0, y1)));
     if to_m <= from_m { return no_light(); }
+    let flicker = flickering(globals.time);
     let n = clamp(mat.steps, 8.0, 96.0); let d = (to_m - from_m)/n;
     var at = from_m + d*grain; var light = vec3<f32>(0.0); var clear = 1.0;
     for (var i = 0.0; i < n; i += 1.0) {
-        let g = gas(eye + toward*at, j, abs(toward.y), mat, globals.time);
+        let g = gas(eye + toward*at, j, abs(toward.y), mat, globals.time, flicker);
         light += g.rgb*d*clear; clear *= exp(-g.a*d); at += d;
         if clear < 0.02 { break; }
     }
