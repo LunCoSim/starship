@@ -40,7 +40,7 @@ Clips: [launch and staging](https://raw.githubusercontent.com/LunCoSim/starship/
 
 1. Install the newest nightly build of LunCoSim from the
    [downloads page](https://github.com/LunCoSim/lunco-sim-updates#readme).
-   It needs LunCoSim's part library 2.6.0 or later: a nightly build published after 30 December 2026.
+   It needs LunCoSim's part library 3.2.0 or later: a nightly build published after 1 January 2027.
 2. Download this repository (**Code > Download ZIP**, then unpack it) or run
    `git clone https://github.com/LunCoSim/starship.git`.
 3. In LunCoSim choose **File > Open Folder/Twin...** and pick the folder with

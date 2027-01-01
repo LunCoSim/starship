@@ -525,8 +525,8 @@ def vehicle(world, c):
     body += program("Arms", "../models/CatchArms.mo", c["arms"], None, ARMS_OUT, {**pose, **rate, "close_cmd": g+"close_cmd"})
     w = {**quat, "mass_kg": e+"mass_kg"}
     for a in AXES:
-        w |= {f"engine_f{a}": e+f"force_{a}_n", f"engine_t{a}": e+f"torque_{a}_nm", f"aero_f{a}": ae+f"force_{a}_n", f"aero_t{a}": ae+f"torque_{a}_nm", f"rail_f{a}": ar+f"force_{a}_n", f"rail_t{a}": ar+f"torque_{a}_nm"}
-    body += program("Loads", "../models/LoadSum.mo", None, None, SUM_OUT, w)
+        w |= {f"{load}_{k}_{a}": f"{source}{k}_{a}_{unit}" for load, source in (("body", e), ("world", ae), ("contact", ar)) for k, unit in (("force", "n"), ("torque", "nm"))}
+    body += program("Loads", "lunco://models/LunCo/Actuation/WrenchSum.mo", None, None, SUM_OUT, w)
     # Near the ground the air is that of sea level, the plume model's own value.
     body += fire("Fire", e+"engines_lit", e+"thrust_n", 5101 if c["flame_engines"] == 3 else 5203)
     body += plume("Plume", f"{V}/Fire", parameter("LandingEngines", "engine_thrust_n")*parameter("LaunchFlight", "engine_vacuum_n")/parameter("LaunchFlight", "engine_sea_level_n"),
@@ -664,7 +664,7 @@ def scene(name, c, doc):
     return layer(name, prim("Xform", name, "int lunco:atmosphere:body = 399\n" + b, ["LunCoAtmosphereAPI"]), doc)
 
 BOOSTER = dict(mass=375000, ky=21, kr=4, position=(25, 4000, 110), velocity=(-2, -390, -5), clock_s=360, dust_full_n=2.6e7, shape="@../components/super_heavy.usda@</SuperHeavy>", length=72.3, centre=10.15, failed=1, gimbal_y=-25, vents=(("VentEast", 20, 7.0), ("VentSouth", 70, 7.0)), flame=(2.3, 120), flame_engines=13, rings=BOOSTER_RINGS[:2],
-    guidance={}, engines={}, aero={}, arms={}, onboard=((7.5, 33, 7.5), (-78, 40, 0)))
+    guidance={}, engines=dict(initial_propellant_kg=75000), aero={}, arms={}, onboard=((7.5, 33, 7.5), (-78, 40, 0)))
 # USD body velocities are in the body's own axes: world (0, -90, 15), belly down.
 SHIP = dict(mass=156000, ky=14.5, kr=4, position=(6, 1700, -90), velocity=(0, -15, -90), rotation=(-90, 0, 0), clock_s=81106, dust_full_n=2.4e8, shape="@../components/ship.usda@</Ship>", length=52.1, centre=5.05, failed=0,
     guidance=dict(belly_first=1, pin_height_m=SHIP_PIN, engine_arm_m=20, engines_a=3, engines_b=2, engines_c=1, decel_a=13, decel_b=4.3, decel_c=1.7, speed_b=32.6, speed_c=2.5, ignition_height_m=620,
@@ -748,17 +748,19 @@ LEFT = [f"{n}_{k}" for k in range(6) for n in ("out", "lean_x", "lean_z")]
 def fire(name, engines, thrust, seed):
     """What the engines really blow out, for the flame, the sound and the shaking alike: they light in groups and burn unevenly."""
     return program(name, "lunco://models/LunCo/Propulsion/UnsteadyCluster.mo", {"seed": seed}, None, ["engines_out", "thrust_out_n", "thrust_full_n", "share_out", "uneven", "since_s", "clock_s"] + LEFT, {"engines": engines, "thrust_n": thrust})
+# One engine, for the library's ClusterPlume: assumptions of docs/MODEL.md.
+RAPTOR = dict(chamber_pa=3.5e7, exit_mach=4.133, nozzle_m=0.65)     # 350 bar; an exit of 34.34 throats at a gamma of 1.2; exit radius (m)
 def plume(name, fires, vacuum, sea, air=None, ground=None, below=0, stream=None):
-    """EnginePlume.mo for a cluster: the program of `fire` that says what burns, the air's pressure (sea level
+    """The library's ClusterPlume for a cluster: the program of `fire` that says what burns, the air's pressure (sea level
     if not given), its dynamic pressure and the height of the stage above the ground (far away if not given)."""
     wires = {"engines": f"{fires}.outputs:engines_out", "thrust_n": f"{fires}.outputs:thrust_out_n", "thrust_full_n": f"{fires}.outputs:thrust_full_n"} | ({"air_pressure_pa": air} if air else {}) | ({"ground_m": ground} if ground else {}) | ({"stream_pa": stream} if stream else {})
-    return program(name, "../models/EnginePlume.mo", {"engine_vacuum_n": vacuum, "engine_sea_level_n": sea, "nozzle_below_m": below}, None, PLUME_OUT, wires)
+    return program(name, "lunco://models/LunCo/Propulsion/ClusterPlume.mo", RAPTOR | {"engine_vacuum_n": vacuum, "engine_sea_level_n": sea, "nozzle_below_m": below}, None, PLUME_OUT, wires)
 
 def exhaust(W, name, radius, length, flight, engines, thrust, plume, fires, y=0, rings=((1, 0, 0),), nozzle=0.65, veil=None, space=None, **more):
     """The flame of a stage's engines at height `y` of the prim at `W`. `radius` is that of all `engines`
     at the nozzles and `length` the longest flame in air; `space` is the radius and length of the room
     for the gas that expands freely in thin air; the model at `fires` (UnsteadyCluster) says how many burn, how
-    hard and how unevenly, the one at `plume` (EnginePlume.mo) what shape that gives the flame in the air round it.
+    hard and how unevenly, the one at `plume` (ClusterPlume) what shape that gives the flame in the air round it.
     Its light on the surroundings is the flight model's too: a lamp for the rasterizer, which stands for the
     flame that the path tracer takes its light from."""
     bound, room = space or (radius*11.6, length)
@@ -875,7 +877,8 @@ def orbit_elements(clock, place, velocity):
     r = math.sqrt(dot(p, p)); h3 = cross(p, v); h = math.sqrt(dot(h3, h3)); node = math.atan2(h3[0], -h3[1])
     n = (math.cos(node), math.sin(node), 0); q = cross([a/h for a in h3], n); e = [a/mu - b/r for a, b in zip(cross(v, h3), p)]
     return dict(start_clock_s=clock, start_momentum=h, start_ex=dot(e, n), start_ey=dot(e, q), start_inclination_rad=math.acos(h3[2]/h), start_node_rad=node, start_angle_rad=math.atan2(dot(p, q), dot(p, n)))
-# Each part starts where the tests print that the part before it ended (docs/MODEL.md, "Changing the flight").
+# Where a part starts when its scene is opened on its own: where the tests print that the part before it ended (docs/MODEL.md,
+# "Changing the flight"). In the mission sim/scripts/mission.rhai gives the state itself. Only CLIMB always starts from here.
 CLIMB = start(389.008, (685200.0, 97294.9, 211059.5), (4131.830, -405.192, 1302.420), start_phase=1, propellant_start_kg=322561,
     start_engines=6, start_thrust_n=parameter("ShipFlight", "ascent_throttle")*SHIP_JET[3])
 COAST = orbit_elements(1568.501, (6181505.9, -5165401.8, 2126064.9), (1246.808, -7205.236, 478.984)) | dict(propellant_start_kg=32892)

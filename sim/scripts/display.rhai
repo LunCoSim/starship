@@ -16,22 +16,14 @@ fn check(what, reply) {
     if reply.ok != true { notify_kind(what + " rejected: " + reply.to_string(), "error"); }
 }
 
-// Turn by `angle` radians about X, Y or Z: [x, y, z, w].
-fn about_x(angle) { [sin(angle / 2.0), 0.0, 0.0, cos(angle / 2.0)] }
-fn about_y(angle) { [0.0, sin(angle / 2.0), 0.0, cos(angle / 2.0)] }
-fn about_z(angle) { [0.0, 0.0, sin(angle / 2.0), cos(angle / 2.0)] }
-
-// `a` after `b`.
-fn quat_mul(a, b) {
-    [a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1],
-     a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0],
-     a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3],
-     a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2]]
-}
+// Turn by `angle` radians about X, Y or Z.
+fn about_x(angle) { quat_from_axis_angle(vec3(1.0, 0.0, 0.0), angle) }
+fn about_y(angle) { quat_from_axis_angle(vec3(0.0, 1.0, 0.0), angle) }
+fn about_z(angle) { quat_from_axis_angle(vec3(0.0, 0.0, 1.0), angle) }
 
 fn turn(path, q) {
     let id = find_path(path);
-    if known(id) { set_local_rotation(id, q); }
+    if known(id) { set_local_rotation(id, quat_array(q)); }
 }
 
 fn on_start(me, ctx) {
@@ -99,7 +91,7 @@ fn on_tick(me, ctx) {
 
     turn(this.world + "/Starbase/ArmEast", about_y(r.arm_angle_rad));
     turn(this.world + "/Starbase/ArmWest", about_y(-r.arm_angle_rad));
-    let gimbal = quat_mul(about_x(e.gimbal_z_rad), about_z(-e.gimbal_x_rad));
+    let gimbal = about_x(e.gimbal_z_rad) * about_z(-e.gimbal_x_rad);
     // Every landing engine swivels on its own pivot: all the same way to steer, and each up to 3 degrees round the
     // stage's axis for roll (LandingEngines.mo). The engines stand as in tools/build_scenes.py: three in the
     // middle, and round them the booster's ten.
@@ -107,7 +99,7 @@ fn on_tick(me, ctx) {
     let count = if this.ship { 3 } else { 13 };
     for i in 0..count {
         let a = if i < 3 { 1.5707963 + 2.0943951 * i } else { 0.31415927 + 0.62831853 * (i - 3) };
-        turn(at + "/Shape/Gimbal/E" + i, quat_mul(gimbal, [cos(a) * sin(roll / 2.0), 0.0, sin(a) * sin(roll / 2.0), cos(roll / 2.0)]));
+        turn(at + "/Shape/Gimbal/E" + i, gimbal * quat_from_axis_angle(vec3(cos(a), 0.0, sin(a)), roll));
     }
     if !this.ship {
         // Grid fins: each turns about its own arm to where its drive has brought it, up to 20 degrees; the two on the
@@ -137,8 +129,8 @@ fn on_tick(me, ctx) {
     // of a hull 15 m away as far.
     let s = port_map(find_path(at + "/Shake"), ["shake_x_m", "shake_z_m", "turn_x_deg", "turn_z_deg"]);
     if s.turn_z_deg != () {
-        let aim = if this.ship { about_x(-80.0 / DEG) } else { quat_mul(about_y(40.0 / DEG), about_x(-78.0 / DEG)) };
-        turn(at + "/Onboard", quat_mul(quat_mul(about_x(s.turn_x_deg / DEG - s.shake_z_m / 15.0), about_z(s.turn_z_deg / DEG + s.shake_x_m / 15.0)), aim));
+        let aim = if this.ship { about_x(-80.0 / DEG) } else { about_y(40.0 / DEG) * about_x(-78.0 / DEG) };
+        turn(at + "/Onboard", about_x(s.turn_x_deg / DEG - s.shake_z_m / 15.0) * about_z(s.turn_z_deg / DEG + s.shake_x_m / 15.0) * aim);
     }
 
     // The tracking camera comes down with the vehicle and stops on the ground, framing vehicle and arms.
@@ -153,7 +145,7 @@ fn on_tick(me, ctx) {
         let legs = port_map(find_path(this.world + "/TrackLegs"), ["shake_x_m", "shake_y_m", "turn_x_deg", "turn_y_deg"]);
         if up > CAM[1] || legs.turn_y_deg == () { legs = #{ shake_x_m: 0.0, shake_y_m: 0.0, turn_x_deg: 0.0, turn_y_deg: 0.0 }; }
         check("Camera", cmd("TransformEntity", #{ entity_id: camera, translation: [CAM[0] + legs.shake_x_m, up + legs.shake_y_m, CAM[2]],
-            rotation: quat_mul(about_y(atan(-dx, -dz) + legs.turn_y_deg / DEG), about_x(atan(dy, sqrt(dx * dx + dz * dz)) + legs.turn_x_deg / DEG)) }));
+            rotation: quat_array(about_y(atan(-dx, -dz) + legs.turn_y_deg / DEG) * about_x(atan(dy, sqrt(dx * dx + dz * dz)) + legs.turn_x_deg / DEG)) }));
     }
 
     // The long lens on the beach stays where it is and turns after the vehicle. Noise, boom and ground shake it.
@@ -163,7 +155,7 @@ fn on_tick(me, ctx) {
         if legs.turn_y_deg == () { legs = #{ shake_x_m: 0.0, shake_y_m: 0.0, turn_x_deg: 0.0, turn_y_deg: 0.0 }; }
         let bx = v.position_x - BEACH[0]; let by = this.aim - BEACH[1]; let bz = v.position_z - BEACH[2];
         check("Camera", cmd("TransformEntity", #{ entity_id: beach, translation: [BEACH[0] + legs.shake_x_m, BEACH[1] + legs.shake_y_m, BEACH[2]],
-            rotation: quat_mul(about_y(atan(-bx, -bz) + legs.turn_y_deg / DEG), about_x(atan(by, sqrt(bx * bx + bz * bz)) + legs.turn_x_deg / DEG)) }));
+            rotation: quat_array(about_y(atan(-bx, -bz) + legs.turn_y_deg / DEG) * about_x(atan(by, sqrt(bx * bx + bz * bz)) + legs.turn_x_deg / DEG)) }));
     }
 
     // A camera that flies with the stage: it starts above and beside it, swings round it and comes down towards it, with the ground behind.
@@ -175,7 +167,7 @@ fn on_tick(me, ctx) {
         let px = v.position_x + far * sin(ang); let py = v.position_y + rise; let pz = v.position_z + far * cos(ang);
         let sx = v.position_x - px; let sy = v.position_y + 4.0 - py; let sz = v.position_z - pz;
         check("Camera", cmd("TransformEntity", #{ entity_id: sweep, translation: [px, if py > 4.0 { py } else { 4.0 }, pz],
-            rotation: quat_mul(about_y(atan(-sx, -sz)), about_x(atan(sy, sqrt(sx * sx + sz * sz)))) }));
+            rotation: quat_array(about_y(atan(-sx, -sz)) * about_x(atan(sy, sqrt(sx * sx + sz * sz)))) }));
     }
 
     // The flame takes its size and brightness from the engines' model, through the scene.
@@ -188,6 +180,7 @@ fn on_tick(me, ctx) {
     // In the whole mission the ship's flight to orbit follows the booster's catch.
     if this.go_on && r.caught > 0.5 {
         if this.caught_at < 0.0 { this.caught_at = now; }
+        // The ship was not computed here, so its climb starts from the numbers of its own scene.
         if now - this.caught_at > 12.0 { this.go_on = false; open("sim/scenes/orbit.usda"); return; }
     }
     if now >= this.shown_at && now < this.shown_at + 0.1 { return; }

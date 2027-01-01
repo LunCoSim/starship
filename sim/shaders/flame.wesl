@@ -14,7 +14,7 @@ import lunco::shaders::volume_resolution::volume_march_start;
 //! bright root fades into a wide, soft glow, and only where the plume meets the air is there a faint shell.
 //!
 //! The models set the flame, through connections in the scene. The flight model: the engines that burn and
-//! their thrust, which is the flame's brightness. EnginePlume.mo (docs/MODEL.md), from the gas at the nozzles
+//! their thrust, which is the flame's brightness. ClusterPlume (docs/MODEL.md), from the gas at the nozzles
 //! and the air's pressure: `jet_widen`, the radius of the jet at the air's pressure against its radius at the
 //! exit; `jet_length_m`, the length of the flame that shows; `cell_m`, the spacing of the shock diamonds in one
 //! engine's jet; and `nozzle_height_m`, the height of the nozzles above the ground, where the flame ends and
@@ -74,14 +74,14 @@ import lunco::shaders::volume_resolution::volume_march_start;
 //! the cloud aside.
 //!@default veil            0.0
 //! Gas left in the engines burns off under them for a few seconds after the last has stopped: `burn_off`,
-//! EnginePlume.mo's, is near 1 as it stops and fades to 0.
+//! ClusterPlume's, is near 1 as it stops and fades to 0.
 //!@default burn_off        0.0
 //! The engines never burn evenly, and what is r away left them r/`exit_mps` ago. LunCo.Propulsion.UnsteadyCluster says
 //! how much gas left when: `out_0` now, `out_1` `since_s` ago and each next one 0.05 s before that, against a full
 //! cluster of which `share_out` burns now; `lean_x_n` and `lean_z_n` say how much more of it left on the side of +x
 //! and +z. So a start, a stop and every unevenness run out through the plume. Gas that leaves in one direction is
 //! mostly one engine's and differs from the rest by `uneven`; `clock_s` gives it its own lumps, how large is set by eye.
-//! `veil_m`, EnginePlume.mo's, is the light that the frozen part of the exhaust stops far out. It shows in sunlight,
+//! `veil_m`, ClusterPlume's, is the light that the frozen part of the exhaust stops far out. It shows in sunlight,
 //! which is taken as coming from everywhere.
 //!@default veil_m          0.0
 //!@default exit_mps        3175.0
@@ -217,7 +217,7 @@ fn jet(m: Material) -> Jet {
 fn jets(p: vec3<f32>, z: f32, air: f32, m: Material) -> vec4<f32> {
     let re = m.nozzle_m;
     // A jet widens slowly in air and fast in space.
-    // In air that is thicker than the gas at the exit the jet draws in a little below the nozzle (EnginePlume.mo's `widen`).
+    // In air that is thicker than the gas at the exit the jet draws in a little below the nozzle (ClusterPlume's `widen`).
     let rj = re*(mix(1.0, clamp(m.jet_widen, 0.72, 1.0), air*clamp(z/re, 0.0, 1.0)) + mix(0.75, 0.035, air)*z/re);
     let angle = atan2(p.z, p.x); var lit = m.engines; var sum = vec4<f32>(0.0);
     var count = m.ring_count; var ring_m = m.ring_radius_m; var phase = m.ring_phase;

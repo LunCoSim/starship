@@ -20,11 +20,30 @@ landing centre of mass. USD body velocities are in the body's own axes.
 
 `booster_catch.usda` is the same landing on its own, without going on to orbit.
 
-Each part starts from fixed values close to where the one before ended. The
-tests hold the gap: the launch must end near the booster scene's start and the
-return near the ship scene's start. The ship flies on while the booster
-lands, so the orbit part begins at T+6:29 where the launch part says the ship
-is by then.
+In the mission each part starts in the state in which the one before ended:
+`mission.rhai` gives it to the next scene with `OpenTwinScene`.
+
+| From | To | What is handed over |
+|---|---|---|
+| Launch | Booster's landing | The booster's place, speed, attitude and propellant |
+| Orbit | Coast | Time, propellant and the orbit, worked out from place and speed |
+| Coast | Return | Time, place, speed and propellant |
+| Return | Ship's landing | The ship's place, speed, attitude and propellant |
+
+Two things are not handed over:
+
+- **The ship's climb after the booster's landing.** The ship flies on while the
+  booster lands, and the landing scene does not compute it. So the orbit part always
+  starts from fixed numbers: T+6:29, where the launch part says the ship is by then.
+- **How fast a hull turns as its landing begins.** The far flight's models do not
+  give it, so a landing starts without a turn.
+
+The clock on the panel of a landing starts at T+6:00 or T+22:31:46, within about
+a second of the end of the flight before it.
+
+A scene opened on its own starts from its own fixed numbers, close to where the
+part before ends. The tests use those too, and hold the gap: the launch must end
+near the booster scene's start and the return near the ship scene's start.
 
 ## What computes what
 
@@ -97,9 +116,9 @@ models compute, and no flight model reads them. Their colours and the brightness
 | Shader or effect | Draws | Follows |
 |---|---|---|
 | Library's `entry_glow.usda` | Glowing air on the tiled side, wake, hot tiles; its `Shield` is the tile of the heat check. The hull is a round body with a pointed nose, without flaps | `ReentryAir.mo`: air density and the ship's velocity in its own axes, from `ShipFlight.mo` |
-| `flame.wesl` | Engine flames: narrow with shock diamonds near the ground; in space gas that flies straight on, thins with the square of the distance and has no edge; the flame ends where it meets the ground | Engines that burn, their thrust and its unevenness, now and a moment ago, from the library's `UnsteadyCluster`: starts, stops and lumps fly out through the plume at the gas's speed; its shape, density and light from `EnginePlume.mo`. On the stack the ship's flame ends at the booster's dome and leaves through the open ring; as the gap grows it flows round the booster (`ShipFlight.room_m`) |
+| `flame.wesl` | Engine flames: narrow with shock diamonds near the ground; in space gas that flies straight on, thins with the square of the distance and has no edge; the flame ends where it meets the ground | Engines that burn, their thrust and its unevenness, now and a moment ago, from the library's `UnsteadyCluster`: starts, stops and lumps fly out through the plume at the gas's speed; its shape, density and light from `ClusterPlume`. On the stack the ship's flame ends at the booster's dome and leaves through the open ring; as the gap grows it flows round the booster (`ShipFlight.room_m`) |
 | `hull_steel.wesl`, `heat_tiles.wesl` | Welded rings with a plain mirror picture of sky and ground, frost over the tanks, hexagonal tiles | Frost: propellant and air pressure of the stage's flight model |
-| Library's `ground_cloud.usda` | Dust and steam round the mount at liftoff and at a catch, and the flame that spreads over the ground under them | The stage's thrust and height, and `EnginePlume.splash_m` and `radius_m` |
+| Library's `ground_cloud.usda` | Dust and steam round the mount at liftoff and at a catch, and the flame that spreads over the ground under them | The stage's thrust and height, and `ClusterPlume.splash_m` and `radius_m` |
 | Library's `vent_plume.usda` | Cold gas out of tanks and engine bays in damp air: on the pad until liftoff, and through both landings | `TankVents.mo`: flow from the engines that burn, and the air that passes the hull |
 | Library's `cold_gas_jet.usda` | The gas jets that turn both stages in space: each pulse flies off as a puff. Length of the pulses, size and speed of the frozen flakes and the vents' exit Mach number of 3 are assumed | Valves of `BoosterPilot.mo` and `AttitudePilot` |
 | Library's `tank_fog.usda` | Fog off the frosted hulls on the way up | `FogAir.mo` of each stage, and the air pressure and speed of the booster's flight |
@@ -126,7 +145,7 @@ flames in air move with the scene's time in the rasterizer, and stand still in t
 Two models work out what two of these shaders draw. Like the shaders they put no force on
 anything, and no other model reads them.
 
-**Shape of the flames.** `EnginePlume.mo` takes the engines that burn, their thrust, the
+**Shape of the flames.** `ClusterPlume` of LunCoSim's `LunCo.Propulsion` takes the engines that burn, their thrust, the
 air's pressure, the pressure of the stream that passes the stage and the height above the ground. The chamber holds 350 bar at full thrust,
 and less in proportion. A nozzle whose exit has 34.34 times the area of its throat lets gas
 with a ratio of specific heats of 1.2 out at Mach 4.13 and at 1/395 of the chamber's
@@ -227,7 +246,7 @@ LunCoSim's rigid-body engine integrates one body with six degrees of freedom at
 | `LandingEngines.mo` | Raptor's and the booster's numbers in LunCoSim's `GimballedCluster`: thrust with start-up lag, throttle and gimbal limits, engines that do not light, propellant, mass, inertia |
 | `StageAero.mo` | The stage's numbers in LunCoSim's `standardAtmosphere1976`, `SlenderBodyDrag` and `ControlSurfaces`: axial drag over Mach number, cross-flow drag, control surfaces, rate damping, wind |
 | `CatchArms.mo` | Arm swing, sprung rails under both catch points, side bumpers, friction, caught or missed |
-| `LoadSum.mo` | Adds all loads in world axes |
+| `WrenchSum` of LunCoSim's `LunCo.Actuation` | Adds all loads in world axes |
 
 **Booster guidance.** The burn starts when the speed meets a braking curve:
 42 m/s² down to 60 m/s, 8 m/s² to 15 m/s, 1.3 m/s² to the rails. Engines go
@@ -281,13 +300,13 @@ to [REFERENCES.md](REFERENCES.md).
 | Engines' start and end | Three groups, 0.2 s apart; an engine is there after 0.04 s and gone after 0.12 s. The lamp that stands for the flame's light follows in 0.25 s | Groups by eye from films; times assumed |
 | Uneven burning | 3 % of an engine's thrust, 0.7 of its square slower than 0.06 s; what shows in space varies 12 times as much | Assumed |
 | Frozen exhaust | 1 % of it, grains of 1 µm | Assumed, as for the gas jets |
-| Flame that shows | 1.3 lengths of the supersonic core. Where it meets the ground, half of the length that is left spreads over the ground, which is taken as flat | By eye from films. The core's length is `EnginePlume.mo`'s. The real pad's trench steers the flame along itself |
+| Flame that shows | 1.3 lengths of the supersonic core. Where it meets the ground, half of the length that is left spreads over the ground, which is taken as flat | By eye from films. The core's length is `ClusterPlume`'s. The real pad's trench steers the flame along itself |
 | Stream on the plume | Half of the passing air's dynamic pressure adds to the air's own | Assumed: a mean over the plume's front and side |
 | Gas in space: bright root, wide glow, rays, faint shell | Glow with the density and its square; brightness of each by eye | By eye from NASA's photographs of a Falcon 9 climbing (reference 46) |
 | Gas jets of both stages | Room 180 m long, 110 m radius; rays along the jet; grains 0.15 µm across, which look blue | By eye from photographs of the Shuttle's thrusters (reference 46) |
 | Push of the falling booster on the air | 3.2 times its drag over its speed | Fitted to the 340 Pa measured 9.7 km from the first catch (reference 48); the strength of the engines' bang follows from their gas, and no measurement of it is published |
-| Flame is a full fan | Where the jet has widened to 9 times its exit radius (some 60 km) | By eye; the widening is `EnginePlume.mo`'s |
-| Engine's chamber, nozzle and gas (`EnginePlume.mo`) | 350 bar at full thrust; exit area 34.34 throats, exit radius 0.65 m; ratio of specific heats 1.2 | Assumed: no figure for Raptor 3's chamber or nozzle is published. 34.34 is the ratio of the first Raptor (9); 350 bar was claimed for a test in 2023; the radius is by eye from pictures. The ratio of specific heats is a usual value for the exhaust of methane and oxygen. Every engine is taken as a sea-level one, the ship's vacuum engines too |
+| Flame is a full fan | Where the jet has widened to 9 times its exit radius (some 60 km) | By eye; the widening is `ClusterPlume`'s |
+| Engine's chamber, nozzle and gas (`ClusterPlume`) | 350 bar at full thrust; exit area 34.34 throats, exit radius 0.65 m; ratio of specific heats 1.2 | Assumed: no figure for Raptor 3's chamber or nozzle is published. 34.34 is the ratio of the first Raptor (9); 350 bar was claimed for a test in 2023; the radius is by eye from pictures. The ratio of specific heats is a usual value for the exhaust of methane and oxygen. Every engine is taken as a sea-level one, the ship's vacuum engines too |
 | One engine's jet: widening, and where the jets have merged | 3.5 % of the way in air, 75 % in space; 22 to 55 nozzle radii; a clear edge for up to 3 engines in air, none from 20 | By eye |
 | Flame's edge and end in air | The edge waves by a quarter of the flame's width in long tongues (7 to 10 flame radii long); over its last half the flame draws in to a fifth of its width and fades out. In thin air the plume is smooth, with fine streaks | By eye from films |
 | Lumps of the dust cloud | Four layers of noise, each turned its own way and bent by a slower noise, so that the noise's square cells do not show from above | By eye |
@@ -463,9 +482,8 @@ These are limits of this guidance, not of the real vehicle.
 
 ## Changing the flight
 
-Each part starts from numbers in `tools/build_scenes.py`, because LunCoSim cannot yet
-hand values to the next scene
-([task](https://hyperdrive.lunco.space/r/5e3cf031-dbea-4f47-ad5d-df176d30c2ac), team access).
+A scene opened on its own, and every test, starts from numbers in
+`tools/build_scenes.py`; so does the ship's climb (`CLIMB`) in the whole mission.
 After a change in `LaunchFlight.mo` or `ShipFlight.mo`:
 
 1. Run `tools/test.sh launch`. Its log prints where the ship is at the booster's catch; put that into `CLIMB`.

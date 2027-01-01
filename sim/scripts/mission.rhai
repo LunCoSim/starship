@@ -4,9 +4,13 @@
 // script puts it there over LunCoSim's Earth, fades the sky, runs the panel and
 // opens the next part of the mission. Nothing here changes the flight.
 const RIDE = 67.3;           // m, between the two stages' reference points while they fly together
-const STILL = [0.0, 0.0, 0.0, 1.0];
 const DEG = 57.29577951;       // degrees in a radian
 const RADIUS = 6373900.0;     // the models' Earth radius at the pad
+// As in OrbitCoast.mo: the Earth's gravity (m3/s2) and turning (rad/s), and the cosine and sine of the pad's latitude.
+const GRAVITY = 3.986004418e14;
+const SPIN = 7.292115e-5;
+const PAD_COS = 0.898819;
+const PAD_SIN = 0.438321;
 
 fn known(id) { id != () && id > 0 }
 
@@ -14,16 +18,10 @@ fn check(what, reply) {
     if reply.ok != true { notify_kind(what + " rejected: " + reply.to_string(), "error"); }
 }
 
-fn about_x(angle) { [sin(angle / 2.0), 0.0, 0.0, cos(angle / 2.0)] }
-fn about_y(angle) { [0.0, sin(angle / 2.0), 0.0, cos(angle / 2.0)] }
-fn about_z(angle) { [0.0, 0.0, sin(angle / 2.0), cos(angle / 2.0)] }
-fn quat_mul(a, b) {
-    [a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1],
-     a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0],
-     a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3],
-     a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2]]
-}
-fn turn(path, q) { let id = find_path(path); if known(id) { set_local_rotation(id, q); } }
+fn about_x(angle) { quat_from_axis_angle(vec3(1.0, 0.0, 0.0), angle) }
+fn about_y(angle) { quat_from_axis_angle(vec3(0.0, 1.0, 0.0), angle) }
+fn about_z(angle) { quat_from_axis_angle(vec3(0.0, 0.0, 1.0), angle) }
+fn turn(path, q) { let id = find_path(path); if known(id) { set_local_rotation(id, quat_array(q)); } }
 
 fn on_start(me, ctx) {
     this.world = "/Return";
@@ -100,16 +98,58 @@ fn show(f, booster, ship) {
     check("Panel", cmd("SetRuntimeUiValues", #{ namespace: "starship", values: values }));
 }
 
-fn next_part() {
-    if this.world == "/Launch" { this.open("sim/scenes/mission_booster_catch.usda"); }
-    else if this.world == "/Orbit" { this.open("sim/scenes/coast.usda"); }
-    else if this.world == "/Coast" { this.open("sim/scenes/return.usda"); }
-    else { this.open("sim/scenes/ship_catch.usda"); }
+/// What the far flight's models give, as a start for the next model of the kind of ShipFlight.
+fn flight_start(f) {
+    [["start_clock_s", f.clock_s], ["propellant_start_kg", f.propellant_kg],
+     ["start_x_m", f.place_x_m], ["start_y_m", f.place_y_m], ["start_z_m", f.place_z_m],
+     ["start_vx_mps", f.velocity_x_mps], ["start_vy_mps", f.velocity_y_mps], ["start_vz_mps", f.velocity_z_mps]]
+}
+
+/// From the pad's axes, which turn with the Earth, to axes that stand still: the pad's meridian at liftoff, east of it,
+/// north. `turned` is the Earth's turn since liftoff (rad).
+fn still(v, turned) {
+    let out = PAD_COS * v.y + PAD_SIN * v.z;
+    vec3(cos(turned) * out - sin(turned) * v.x, sin(turned) * out + cos(turned) * v.x, PAD_SIN * v.y - PAD_COS * v.z)
+}
+
+/// The same place and speed as the orbit that OrbitCoast.mo follows; `orbit_elements` of tools/build_scenes.py is the same sum.
+fn orbit_start(f) {
+    let turned = SPIN * f.clock_s;
+    let p = still(vec3(f.place_x_m, f.place_y_m + RADIUS, f.place_z_m), turned);
+    let v = still(vec3(f.velocity_x_mps, f.velocity_y_mps, f.velocity_z_mps), turned) + vcross(vec3(0.0, 0.0, SPIN), p);
+    let momentum = vcross(p, v);
+    let size = vlen(momentum);
+    let node = atan(momentum.x, -momentum.y);
+    let rising = vec3(cos(node), sin(node), 0.0);
+    let further = vcross(vnorm(momentum), rising);
+    let eccentricity = vcross(v, momentum) * (1.0 / GRAVITY) - vnorm(p);
+    [["start_clock_s", f.clock_s], ["propellant_start_kg", f.propellant_kg], ["start_momentum", size],
+     ["start_ex", vdot(eccentricity, rising)], ["start_ey", vdot(eccentricity, further)],
+     ["start_inclination_rad", acos(momentum.z / size)], ["start_node_rad", node],
+     ["start_angle_rad", atan(vdot(p, further), vdot(p, rising))]]
+}
+
+/// The next part starts as this one ended. `off` is how far the hull stands off its path's attitude. The far flight has
+/// no rate of turn of the hull, so a landing starts without one. A scene opened on its own starts from its own numbers.
+fn next_part(f, off) {
+    if this.world == "/Launch" { this.open_from("sim/scenes/mission_booster_catch.usda", landing_start("/BoosterCatch", f, off)); }
+    else if this.world == "/Orbit" { this.open_from("sim/scenes/coast.usda", #{ start_parameters: [#{ path: "/Coast/ShipFlight", values: orbit_start(f) }] }); }
+    else if this.world == "/Coast" { this.open_from("sim/scenes/return.usda", #{ start_parameters: [#{ path: "/Return/ShipFlight", values: flight_start(f) }] }); }
+    else { this.open_from("sim/scenes/ship_catch.usda", landing_start("/ShipCatch", f, off)); }
+}
+
+fn landing_start(world, f, off) {
+    let vehicle = world + "/Vehicle";
+    #{
+        start_bodies: [#{ path: vehicle, position: [f.place_x_m, f.place_y_m, f.place_z_m], rotation: quat_array(attitude(f) * off),
+            velocity: [f.velocity_x_mps, f.velocity_y_mps, f.velocity_z_mps] }],
+        start_parameters: [#{ path: vehicle + "/Engines", values: [["initial_propellant_kg", f.propellant_kg]] }]
+    }
 }
 
 fn flight(stage) {
     let names = ["clock_s", "pace", "height_m", "range_m", "climb_mps", "downrange_mps", "speed_mps", "mach", "dynamic_pressure_pa", "thrust_n", "throttle_out", "engines_lit", "propellant_kg", "load_factor", "pitch_deg", "phase_out",
-        "place_x_m", "place_y_m", "place_z_m", "nose_x", "nose_y", "nose_z", "back_x", "back_y", "back_z", "heading_x", "heading_y", "heading_z"];
+        "place_x_m", "place_y_m", "place_z_m", "velocity_x_mps", "velocity_y_mps", "velocity_z_mps", "nose_x", "nose_y", "nose_z", "back_x", "back_y", "back_z", "heading_x", "heading_y", "heading_z"];
     if stage == "Ship" { names += ["apogee_now_m", "perigee_now_m", if this.world == "/Coast" { "orbits" } else { "heating_w_m2" }]; }
     let f = port_map(find_path(this.world + "/" + stage + "Flight"), names);
     if f.phase_out == () || f.height_m == () || f.height_m < 1.0 { return (); }
@@ -118,7 +158,7 @@ fn flight(stage) {
 
 fn move_to(path, at, rotation) {
     let id = find_path(path);
-    if known(id) { check(path, cmd("TransformEntity", #{ entity_id: id, translation: at, rotation: rotation })); }
+    if known(id) { check(path, cmd("TransformEntity", #{ entity_id: id, translation: at, rotation: quat_array(rotation) })); }
 }
 
 /// The camera on a hull looks down along it from where tools/build_scenes.py puts it, and shakes with the hull and its
@@ -127,52 +167,39 @@ fn move_to(path, at, rotation) {
 fn shake_onboard(stage, model) {
     let s = port_map(find_path(this.world + "/" + model), ["shake_x_m", "shake_z_m", "turn_x_deg", "turn_z_deg"]);
     if s.turn_z_deg == () { return; }
-    turn(this.stack + "/" + stage + "/Body/" + stage + "Onboard", quat_mul(quat_mul(about_x(s.turn_x_deg / DEG - s.shake_z_m / 15.0),
-        about_z(s.turn_z_deg / DEG + s.shake_x_m / 15.0)), quat_mul(about_y(40.0 / DEG), about_x(-72.0 / DEG))));
+    turn(this.stack + "/" + stage + "/Body/" + stage + "Onboard", about_x(s.turn_x_deg / DEG - s.shake_z_m / 15.0) * about_z(s.turn_z_deg / DEG + s.shake_x_m / 15.0) * about_y(40.0 / DEG) * about_x(-72.0 / DEG));
 }
-
-fn dot(a, b) { a[0]*b[0] + a[1]*b[1] + a[2]*b[2] }
-fn cross(a, b) { [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]] }
-fn unit(a) { let n = sqrt(dot(a, a)); if n < 1.0e-9 { [1.0, 0.0, 0.0] } else { [a[0] / n, a[1] / n, a[2] / n] } }
 
 /// The turn whose +Y runs along `y` and whose +Z comes closest to `z`.
-fn facing(y, z) {
-    let b = unit(y);
-    let a = unit(cross(b, z));
-    let c = cross(a, b);
-    let t = a[0] + b[1] + c[2];
-    if t > 0.0 { let s = 2.0 * sqrt(1.0 + t); return [(b[2] - c[1]) / s, (c[0] - a[2]) / s, (a[1] - b[0]) / s, s / 4.0]; }
-    if a[0] > b[1] && a[0] > c[2] { let s = 2.0 * sqrt(1.0 + a[0] - b[1] - c[2]); return [s / 4.0, (b[0] + a[1]) / s, (c[0] + a[2]) / s, (b[2] - c[1]) / s]; }
-    if b[1] > c[2] { let s = 2.0 * sqrt(1.0 + b[1] - a[0] - c[2]); return [(b[0] + a[1]) / s, s / 4.0, (c[1] + b[2]) / s, (c[0] - a[2]) / s]; }
-    let s = 2.0 * sqrt(1.0 + c[2] - a[0] - b[1]);
-    [(c[0] + a[2]) / s, (c[1] + b[2]) / s, s / 4.0, (a[1] - b[0]) / s]
-}
+fn facing(y, z) { quat_from_directions(vec3(0.0, 1.0, 0.0), y, vec3(0.0, 0.0, 1.0), z) }
 
 /// How far a hull stands off the attitude that its path asks for, from its autopilot.
 fn stands_off(pilot) {
-    if pilot.roll_deg == () { return STILL; }
-    quat_mul(quat_mul(about_x(pilot.pitch_deg / DEG), about_z(pilot.yaw_deg / DEG)), about_y(pilot.roll_deg / DEG))
+    if pilot.roll_deg == () { return quat_identity(); }
+    about_x(pilot.pitch_deg / DEG) * about_z(pilot.yaw_deg / DEG) * about_y(pilot.roll_deg / DEG)
 }
 
 /// Along the Earth's axis to the south, seen from 25.997 degrees north where +Z is south.
-fn south_pole() { [0.0, -0.438324, 0.898817] }
+fn south_pole() { vec3(0.0, -0.438324, 0.898817) }
+
+/// The attitude that a stage's path asks for.
+fn attitude(f) { facing(vec3(f.nose_x, f.nose_y, f.nose_z), vec3(f.back_x, f.back_y, f.back_z)) }
 
 /// Put a stage where its model says; the cameras that travel with it stay level and look across its path.
 /// `off` is how far the hull stands off the attitude its path asks for, in its own axes.
 fn place(stage, f, off) {
     let at = [f.place_x_m, f.place_y_m, f.place_z_m];
-    let up = unit([at[0], at[1] + RADIUS, at[2]]);
-    let level = facing(up, cross([f.heading_x, f.heading_y, f.heading_z], up));
-    let hull = quat_mul(facing([f.nose_x, f.nose_y, f.nose_z], [f.back_x, f.back_y, f.back_z]), off);
+    let up = vnorm(vec3(at[0], at[1] + RADIUS, at[2]));
+    let aside = vcross(vec3(f.heading_x, f.heading_y, f.heading_z), up);
+    let level = facing(up, aside);
+    let hull = attitude(f) * off;
     let path = this.stack + "/" + stage;
     move_to(path, at, level);
-    turn(path + "/Body", quat_mul([-level[0], -level[1], -level[2], level[3]], hull));
-    let compass = facing(up, south_pole());
-    turn(path + "/Compass", quat_mul([-level[0], -level[1], -level[2], level[3]], compass));
+    turn(path + "/Body", quat_inverse(level) * hull);
+    turn(path + "/Compass", quat_inverse(level) * facing(up, south_pole()));
     // Where the side camera stands, counted from south towards east.
-    let south = unit(cross(cross(up, south_pole()), up));
-    let aside = cross([f.heading_x, f.heading_y, f.heading_z], up);
-    #{ at: at, level: level, hull: hull, side: atan(dot(aside, cross(up, south)), dot(aside, south)) }
+    let south = vnorm(vcross(vcross(up, south_pole()), up));
+    #{ at: at, level: level, hull: hull, side: atan(vdot(aside, vcross(up, south)), vdot(aside, south)) }
 }
 
 /// The sun over the pad, from the date and the time of day of the flight (21 December, liftoff 21:13 UTC).
@@ -181,7 +208,7 @@ fn sun(clock) {
     let across = 0.91746;  let north = -0.39783;       // cosine and sine of the sun's 23.44 degrees south
     let x = across * cos(h);
     let s = [-across * sin(h), 0.898819 * x + 0.438321 * north, 0.438321 * x - 0.898819 * north];
-    turn(this.world + "/Sun", quat_mul(about_y(atan(s[0], s[2])), about_x(-asin(s[1]))));
+    turn(this.world + "/Sun", about_y(atan(s[0], s[2])) * about_x(-asin(s[1])));
 }
 
 fn on_tick(me, ctx) {
@@ -194,7 +221,7 @@ fn on_tick(me, ctx) {
     let lead = if this.both { booster } else { ship };
 
     // The carrier of all stages goes first; see tools/build_scenes.py.
-    move_to(this.stack, [lead.place_x_m, lead.place_y_m, lead.place_z_m], [0.0, 0.0, 0.0, 1.0]);
+    move_to(this.stack, [lead.place_x_m, lead.place_y_m, lead.place_z_m], quat_identity());
     let b = if this.both { port_map(find_path(w + "/BoosterPilot"), ["pitch_deg", "yaw_deg", "roll_deg", "swivel_x_deg", "swivel_z_deg", "fin_east_deg", "fin_west_deg", "fin_south_deg"]) } else { #{ roll_deg: () } };
     let booster_at = if this.both { this.place("Booster", booster, stands_off(b)) } else { () };
     // Until staging the ship stands on the booster. Its own model follows the booster to within a metre,
@@ -208,7 +235,7 @@ fn on_tick(me, ctx) {
     // The ship has inertia of its own: its autopilot turns it with engines, gas jets or flaps and never holds it quite still.
     let p = if w == "/Coast" { #{ roll_deg: () } } else { port_map(find_path(w + "/Pilot"), ["forward_right_deg", "forward_left_deg", "aft_right_deg", "aft_left_deg", "pitch_deg", "yaw_deg", "roll_deg"]) };
     let steered = p.roll_deg != () && ship.phase_out > 0.5;
-    let off = if steered { stands_off(p) } else { STILL };
+    let off = if steered { stands_off(p) } else { quat_identity() };
     let ship_at = this.place("Ship", ship, off);
     let here = if this.stage == "Ship" { ship_at } else { booster_at };
     let at = here.at;
@@ -226,11 +253,11 @@ fn on_tick(me, ctx) {
         turn(this.stack + "/Booster/Body/Shape/FinEast", about_x(b.fin_east_deg / DEG));
         turn(this.stack + "/Booster/Body/Shape/FinWest", about_x(b.fin_west_deg / DEG));
         turn(this.stack + "/Booster/Body/Shape/FinSouth", about_z(b.fin_south_deg / DEG));
-        let swivel = quat_mul(about_x(-b.swivel_x_deg / DEG), about_z(-b.swivel_z_deg / DEG));
+        let swivel = about_x(-b.swivel_x_deg / DEG) * about_z(-b.swivel_z_deg / DEG);
         for i in 0..13 { turn(this.stack + "/Booster/Body/Shape/Gimbal/E" + i, swivel); }
         // The flame leans with the engines that swivel, 13 at most.
         let share = if booster.engines_lit > 13.0 { 13.0 / booster.engines_lit } else { 1.0 };
-        turn(this.stack + "/Booster/Body/Glow", quat_mul(about_x(-share * b.swivel_x_deg / DEG), about_z(-share * b.swivel_z_deg / DEG)));
+        turn(this.stack + "/Booster/Body/Glow", about_x(-share * b.swivel_x_deg / DEG) * about_z(-share * b.swivel_z_deg / DEG));
     }
 
     // From space: a camera straight above and a marker large enough to see.
@@ -248,20 +275,20 @@ fn on_tick(me, ctx) {
         let u = if u < 0.0 { 0.0 } else if u > 1.0 { 1.0 } else { u };
         let u = u * sqrt(sqrt(u));
         let far = 90.0 * exp(11.5 * u * u * (3.0 - 2.0 * u)) * (1.0 + 0.025 * (if now_s > 19.5 { now_s - 19.5 } else { 0.0 }));
-        let up = unit([at[0], at[1] + RADIUS, at[2]]);
-        move_to(w + "/Out", [at[0] + up[0] * far, at[1] + up[1] * far, at[2] + up[2] * far], facing(up, cross(south_pole(), up)));
+        let up = vnorm(vec3(at[0], at[1] + RADIUS, at[2]));
+        move_to(w + "/Out", vec3_array(vec3_from(at) + up * far), facing(up, vcross(south_pole(), up)));
     }
     let whole = this.view == "Globe" || this.view == "Pull";
 
     // The flat sea around the pad would hide the round Earth.
     let sea = f.height_m < 2500.0 && !whole;
-    if sea != this.sea { this.sea = sea; move_to(w + "/Starbase/Horizon", [0.0, if sea { 0.0 } else { -200000.0 }, 0.0], [0.0, 0.0, 0.0, 1.0]); }
+    if sea != this.sea { this.sea = sea; move_to(w + "/Starbase/Horizon", [0.0, if sea { 0.0 } else { -200000.0 }, 0.0], quat_identity()); }
     // From 45 km up LunCoSim's own Earth is the better picture, and the maps around the pad would show as squares on it.
     let country = f.height_m < 45000.0 && !whole;
     if this.country != country {
         this.country = country;
         for map in ["GroundPad", "GroundNear", "GroundFar", "GroundRegion", "GroundCountry", "GroundWide"] {
-            move_to(w + "/Starbase/" + map, [0.0, if country { 0.0 } else { -200000.0 }, 0.0], [0.0, 0.0, 0.0, 1.0]);
+            move_to(w + "/Starbase/" + map, [0.0, if country { 0.0 } else { -200000.0 }, 0.0], quat_identity());
         }
     }
 
@@ -270,10 +297,10 @@ fn on_tick(me, ctx) {
     // It shakes on its legs once the sound and the waves in the ground arrive.
     let legs = if this.both { port_map(find_path(w + "/PadLegs"), ["shake_x_m", "shake_y_m", "turn_x_deg", "turn_y_deg"]) } else { #{ turn_y_deg: () } };
     if legs.turn_y_deg == () { legs = #{ shake_x_m: 0.0, shake_y_m: 0.0, turn_x_deg: 0.0, turn_y_deg: 0.0 }; }
-    move_to(w + "/Pad", [620.0 + legs.shake_x_m, 9.0 + legs.shake_y_m, 520.0], quat_mul(about_y(atan(-dx, -dz) + legs.turn_y_deg / DEG), about_x(atan(dy, sqrt(dx * dx + dz * dz)) + legs.turn_x_deg / DEG)));
+    move_to(w + "/Pad", [620.0 + legs.shake_x_m, 9.0 + legs.shake_y_m, 520.0], about_y(atan(-dx, -dz) + legs.turn_y_deg / DEG) * about_x(atan(dy, sqrt(dx * dx + dz * dz)) + legs.turn_x_deg / DEG));
     // A second camera stands close to the mount and looks up the stack.
     let cx = at[0] - 150.0; let cy = at[1] + 10.0 - 5.0; let cz = at[2] - 215.0;
-    turn(w + "/Close", quat_mul(about_y(atan(-cx, -cz)), about_x(atan(cy, sqrt(cx * cx + cz * cz)))));
+    turn(w + "/Close", about_y(atan(-cx, -cz)) * about_x(atan(cy, sqrt(cx * cx + cz * cz))));
     // From the pad the vehicle is soon too small to see.
     if this.view == "Pad" && this.both && f.height_m > 2200.0 { this.look(this.chase()); }
 
@@ -286,7 +313,7 @@ fn on_tick(me, ctx) {
     let over = if w == "/Orbit" { ship.phase_out > 3.5 } else if w == "/Coast" { ship.phase_out > 4.5 } else if this.both { booster.phase_out > 4.5 } else { ship.phase_out > 6.5 };
     if over {
         if this.done_at < 0.0 { this.done_at = now; }
-        if now - this.done_at > (if w == "/Orbit" { 10.0 } else { 0.1 }) { this.left = true; this.next_part(); return; }
+        if now - this.done_at > (if w == "/Orbit" { 10.0 } else { 0.1 }) { this.left = true; this.next_part(lead, if this.both { stands_off(b) } else { off }); return; }
     }
     if now >= this.shown_at && now < this.shown_at + 0.1 { return; }
     this.shown_at = now;
@@ -298,7 +325,7 @@ fn chase() { if is_unattended() { "Track" } else { "Follow" } }
 
 fn look(name) {
     this.view = name;
-    if name != "Globe" { move_to(this.world + "/Marker", [0.0, -RADIUS, 0.0], [0.0, 0.0, 0.0, 1.0]); }
+    if name != "Globe" { move_to(this.world + "/Marker", [0.0, -RADIUS, 0.0], quat_identity()); }
     // Follow keeps its directions on the Earth: level, north stays north. Ride turns with the stage.
     if name == "Follow" || name == "Ride" {
         let id = find_path(this.stack + "/" + this.stage + (if name == "Ride" { "/Body" } else { "/Compass" }));
@@ -312,9 +339,13 @@ fn look(name) {
     check("Camera", cmd(if is_unattended() { "SetActiveCamera" } else { "SetUserCamera" }, #{ name: camera }));
 }
 
-fn open(path) {
-    let id = query("ReadActiveTwinContract", #{}).twin_id;
-    check("Scene", cmd("OpenTwinScene", #{ twin_id: id, relative_path: path }));
+fn open(path) { this.open_from(path, #{}); }
+
+/// `start` holds `start_bodies` and `start_parameters` of OpenTwinScene.
+fn open_from(path, start) {
+    start.twin_id = query("ReadActiveTwinContract", #{}).twin_id;
+    start.relative_path = path;
+    check("Scene", cmd("OpenTwinScene", start));
 }
 
 fn on_event(me, evt, ctx) {
