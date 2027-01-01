@@ -282,30 +282,30 @@ def Xform "ShipCatch" (
         )
         {
             uniform token info:implementationSource = "sourceAsset"
-            uniform asset info:sourceAsset = @../models/LoadSum.mo@
+            uniform asset info:sourceAsset = @lunco://models/LunCo/Actuation/WrenchSum.mo@
             double inputs:quat_w.connect = </ShipCatch/Vehicle.outputs:quat_w>
             double inputs:quat_x.connect = </ShipCatch/Vehicle.outputs:quat_x>
             double inputs:quat_y.connect = </ShipCatch/Vehicle.outputs:quat_y>
             double inputs:quat_z.connect = </ShipCatch/Vehicle.outputs:quat_z>
             double inputs:mass_kg.connect = </ShipCatch/Vehicle/Engines.outputs:mass_kg>
-            double inputs:engine_fx.connect = </ShipCatch/Vehicle/Engines.outputs:force_x_n>
-            double inputs:engine_tx.connect = </ShipCatch/Vehicle/Engines.outputs:torque_x_nm>
-            double inputs:aero_fx.connect = </ShipCatch/Vehicle/Aero.outputs:force_x_n>
-            double inputs:aero_tx.connect = </ShipCatch/Vehicle/Aero.outputs:torque_x_nm>
-            double inputs:rail_fx.connect = </ShipCatch/Vehicle/Arms.outputs:force_x_n>
-            double inputs:rail_tx.connect = </ShipCatch/Vehicle/Arms.outputs:torque_x_nm>
-            double inputs:engine_fy.connect = </ShipCatch/Vehicle/Engines.outputs:force_y_n>
-            double inputs:engine_ty.connect = </ShipCatch/Vehicle/Engines.outputs:torque_y_nm>
-            double inputs:aero_fy.connect = </ShipCatch/Vehicle/Aero.outputs:force_y_n>
-            double inputs:aero_ty.connect = </ShipCatch/Vehicle/Aero.outputs:torque_y_nm>
-            double inputs:rail_fy.connect = </ShipCatch/Vehicle/Arms.outputs:force_y_n>
-            double inputs:rail_ty.connect = </ShipCatch/Vehicle/Arms.outputs:torque_y_nm>
-            double inputs:engine_fz.connect = </ShipCatch/Vehicle/Engines.outputs:force_z_n>
-            double inputs:engine_tz.connect = </ShipCatch/Vehicle/Engines.outputs:torque_z_nm>
-            double inputs:aero_fz.connect = </ShipCatch/Vehicle/Aero.outputs:force_z_n>
-            double inputs:aero_tz.connect = </ShipCatch/Vehicle/Aero.outputs:torque_z_nm>
-            double inputs:rail_fz.connect = </ShipCatch/Vehicle/Arms.outputs:force_z_n>
-            double inputs:rail_tz.connect = </ShipCatch/Vehicle/Arms.outputs:torque_z_nm>
+            double inputs:body_force_x.connect = </ShipCatch/Vehicle/Engines.outputs:force_x_n>
+            double inputs:body_torque_x.connect = </ShipCatch/Vehicle/Engines.outputs:torque_x_nm>
+            double inputs:world_force_x.connect = </ShipCatch/Vehicle/Aero.outputs:force_x_n>
+            double inputs:world_torque_x.connect = </ShipCatch/Vehicle/Aero.outputs:torque_x_nm>
+            double inputs:contact_force_x.connect = </ShipCatch/Vehicle/Arms.outputs:force_x_n>
+            double inputs:contact_torque_x.connect = </ShipCatch/Vehicle/Arms.outputs:torque_x_nm>
+            double inputs:body_force_y.connect = </ShipCatch/Vehicle/Engines.outputs:force_y_n>
+            double inputs:body_torque_y.connect = </ShipCatch/Vehicle/Engines.outputs:torque_y_nm>
+            double inputs:world_force_y.connect = </ShipCatch/Vehicle/Aero.outputs:force_y_n>
+            double inputs:world_torque_y.connect = </ShipCatch/Vehicle/Aero.outputs:torque_y_nm>
+            double inputs:contact_force_y.connect = </ShipCatch/Vehicle/Arms.outputs:force_y_n>
+            double inputs:contact_torque_y.connect = </ShipCatch/Vehicle/Arms.outputs:torque_y_nm>
+            double inputs:body_force_z.connect = </ShipCatch/Vehicle/Engines.outputs:force_z_n>
+            double inputs:body_torque_z.connect = </ShipCatch/Vehicle/Engines.outputs:torque_z_nm>
+            double inputs:world_force_z.connect = </ShipCatch/Vehicle/Aero.outputs:force_z_n>
+            double inputs:world_torque_z.connect = </ShipCatch/Vehicle/Aero.outputs:torque_z_nm>
+            double inputs:contact_force_z.connect = </ShipCatch/Vehicle/Arms.outputs:force_z_n>
+            double inputs:contact_torque_z.connect = </ShipCatch/Vehicle/Arms.outputs:torque_z_nm>
             double outputs:force_x
             double outputs:force_y
             double outputs:force_z
@@ -354,7 +354,10 @@ def Xform "ShipCatch" (
         )
         {
             uniform token info:implementationSource = "sourceAsset"
-            uniform asset info:sourceAsset = @../models/EnginePlume.mo@
+            uniform asset info:sourceAsset = @lunco://models/LunCo/Propulsion/ClusterPlume.mo@
+            custom double parameters:chamber_pa = 35000000.0
+            custom double parameters:exit_mach = 4.133
+            custom double parameters:nozzle_m = 0.65
             custom double parameters:engine_vacuum_n = 2600600.0
             custom double parameters:engine_sea_level_n = 2452000.0
             custom double parameters:nozzle_below_m = 21.0

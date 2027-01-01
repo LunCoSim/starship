@@ -136,6 +136,7 @@ def Xform "BoosterCatch" (
         {
             uniform token info:implementationSource = "sourceAsset"
             uniform asset info:sourceAsset = @../models/LandingEngines.mo@
+            custom double parameters:initial_propellant_kg = 75000.0
             double inputs:failed_engines = 1.0
             double inputs:engines_cmd.connect = </BoosterCatch/Vehicle/Guidance.outputs:engines_cmd>
             double inputs:throttle_cmd.connect = </BoosterCatch/Vehicle/Guidance.outputs:throttle_cmd>
@@ -245,30 +246,30 @@ def Xform "BoosterCatch" (
         )
         {
             uniform token info:implementationSource = "sourceAsset"
-            uniform asset info:sourceAsset = @../models/LoadSum.mo@
+            uniform asset info:sourceAsset = @lunco://models/LunCo/Actuation/WrenchSum.mo@
             double inputs:quat_w.connect = </BoosterCatch/Vehicle.outputs:quat_w>
             double inputs:quat_x.connect = </BoosterCatch/Vehicle.outputs:quat_x>
             double inputs:quat_y.connect = </BoosterCatch/Vehicle.outputs:quat_y>
             double inputs:quat_z.connect = </BoosterCatch/Vehicle.outputs:quat_z>
             double inputs:mass_kg.connect = </BoosterCatch/Vehicle/Engines.outputs:mass_kg>
-            double inputs:engine_fx.connect = </BoosterCatch/Vehicle/Engines.outputs:force_x_n>
-            double inputs:engine_tx.connect = </BoosterCatch/Vehicle/Engines.outputs:torque_x_nm>
-            double inputs:aero_fx.connect = </BoosterCatch/Vehicle/Aero.outputs:force_x_n>
-            double inputs:aero_tx.connect = </BoosterCatch/Vehicle/Aero.outputs:torque_x_nm>
-            double inputs:rail_fx.connect = </BoosterCatch/Vehicle/Arms.outputs:force_x_n>
-            double inputs:rail_tx.connect = </BoosterCatch/Vehicle/Arms.outputs:torque_x_nm>
-            double inputs:engine_fy.connect = </BoosterCatch/Vehicle/Engines.outputs:force_y_n>
-            double inputs:engine_ty.connect = </BoosterCatch/Vehicle/Engines.outputs:torque_y_nm>
-            double inputs:aero_fy.connect = </BoosterCatch/Vehicle/Aero.outputs:force_y_n>
-            double inputs:aero_ty.connect = </BoosterCatch/Vehicle/Aero.outputs:torque_y_nm>
-            double inputs:rail_fy.connect = </BoosterCatch/Vehicle/Arms.outputs:force_y_n>
-            double inputs:rail_ty.connect = </BoosterCatch/Vehicle/Arms.outputs:torque_y_nm>
-            double inputs:engine_fz.connect = </BoosterCatch/Vehicle/Engines.outputs:force_z_n>
-            double inputs:engine_tz.connect = </BoosterCatch/Vehicle/Engines.outputs:torque_z_nm>
-            double inputs:aero_fz.connect = </BoosterCatch/Vehicle/Aero.outputs:force_z_n>
-            double inputs:aero_tz.connect = </BoosterCatch/Vehicle/Aero.outputs:torque_z_nm>
-            double inputs:rail_fz.connect = </BoosterCatch/Vehicle/Arms.outputs:force_z_n>
-            double inputs:rail_tz.connect = </BoosterCatch/Vehicle/Arms.outputs:torque_z_nm>
+            double inputs:body_force_x.connect = </BoosterCatch/Vehicle/Engines.outputs:force_x_n>
+            double inputs:body_torque_x.connect = </BoosterCatch/Vehicle/Engines.outputs:torque_x_nm>
+            double inputs:world_force_x.connect = </BoosterCatch/Vehicle/Aero.outputs:force_x_n>
+            double inputs:world_torque_x.connect = </BoosterCatch/Vehicle/Aero.outputs:torque_x_nm>
+            double inputs:contact_force_x.connect = </BoosterCatch/Vehicle/Arms.outputs:force_x_n>
+            double inputs:contact_torque_x.connect = </BoosterCatch/Vehicle/Arms.outputs:torque_x_nm>
+            double inputs:body_force_y.connect = </BoosterCatch/Vehicle/Engines.outputs:force_y_n>
+            double inputs:body_torque_y.connect = </BoosterCatch/Vehicle/Engines.outputs:torque_y_nm>
+            double inputs:world_force_y.connect = </BoosterCatch/Vehicle/Aero.outputs:force_y_n>
+            double inputs:world_torque_y.connect = </BoosterCatch/Vehicle/Aero.outputs:torque_y_nm>
+            double inputs:contact_force_y.connect = </BoosterCatch/Vehicle/Arms.outputs:force_y_n>
+            double inputs:contact_torque_y.connect = </BoosterCatch/Vehicle/Arms.outputs:torque_y_nm>
+            double inputs:body_force_z.connect = </BoosterCatch/Vehicle/Engines.outputs:force_z_n>
+            double inputs:body_torque_z.connect = </BoosterCatch/Vehicle/Engines.outputs:torque_z_nm>
+            double inputs:world_force_z.connect = </BoosterCatch/Vehicle/Aero.outputs:force_z_n>
+            double inputs:world_torque_z.connect = </BoosterCatch/Vehicle/Aero.outputs:torque_z_nm>
+            double inputs:contact_force_z.connect = </BoosterCatch/Vehicle/Arms.outputs:force_z_n>
+            double inputs:contact_torque_z.connect = </BoosterCatch/Vehicle/Arms.outputs:torque_z_nm>
             double outputs:force_x
             double outputs:force_y
             double outputs:force_z
@@ -317,7 +318,10 @@ def Xform "BoosterCatch" (
         )
         {
             uniform token info:implementationSource = "sourceAsset"
-            uniform asset info:sourceAsset = @../models/EnginePlume.mo@
+            uniform asset info:sourceAsset = @lunco://models/LunCo/Propulsion/ClusterPlume.mo@
+            custom double parameters:chamber_pa = 35000000.0
+            custom double parameters:exit_mach = 4.133
+            custom double parameters:nozzle_m = 0.65
             custom double parameters:engine_vacuum_n = 2600600.0
             custom double parameters:engine_sea_level_n = 2452000.0
             custom double parameters:nozzle_below_m = 27.0

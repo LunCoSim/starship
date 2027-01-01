@@ -147,7 +147,10 @@ def Xform "Orbit" (
     )
     {
         uniform token info:implementationSource = "sourceAsset"
-        uniform asset info:sourceAsset = @../models/EnginePlume.mo@
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Propulsion/ClusterPlume.mo@
+        custom double parameters:chamber_pa = 35000000.0
+        custom double parameters:exit_mach = 4.133
+        custom double parameters:nozzle_m = 0.65
         custom double parameters:engine_vacuum_n = 2648800.0
         custom double parameters:engine_sea_level_n = 2497445.8201953396
         custom double parameters:nozzle_below_m = 22.0
