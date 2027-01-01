@@ -28,6 +28,7 @@ model CatchGuidance
   parameter Real percussion_m = 17.6 "Centre of percussion of the engines above the centre of mass: gyration^2/engine arm (m)";
   parameter Real belly_drift_mps = 0 "Ship: southward drift held before the flip, against the push of the flip (m/s)";
   parameter Real flip_throttle = 0.5 "Throttle while the ship is far from upright";
+  parameter Real flip_surfaces = 1 "Ship: largest travel of the flaps that helps the engines through the flip";
   parameter Real max_tilt_rad = 0.20 "Largest tilt from vertical under power (rad)";
   parameter Real attitude_frequency = 1.7 "Bandwidth of the attitude loop (rad/s)";
   parameter Real attitude_damping = 0.82 "Damping ratio of the attitude loop";
@@ -189,7 +190,9 @@ equation
   leverage = engine_arm_m*max(thrust_n, 0.3*thrust_sl_n);
   gimbal_x_cmd = if burning > 0.5 then max(-0.5, min(0.5, tbz/leverage)) else 0;
   gimbal_z_cmd = if burning > 0.5 then max(-0.5, min(0.5, -tbx/leverage)) else 0;
-  surface_x_cmd = if phase < 0.5 then max(-1, min(1, tx/max(1e4, surface_authority_nm))) else 0;
+  // The ship's flaps help the engines through the flip: the front ones spread and the rear ones fold away, until it is upright.
+  surface_x_cmd = if phase < 0.5 then max(-1, min(1, tx/max(1e4, surface_authority_nm)))
+    elseif belly_first > 0.5 and burning > 0.5 and upright < 0.5 then max(-flip_surfaces, min(flip_surfaces, tx/max(1e4, surface_authority_nm))) else 0;
   surface_z_cmd = if phase < 0.5 then max(-1, min(1, tz/max(1e4, surface_authority_nm))) else 0;
   // Roll: keep body +X, the side of a catch point, over the east arm.
   roll_error = ny*(-bz) + nz*by;

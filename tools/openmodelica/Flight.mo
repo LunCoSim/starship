@@ -99,7 +99,7 @@ model Ship "Ship 43: belly first, flip, catch"
     aero(length_m = 52.1, surface_area_m2 = 90, axial_scale = 0.5, pressure_centre_m = 0, control_area_m2 = 40, control_arm_m = 18, control_axial = 0),
     arms(base_below_m = 21, pin_height_m = 18.5, pin_reach_m = 5.0, rail_stiffness = 3e6, rail_damping = 6e5),
     guidance(belly_first = 1, pin_height_m = 18.5, engine_arm_m = 20, engines_a = 3, engines_b = 2, engines_c = 1,
-      decel_a = 13, decel_b = 4.3, decel_c = 1.7, speed_b = 32.6, speed_c = 2.5, ignition_height_m = 660,
+      decel_a = 13, decel_b = 4.3, decel_c = 1.7, speed_b = 32.6, speed_c = 2.5, ignition_height_m = 620,
       lateral_frequency = 0.5, lateral_decel = 3.0, percussion_m = 10.5, belly_drift_mps = 15,
       max_tilt_rad = 0.6, attitude_frequency = 2.5, close_height_m = 45));
 end Ship;

@@ -54,6 +54,10 @@ model ShipFlight "The ship from staging to orbit, or from orbit to its landing: 
   parameter Real cos_lat = 0.898819;
   parameter Real above_booster_m = 67.3 "Ship's reference point above the booster's on the stack (m)";
   parameter Real carrier_delay_s = 0 "Age of the carrier's values when they arrive: none when both stages are solved together, a part of a step in a simulator that solves them in turn (s)";
+  parameter Real vacuum_light_s = 138.9 "On the booster the three outer engines light first, before it lets go at 140 s; assumed (s)";
+  parameter Real sea_light_s = 139.4 "Then the three inner ones; assumed (s)";
+  parameter Real dome_below_m = 25 "The booster's dome below the ship's reference point on the stack: there the ship's exhaust turns aside (m)";
+  parameter Real spill = 30 "Once the stages part the exhaust flows round the booster: way it gains for each metre of the gap; by eye";
   parameter Real start_tau_s = 0.25 "Time constant of the flame's start and end, as in LandingEngines.mo (s)";
   parameter Real start_engines = 0 "Engines that burn at the start";
   parameter Real start_thrust_n = 0 "Their thrust (N)";
@@ -105,7 +109,6 @@ model ShipFlight "The ship from staging to orbit, or from orbit to its landing: 
   output Real throttle_out;
   output Real engines_lit;
   output Real air_pressure_pa "Pressure of the air around the ship (Pa)";
-  output Real flame_engines(start=start_engines, fixed=true) "Engines whose flame shows: engines_lit with the flame's start and end";
   output Real flame_thrust_n(start=start_thrust_n, fixed=true) "Thrust that the flame shows (N)";
   output Real flame_light_lm "Light of the flames: 0.02 % of the jet power, 200 lm for each watt of it, the values of LunCo.Propulsion.PlumePhotometry (lm)";
   output Real mass_kg;
@@ -118,6 +121,7 @@ model ShipFlight "The ship from staging to orbit, or from orbit to its landing: 
   output Real perigee_now_m;
   output Real inclination_deg "Tilt of the orbit against the equator (deg)";
   output Real phase_out "0 on the booster, 1 ascent, 2 coast, 3 insertion burn, 4 orbit, 5 deorbit burn, 6 coast and entry, 7 handover";
+  output Real room_m "Way that the exhaust has below the ship's reference point (m)";
   output Real cutoff_time_s;
   output Real insertion_start_s;
   output Real insertion_end_s;
@@ -267,8 +271,11 @@ equation
   perigee_now_m = axis*(1 - ecc) - 6378137;
   inclination_deg = 57.29578*acos(max(-1, min(1, (ly*sin_lat - lz*cos_lat)/max(1, ang))));
   // Engines: three of each kind to orbit, one sea-level engine in orbit
-  n_sea = if phase < 0.5 then 0 elseif phase < 1.5 then 3 elseif phase > 2.5 and phase < 3.5 or phase > 4.5 and phase < 5.5 then 1 else 0;
-  n_vac = if phase > 0.5 and phase < 1.5 then 3 else 0;
+  // Still on the booster they light one ring after the other. Their push on the ship goes straight into the booster under
+  // it, so the pair flies on as before; the propellant of that second is not counted.
+  n_sea = if phase < 0.5 then (if tau >= sea_light_s then 3 else 0) elseif phase < 1.5 then 3 elseif phase > 2.5 and phase < 3.5 or phase > 4.5 and phase < 5.5 then 1 else 0;
+  n_vac = if phase < 0.5 then (if tau >= vacuum_light_s then 3 else 0) elseif phase < 1.5 then 3 else 0;
+  room_m = if start_phase < 0.5 then dome_below_m + (if phase < 0.5 then 0 else spill*max(0, sqrt((px - carrier_x_m - carrier_delay_s*pace*carrier_vx_mps)^2 + (py - earth_radius_m - carrier_y_m - carrier_delay_s*pace*carrier_vy_mps)^2 + (pz - carrier_z_m - carrier_delay_s*pace*carrier_vz_mps)^2) - above_booster_m)) else 1e6;
   engines_lit = n_sea + n_vac;
   throttle_out = if phase < 1.5 then ascent_throttle elseif n_sea > 0.5 then single_throttle else 0;
   full_n = n_sea*sea_engine_n + n_vac*vacuum_engine_n;
@@ -279,14 +286,13 @@ equation
   // The flame on screen. The flight takes an engine's thrust at once; the flame comes and goes
   // with the time constant of LandingEngines.mo. In time-lapse it takes as long on screen as
   // at real speed, or the picture would jump.
-  der(flame_engines) = min(run, 1)*(engines_lit - flame_engines)/start_tau_s;
-  der(flame_thrust_n) = min(run, 1)*(thrust_n - flame_thrust_n)/start_tau_s;
+  der(flame_thrust_n) = min(run + ride*pace, 1)*(thrust_n - flame_thrust_n)/start_tau_s;
   // Jet power: half the thrust times the exhaust speed, here that of the sea-level engines
   // (the vacuum engines' is 9 % more).
   flame_light_lm = 0.5*max(0, flame_thrust_n)*sea_isp_s*9.80665*0.0002*200;
   der(propellant) = -run*burn_kgs;
   mass_kg = dry_kg + payload_kg + propellant;
-  push = thrust_n/mass_kg;
+  push = if phase < 0.5 then 0 else thrust_n/mass_kg;
   // Ascent steering: reach the cutoff height with the climb rate of the wanted orbit, inside its plane
   a1 = 6378137 + (apogee_m + perigee_m)/2;
   e1 = (apogee_m - perigee_m)/2/a1;
@@ -391,7 +397,8 @@ equation
   gny = my - mb*gby;
   gnz = mz - mb*gbz;
   mm = max(0.05, sqrt((gnx*gnx + gny*gny + gnz*gnz)));
-  rate = run*(if phase < 1.5 then 0.8 elseif phase > 5.5 and vs < 1500 then 0.5 else 0.05);
+  // In space only small gas jets turn the ship (AttitudePilot): it starts to turn by about 2 deg/s and takes minutes.
+  rate = run*(if phase < 1.5 then 0.8 elseif phase > 5.5 and vs < 1500 then 0.5 elseif height_m > 125000 then 0.01 else 0.05);
   der(nx) = rate*(gnx/mm - nx) + ride*20*(carrier_nose_x - nx);
   der(ny) = rate*(gny/mm - ny) + ride*20*(carrier_nose_y - ny);
   der(nz) = rate*(gnz/mm - nz) + ride*20*(carrier_nose_z - nz);

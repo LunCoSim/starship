@@ -40,7 +40,7 @@ Clips: [launch and staging](https://raw.githubusercontent.com/LunCoSim/starship/
 
 1. Install the newest nightly build of LunCoSim from the
    [downloads page](https://github.com/LunCoSim/lunco-sim-updates#readme).
-   It needs LunCoSim's part library 2.6.0 or later: a nightly build published after 30 December 2026.
+   It needs LunCoSim's part library 3.2.0 or later: a nightly build published after 1 January 2027.
 2. Download this repository (**Code > Download ZIP**, then unpack it) or run
    `git clone https://github.com/LunCoSim/starship.git`.
 3. In LunCoSim choose **File > Open Folder/Twin...** and pick the folder with
@@ -75,7 +75,7 @@ where it breaks.
 | | Real flights | This twin |
 |---|---|---|
 | Booster landing burn | 25 s (Flight 16's plan); 24 s on Flights 5 and 7 | 24.7 s |
-| Ship landing burn | 18 s (Flight 16's plan); 12 s on Flight 15 | 15.8 s |
+| Ship landing burn | 18 s (Flight 16's plan); 12 s on Flight 15 | 15.9 s |
 
 The burn times were targets while tuning, so they show consistency, not
 prediction.
@@ -86,9 +86,9 @@ prediction.
 LUNCOSIM=/path/to/luncosim tools/test.sh
 ```
 
-flies twelve cases and judges them against 21 requirements in
+flies thirteen cases and judges them against 23 requirements in
 [requirements/starship.sysml](requirements/starship.sysml): the launch, the climb
-to orbit, the 14 orbits, the return, both catches, the booster with all engines, both in crosswind and a
+to orbit, the 14 orbits, the return, the turn on gas jets, both catches, the booster with all engines, both in crosswind and a
 light ship. Two cases must be reported as failures: a ship whose engines do not
 light, and a missing heat shield tile.
 

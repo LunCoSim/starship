@@ -13,7 +13,7 @@ loadFile("$here/../../sim/models/CatchArms.mo"); loadFile("$here/../../sim/model
 loadFile("$here/Flight.mo");
 loadFile("$here/../../sim/models/LaunchFlight.mo"); loadFile("$here/../../sim/models/ShipFlight.mo"); loadFile("$here/../../sim/models/OrbitCoast.mo");
 loadFile("$LUNCO/package.mo");
-loadFile("$here/../../sim/models/FogAir.mo"); loadFile("$here/../../sim/models/ReentryAir.mo"); loadFile("$here/../../sim/models/EnginePlume.mo"); loadFile("$here/Mission.mo"); getErrorString();
+loadFile("$here/../../sim/models/BoosterPilot.mo"); loadFile("$here/../../sim/models/FogAir.mo"); loadFile("$here/../../sim/models/ReentryAir.mo"); loadFile("$here/Mission.mo"); getErrorString();
 buildModel($model, stopTime=$stop, numberOfIntervals=$((stop * 40)), method="euler", outputFormat="csv"); getErrorString();
 M
 omc build_$model.mos

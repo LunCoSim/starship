@@ -50,7 +50,6 @@ model OrbitCoast "The ship's hours in orbit: the orbit's own numbers, slowly cha
   output Real throttle_out;
   output Real engines_lit;
   output Real air_pressure_pa "No air is modelled in orbit (Pa)";
-  output Real flame_engines "No engine burns in the coast";
   output Real flame_thrust_n "No engine burns in the coast (N)";
   output Real flame_light_lm "No engine burns in the coast (lm)";
   output Real mass_kg;
@@ -147,7 +146,6 @@ equation
   throttle_out = 0;
   engines_lit = 0;
   air_pressure_pa = 0;
-  flame_engines = 0;
   flame_thrust_n = 0;
   flame_light_lm = 0;
   load_factor = 0;

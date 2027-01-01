@@ -7,10 +7,18 @@ model Launch "Liftoff to the booster's handover, the ship riding along and then 
     carrier_x_m = booster.place_x_m, carrier_vx_mps = booster.velocity_x_mps, carrier_nose_x = booster.nose_x, carrier_heading_x = booster.heading_x,
     carrier_y_m = booster.place_y_m, carrier_vy_mps = booster.velocity_y_mps, carrier_nose_y = booster.nose_y, carrier_heading_y = booster.heading_y,
     carrier_z_m = booster.place_z_m, carrier_vz_mps = booster.velocity_z_mps, carrier_nose_z = booster.nose_z, carrier_heading_z = booster.heading_z);
+  // The booster's hull is held to the path by its own autopilot; sim/scripts/sequence.rhai chooses with what, here by the same rules.
+  LunCo.Aerodynamics.Gusts gusts(strength_mps = 6, airspeed = booster.speed_mps);
+  BoosterPilot pilot(mass_kg = booster.mass_kg, thrust_n = booster.thrust_n, engines = booster.engines_lit, dynamic_pressure = booster.dynamic_pressure_pa, airspeed = booster.speed_mps, pace = booster.pace,
+    velocity_x = booster.velocity_x_mps, velocity_y = booster.velocity_y_mps, velocity_z = booster.velocity_z_mps,
+    nose_x = booster.nose_x, nose_y = booster.nose_y, nose_z = booster.nose_z, back_x = booster.back_x, back_y = booster.back_y, back_z = booster.back_z,
+    gust_x = gusts.gust_x, gust_y = gusts.gust_y, gust_z = gusts.gust_z,
+    engines_on = if booster.phase_out < 3.5 then 1 else 0, jets_on = if booster.phase_out > 1.5 then 1 else 0, fins_on = if booster.phase_out > 3.5 then 1 else 0);
   // Picture only: the fog off the booster's tanks and the shape of its flame, as the launch scene wires them.
   FogAir damp(propellant_kg = booster.propellant_kg, height_m = booster.height_m);
   LunCo.Effects.ColdWallFog fog(wetted = damp.wetted, air_k = damp.air_k, air_pressure_pa = booster.air_pressure_pa, speed = booster.speed_mps, wind_x = -3, wind_z = 2);
-  EnginePlume plume(engines = booster.flame_engines, thrust_n = booster.flame_thrust_n, air_pressure_pa = booster.air_pressure_pa, ground_m = booster.height_m, nozzle_below_m = 27);
+  LunCo.Propulsion.ClusterPlume plume(engine_vacuum_n = 2600600, engine_sea_level_n = 2452000, chamber_pa = 3.5e7, exit_mach = 4.133, nozzle_m = 0.65,
+    engines = booster.engines_lit, thrust_n = booster.thrust_n, air_pressure_pa = booster.air_pressure_pa, stream_pa = booster.dynamic_pressure_pa, ground_m = booster.height_m, nozzle_below_m = 27);
 end Launch;
 
 model Orbit "The ship from the booster's catch to its orbit"

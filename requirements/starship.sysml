@@ -48,6 +48,10 @@ package Starship {
     constraint def ReentryLikeFlight16 { in heightErrorKm : Real; in slowErrorS : Real; in landErrorS : Real; in loadG : Real; heightErrorKm >= 0.0 and heightErrorKm <= 3.0 and slowErrorS >= 0.0 and slowErrorS <= 60.0 and landErrorS >= 0.0 and landErrorS <= 60.0 and loadG > 0.5 and loadG <= 3.0; }
     constraint def AirLoadLikeFlight16 { in errorS : Real; in kpa : Real; errorS >= 0.0 and errorS <= 5.0 and kpa >= 20.0 and kpa <= 45.0; }
     constraint def TurnLikeFlight16 { in errorMin : Real; in turns : Real; errorMin >= 0.0 and errorMin <= 0.1 and turns >= 14.0 and turns <= 15.0; }
+    constraint def HeldByItsPilot { in spaceDeg : Real; in airDeg : Real; in flapTravelDeg : Real; spaceDeg <= 3.0 and airDeg <= 6.0 and flapTravelDeg >= 90.0; }
+    constraint def TurnedByGas { in turnedDeg : Real; in offDeg : Real; in gasKg : Real; in blownShare : Real; turnedDeg >= 90.0 and offDeg <= 8.0 and gasKg >= 20.0 and gasKg <= 2000.0 and blownShare <= 0.5; }
+    constraint def HotStaged { in shipLitBeforeS : Real; in boosterEngines : Real; in partErrorS : Real; in allLitAfterS : Real; shipLitBeforeS >= 0.3 and shipLitBeforeS <= 3.0 and boosterEngines >= 5.0 and boosterEngines <= 5.0 and partErrorS <= 1.0 and allLitAfterS >= 3.0 and allLitAfterS <= 10.0; }
+    constraint def BoosterHeld { in turnedDeg : Real; in offDeg : Real; in gasKg : Real; in finTravelDeg : Real; turnedDeg >= 150.0 and offDeg <= 3.0 and gasKg >= 100.0 and gasKg <= 3000.0 and finTravelDeg >= 30.0; }
     constraint def ShieldHolds { in tileK : Real; in steelK : Real; tileK >= 1000.0 and tileK <= 1590.0 and steelK >= 250.0 and steelK <= 1090.0; }
     constraint def SamePropellant { in tonnes : Real; tonnes >= 0.0 and tonnes <= 5.0; }
 
@@ -128,6 +132,22 @@ package Starship {
         doc /* Through the reentry the hottest tile face shall stay below 1590 K and the steel behind it below 1090 K. Rationale: the reuse limit of the comparable NASA tile, and the temperature SpaceX gave for its steel. Verification: test. */
         require ShieldHolds;
     }
+    requirement def Steering {
+        doc /* From the deorbit burn to 2 km the ship's hull, which has inertia, shall stay within 3 deg of the attitude its path asks for in space and within 6 deg in gusty air, held by flaps that move at least 90 deg in all. Rationale: a ship that is only drawn at its attitude is not flown. The limits are our choice. Verification: test. */
+        require HeldByItsPilot;
+    }
+    requirement def TurnInSpace {
+        doc /* At true speed the gas jets alone shall turn the ship by at least 90 deg after the deorbit burn, never more than 8 deg off its path's attitude, with 20 to 2000 kg of gas and blowing for less than half of the time. Rationale: with its engines off nothing else turns a ship in space. The limits are our choice. Verification: test. */
+        require TurnedByGas;
+    }
+    requirement def HotStaging {
+        doc /* All of the ship's engines shall burn before the booster lets go, 140 s after liftoff, with five of the booster's engines still burning. All 33 shall burn again 3 to 10 s later. Rationale: Flight 16 was to drop to its inner engines at 2:18, to light the ship and part at 2:20 and to start boostback at 2:25. Verification: test. */
+        require HotStaged;
+    }
+    requirement def BoosterSteering {
+        doc /* From staging to its landing the booster's hull, which has inertia, shall turn round by at least 150 deg and stay within 3 deg of the attitude its path asks for, held by swivelling engines, 100 to 3000 kg of cold gas and grid fins that move at least 30 deg in all. Rationale: a booster that is only drawn at its attitude is not flown. The limits are our choice. Verification: test. */
+        require BoosterHeld;
+    }
     requirement def OverheatingReported {
         doc /* With a tile missing at the hottest place, the twin shall report steel above 1090 K. Rationale: a heat shield check that cannot fail shows nothing. Verification: test. */
         require NoFailedChecks;
@@ -158,6 +178,10 @@ package Starship {
     requirement <'SS-019'> timeRoundTheEarth : TimeRoundTheEarth { subject design : Recovery; }
     requirement <'SS-020'> heatShield : HeatShield { subject design : Recovery; }
     requirement <'SS-021'> overheatingReported : OverheatingReported { subject design : Recovery; }
+    requirement <'SS-022'> steering : Steering { subject design : Recovery; }
+    requirement <'SS-023'> turnInSpace : TurnInSpace { subject design : Recovery; }
+    requirement <'SS-024'> hotStaging : HotStaging { subject design : Recovery; }
+    requirement <'SS-025'> boosterSteering : BoosterSteering { subject design : Recovery; }
     satisfy boosterBurn by recovery;
     satisfy shipBurn by recovery;
     satisfy softCatch by recovery;
@@ -179,6 +203,8 @@ package Starship {
     satisfy largestAirLoad by recovery;
     satisfy timeRoundTheEarth by recovery;
     satisfy heatShield by recovery;
+    satisfy steering by recovery;
+    satisfy turnInSpace by recovery;
     satisfy overheatingReported by recovery;
 
     verification def BoosterCaught {
@@ -274,6 +300,8 @@ package Starship {
             verify stagingHandover;
             verify propellantHandover;
             verify largestAirLoad;
+            verify hotStaging;
+            verify boosterSteering;
         }
     }
     verification def OrbitReached {
@@ -300,6 +328,13 @@ package Starship {
             verify reentry;
             verify propellantHandover;
             verify heatShield;
+            verify steering;
+        }
+    }
+    verification def ShipTurnedByGas {
+        subject design : Recovery;
+        objective {
+            verify turnInSpace;
         }
     }
     verification def MissingTileIsReported {
@@ -328,6 +363,8 @@ package Starship {
     part propellantHandoverEvidence : RequirementEvidence { ref redefines targetRequirement = propellantHandover; ref part redefines sources = (study); }
     part largestAirLoadEvidence : RequirementEvidence { ref redefines targetRequirement = largestAirLoad; ref part redefines sources = (flight16Model); }
     part timeRoundTheEarthEvidence : RequirementEvidence { ref redefines targetRequirement = timeRoundTheEarth; ref part redefines sources = (flight16Model); }
+    part steeringEvidence : RequirementEvidence { ref redefines targetRequirement = steering; ref part redefines sources = (study); }
+    part turnInSpaceEvidence : RequirementEvidence { ref redefines targetRequirement = turnInSpace; ref part redefines sources = (study); }
     part heatShieldEvidence : RequirementEvidence { ref redefines targetRequirement = heatShield; ref part redefines sources = (tiles, study); }
     part softCatchEvidence : RequirementEvidence { ref redefines targetRequirement = softCatch; ref part redefines sources = (study); }
     part onTheRailsEvidence : RequirementEvidence { ref redefines targetRequirement = onTheRails; ref part redefines sources = (spaceflightNow); }

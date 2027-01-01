@@ -98,7 +98,7 @@ def Xform "ShipCatch" (
             custom double parameters:decel_c = 1.7
             custom double parameters:speed_b = 32.6
             custom double parameters:speed_c = 2.5
-            custom double parameters:ignition_height_m = 660.0
+            custom double parameters:ignition_height_m = 620.0
             custom double parameters:lateral_frequency = 0.5
             custom double parameters:lateral_decel = 3.0
             custom double parameters:percussion_m = 10.5
@@ -230,6 +230,9 @@ def Xform "ShipCatch" (
             double outputs:drag_n
             double outputs:surface_authority_nm
             double outputs:angle_of_attack_deg
+            double outputs:surface_x
+            double outputs:surface_z
+            double outputs:surface_roll
         }
         def Scope "Arms" (
             prepend apiSchemas = ["LunCoProgramAPI"]
@@ -279,30 +282,30 @@ def Xform "ShipCatch" (
         )
         {
             uniform token info:implementationSource = "sourceAsset"
-            uniform asset info:sourceAsset = @../models/LoadSum.mo@
+            uniform asset info:sourceAsset = @lunco://models/LunCo/Actuation/WrenchSum.mo@
             double inputs:quat_w.connect = </ShipCatch/Vehicle.outputs:quat_w>
             double inputs:quat_x.connect = </ShipCatch/Vehicle.outputs:quat_x>
             double inputs:quat_y.connect = </ShipCatch/Vehicle.outputs:quat_y>
             double inputs:quat_z.connect = </ShipCatch/Vehicle.outputs:quat_z>
             double inputs:mass_kg.connect = </ShipCatch/Vehicle/Engines.outputs:mass_kg>
-            double inputs:engine_fx.connect = </ShipCatch/Vehicle/Engines.outputs:force_x_n>
-            double inputs:engine_tx.connect = </ShipCatch/Vehicle/Engines.outputs:torque_x_nm>
-            double inputs:aero_fx.connect = </ShipCatch/Vehicle/Aero.outputs:force_x_n>
-            double inputs:aero_tx.connect = </ShipCatch/Vehicle/Aero.outputs:torque_x_nm>
-            double inputs:rail_fx.connect = </ShipCatch/Vehicle/Arms.outputs:force_x_n>
-            double inputs:rail_tx.connect = </ShipCatch/Vehicle/Arms.outputs:torque_x_nm>
-            double inputs:engine_fy.connect = </ShipCatch/Vehicle/Engines.outputs:force_y_n>
-            double inputs:engine_ty.connect = </ShipCatch/Vehicle/Engines.outputs:torque_y_nm>
-            double inputs:aero_fy.connect = </ShipCatch/Vehicle/Aero.outputs:force_y_n>
-            double inputs:aero_ty.connect = </ShipCatch/Vehicle/Aero.outputs:torque_y_nm>
-            double inputs:rail_fy.connect = </ShipCatch/Vehicle/Arms.outputs:force_y_n>
-            double inputs:rail_ty.connect = </ShipCatch/Vehicle/Arms.outputs:torque_y_nm>
-            double inputs:engine_fz.connect = </ShipCatch/Vehicle/Engines.outputs:force_z_n>
-            double inputs:engine_tz.connect = </ShipCatch/Vehicle/Engines.outputs:torque_z_nm>
-            double inputs:aero_fz.connect = </ShipCatch/Vehicle/Aero.outputs:force_z_n>
-            double inputs:aero_tz.connect = </ShipCatch/Vehicle/Aero.outputs:torque_z_nm>
-            double inputs:rail_fz.connect = </ShipCatch/Vehicle/Arms.outputs:force_z_n>
-            double inputs:rail_tz.connect = </ShipCatch/Vehicle/Arms.outputs:torque_z_nm>
+            double inputs:body_force_x.connect = </ShipCatch/Vehicle/Engines.outputs:force_x_n>
+            double inputs:body_torque_x.connect = </ShipCatch/Vehicle/Engines.outputs:torque_x_nm>
+            double inputs:world_force_x.connect = </ShipCatch/Vehicle/Aero.outputs:force_x_n>
+            double inputs:world_torque_x.connect = </ShipCatch/Vehicle/Aero.outputs:torque_x_nm>
+            double inputs:contact_force_x.connect = </ShipCatch/Vehicle/Arms.outputs:force_x_n>
+            double inputs:contact_torque_x.connect = </ShipCatch/Vehicle/Arms.outputs:torque_x_nm>
+            double inputs:body_force_y.connect = </ShipCatch/Vehicle/Engines.outputs:force_y_n>
+            double inputs:body_torque_y.connect = </ShipCatch/Vehicle/Engines.outputs:torque_y_nm>
+            double inputs:world_force_y.connect = </ShipCatch/Vehicle/Aero.outputs:force_y_n>
+            double inputs:world_torque_y.connect = </ShipCatch/Vehicle/Aero.outputs:torque_y_nm>
+            double inputs:contact_force_y.connect = </ShipCatch/Vehicle/Arms.outputs:force_y_n>
+            double inputs:contact_torque_y.connect = </ShipCatch/Vehicle/Arms.outputs:torque_y_nm>
+            double inputs:body_force_z.connect = </ShipCatch/Vehicle/Engines.outputs:force_z_n>
+            double inputs:body_torque_z.connect = </ShipCatch/Vehicle/Engines.outputs:torque_z_nm>
+            double inputs:world_force_z.connect = </ShipCatch/Vehicle/Aero.outputs:force_z_n>
+            double inputs:world_torque_z.connect = </ShipCatch/Vehicle/Aero.outputs:torque_z_nm>
+            double inputs:contact_force_z.connect = </ShipCatch/Vehicle/Arms.outputs:force_z_n>
+            double inputs:contact_torque_z.connect = </ShipCatch/Vehicle/Arms.outputs:torque_z_nm>
             double outputs:force_x
             double outputs:force_y
             double outputs:force_z
@@ -311,17 +314,56 @@ def Xform "ShipCatch" (
             double outputs:torque_z
             double outputs:load_factor
         }
+        def Scope "Fire" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
+        )
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @lunco://models/LunCo/Propulsion/UnsteadyCluster.mo@
+            custom double parameters:seed = 5101.0
+            double inputs:engines.connect = </ShipCatch/Vehicle/Engines.outputs:engines_lit>
+            double inputs:thrust_n.connect = </ShipCatch/Vehicle/Engines.outputs:thrust_n>
+            double outputs:engines_out
+            double outputs:thrust_out_n
+            double outputs:thrust_full_n
+            double outputs:share_out
+            double outputs:uneven
+            double outputs:since_s
+            double outputs:clock_s
+            double outputs:out_0
+            double outputs:lean_x_0
+            double outputs:lean_z_0
+            double outputs:out_1
+            double outputs:lean_x_1
+            double outputs:lean_z_1
+            double outputs:out_2
+            double outputs:lean_x_2
+            double outputs:lean_z_2
+            double outputs:out_3
+            double outputs:lean_x_3
+            double outputs:lean_z_3
+            double outputs:out_4
+            double outputs:lean_x_4
+            double outputs:lean_z_4
+            double outputs:out_5
+            double outputs:lean_x_5
+            double outputs:lean_z_5
+        }
         def Scope "Plume" (
             prepend apiSchemas = ["LunCoProgramAPI"]
         )
         {
             uniform token info:implementationSource = "sourceAsset"
-            uniform asset info:sourceAsset = @../models/EnginePlume.mo@
+            uniform asset info:sourceAsset = @lunco://models/LunCo/Propulsion/ClusterPlume.mo@
+            custom double parameters:chamber_pa = 35000000.0
+            custom double parameters:exit_mach = 4.133
+            custom double parameters:nozzle_m = 0.65
             custom double parameters:engine_vacuum_n = 2600600.0
             custom double parameters:engine_sea_level_n = 2452000.0
             custom double parameters:nozzle_below_m = 21.0
-            double inputs:engines.connect = </ShipCatch/Vehicle/Engines.outputs:engines_lit>
-            double inputs:thrust_n.connect = </ShipCatch/Vehicle/Engines.outputs:thrust_n>
+            double inputs:engines.connect = </ShipCatch/Vehicle/Fire.outputs:engines_out>
+            double inputs:thrust_n.connect = </ShipCatch/Vehicle/Fire.outputs:thrust_out_n>
+            double inputs:thrust_full_n.connect = </ShipCatch/Vehicle/Fire.outputs:thrust_full_n>
             double inputs:ground_m.connect = </ShipCatch/Vehicle.outputs:position_y>
             double outputs:throttle
             double outputs:pressure_ratio
@@ -332,6 +374,15 @@ def Xform "ShipCatch" (
             double outputs:cell_m
             double outputs:core_m
             double outputs:length_m
+            double outputs:exit_pa
+            double outputs:exit_k
+            double outputs:exit_mps
+            double outputs:exit_kgm3
+            double outputs:fan_power
+            double outputs:veil_m
+            double outputs:shock_m
+            double outputs:barrel_m
+            double outputs:glow
             double outputs:nozzle_height_m
             double outputs:splash_m
             double outputs:burn_off
@@ -356,6 +407,7 @@ def Xform "ShipCatch" (
                             asset info:wesl:sourceAsset = @../shaders/flame.wesl@
                             float inputs:radius_m = 1.25
                             float inputs:length_m = 60.0
+                            float inputs:air_length_m = 60.0
                             float inputs:bound_m = 14.5
                             float inputs:full_engines = 3.0
                             float inputs:full_thrust_n = 7356000.0
@@ -365,9 +417,37 @@ def Xform "ShipCatch" (
                             color3f inputs:ring_phase = (1.5708, 0.0, 0.0)
                             float inputs:engines = 0.0
                             float inputs:thrust_n = 0.0
+                            float inputs:share_out = 0.0
+                            float inputs:uneven = 0.0
+                            float inputs:since_s = 0.0
+                            float inputs:clock_s = 0.0
+                            float inputs:out_0 = 0.0
+                            float inputs:lean_x_0 = 0.0
+                            float inputs:lean_z_0 = 0.0
+                            float inputs:out_1 = 0.0
+                            float inputs:lean_x_1 = 0.0
+                            float inputs:lean_z_1 = 0.0
+                            float inputs:out_2 = 0.0
+                            float inputs:lean_x_2 = 0.0
+                            float inputs:lean_z_2 = 0.0
+                            float inputs:out_3 = 0.0
+                            float inputs:lean_x_3 = 0.0
+                            float inputs:lean_z_3 = 0.0
+                            float inputs:out_4 = 0.0
+                            float inputs:lean_x_4 = 0.0
+                            float inputs:lean_z_4 = 0.0
+                            float inputs:out_5 = 0.0
+                            float inputs:lean_x_5 = 0.0
+                            float inputs:lean_z_5 = 0.0
                             float inputs:jet_widen = 0.0
                             float inputs:jet_length_m = 0.0
                             float inputs:cell_m = 0.0
+                            float inputs:fan_power = 0.0
+                            float inputs:veil_m = 0.0
+                            float inputs:exit_mps = 0.0
+                            float inputs:shock_m = 0.0
+                            float inputs:barrel_m = 0.0
+                            float inputs:glow = 0.0
                             float inputs:nozzle_height_m = 0.0
                             float inputs:burn_off = 0.0
                             token outputs:volume
@@ -387,15 +467,71 @@ def Xform "ShipCatch" (
                     uniform token purpose = "render"
                     rel material:binding = </ShipCatch/Vehicle/Exhausts/Glow/Looks/Gas>
                     custom double inputs:engines
-                    double inputs:engines.connect = </ShipCatch/Vehicle/Engines.outputs:engines_lit>
+                    double inputs:engines.connect = </ShipCatch/Vehicle/Fire.outputs:engines_out>
                     custom double inputs:thrust_n
-                    double inputs:thrust_n.connect = </ShipCatch/Vehicle/Engines.outputs:thrust_n>
+                    double inputs:thrust_n.connect = </ShipCatch/Vehicle/Fire.outputs:thrust_out_n>
+                    custom double inputs:share_out
+                    double inputs:share_out.connect = </ShipCatch/Vehicle/Fire.outputs:share_out>
+                    custom double inputs:uneven
+                    double inputs:uneven.connect = </ShipCatch/Vehicle/Fire.outputs:uneven>
+                    custom double inputs:since_s
+                    double inputs:since_s.connect = </ShipCatch/Vehicle/Fire.outputs:since_s>
+                    custom double inputs:clock_s
+                    double inputs:clock_s.connect = </ShipCatch/Vehicle/Fire.outputs:clock_s>
+                    custom double inputs:out_0
+                    double inputs:out_0.connect = </ShipCatch/Vehicle/Fire.outputs:out_0>
+                    custom double inputs:lean_x_0
+                    double inputs:lean_x_0.connect = </ShipCatch/Vehicle/Fire.outputs:lean_x_0>
+                    custom double inputs:lean_z_0
+                    double inputs:lean_z_0.connect = </ShipCatch/Vehicle/Fire.outputs:lean_z_0>
+                    custom double inputs:out_1
+                    double inputs:out_1.connect = </ShipCatch/Vehicle/Fire.outputs:out_1>
+                    custom double inputs:lean_x_1
+                    double inputs:lean_x_1.connect = </ShipCatch/Vehicle/Fire.outputs:lean_x_1>
+                    custom double inputs:lean_z_1
+                    double inputs:lean_z_1.connect = </ShipCatch/Vehicle/Fire.outputs:lean_z_1>
+                    custom double inputs:out_2
+                    double inputs:out_2.connect = </ShipCatch/Vehicle/Fire.outputs:out_2>
+                    custom double inputs:lean_x_2
+                    double inputs:lean_x_2.connect = </ShipCatch/Vehicle/Fire.outputs:lean_x_2>
+                    custom double inputs:lean_z_2
+                    double inputs:lean_z_2.connect = </ShipCatch/Vehicle/Fire.outputs:lean_z_2>
+                    custom double inputs:out_3
+                    double inputs:out_3.connect = </ShipCatch/Vehicle/Fire.outputs:out_3>
+                    custom double inputs:lean_x_3
+                    double inputs:lean_x_3.connect = </ShipCatch/Vehicle/Fire.outputs:lean_x_3>
+                    custom double inputs:lean_z_3
+                    double inputs:lean_z_3.connect = </ShipCatch/Vehicle/Fire.outputs:lean_z_3>
+                    custom double inputs:out_4
+                    double inputs:out_4.connect = </ShipCatch/Vehicle/Fire.outputs:out_4>
+                    custom double inputs:lean_x_4
+                    double inputs:lean_x_4.connect = </ShipCatch/Vehicle/Fire.outputs:lean_x_4>
+                    custom double inputs:lean_z_4
+                    double inputs:lean_z_4.connect = </ShipCatch/Vehicle/Fire.outputs:lean_z_4>
+                    custom double inputs:out_5
+                    double inputs:out_5.connect = </ShipCatch/Vehicle/Fire.outputs:out_5>
+                    custom double inputs:lean_x_5
+                    double inputs:lean_x_5.connect = </ShipCatch/Vehicle/Fire.outputs:lean_x_5>
+                    custom double inputs:lean_z_5
+                    double inputs:lean_z_5.connect = </ShipCatch/Vehicle/Fire.outputs:lean_z_5>
                     custom double inputs:jet_widen
                     double inputs:jet_widen.connect = </ShipCatch/Vehicle/Plume.outputs:widen>
                     custom double inputs:jet_length_m
                     double inputs:jet_length_m.connect = </ShipCatch/Vehicle/Plume.outputs:length_m>
                     custom double inputs:cell_m
                     double inputs:cell_m.connect = </ShipCatch/Vehicle/Plume.outputs:cell_m>
+                    custom double inputs:fan_power
+                    double inputs:fan_power.connect = </ShipCatch/Vehicle/Plume.outputs:fan_power>
+                    custom double inputs:veil_m
+                    double inputs:veil_m.connect = </ShipCatch/Vehicle/Plume.outputs:veil_m>
+                    custom double inputs:exit_mps
+                    double inputs:exit_mps.connect = </ShipCatch/Vehicle/Plume.outputs:exit_mps>
+                    custom double inputs:shock_m
+                    double inputs:shock_m.connect = </ShipCatch/Vehicle/Plume.outputs:shock_m>
+                    custom double inputs:barrel_m
+                    double inputs:barrel_m.connect = </ShipCatch/Vehicle/Plume.outputs:barrel_m>
+                    custom double inputs:glow
+                    double inputs:glow.connect = </ShipCatch/Vehicle/Plume.outputs:glow>
                     custom double inputs:nozzle_height_m
                     double inputs:nozzle_height_m.connect = </ShipCatch/Vehicle/Plume.outputs:nozzle_height_m>
                     custom double inputs:burn_off
@@ -418,107 +554,105 @@ def Xform "ShipCatch" (
                 }
             }
         }
-        def Xform "SkirtVentEast" (
-            prepend references = @lunco://components/environment/vent_puff.usda@</VentPuff>
+        def Scope "Vents" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
         )
         {
-            double3 xformOp:translate = (4.4, -20.6, 0.6)
-            double3 xformOp:rotateXYZ = (0.0, 0.0, -112.0)
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @../models/TankVents.mo@
+            double inputs:engines_lit.connect = </ShipCatch/Vehicle/Engines.outputs:engines_lit>
+            double inputs:throttle_out.connect = </ShipCatch/Vehicle/Engines.outputs:throttle_out>
+            double inputs:quat_w.connect = </ShipCatch/Vehicle.outputs:quat_w>
+            double inputs:quat_x.connect = </ShipCatch/Vehicle.outputs:quat_x>
+            double inputs:quat_y.connect = </ShipCatch/Vehicle.outputs:quat_y>
+            double inputs:quat_z.connect = </ShipCatch/Vehicle.outputs:quat_z>
+            double inputs:velocity_x.connect = </ShipCatch/Vehicle.outputs:velocity_x>
+            double inputs:velocity_y.connect = </ShipCatch/Vehicle.outputs:velocity_y>
+            double inputs:velocity_z.connect = </ShipCatch/Vehicle.outputs:velocity_z>
+            double inputs:wind_x.connect = </ShipCatch/Vehicle/Aero.inputs:wind_x>
+            double inputs:wind_z.connect = </ShipCatch/Vehicle/Aero.inputs:wind_z>
+            double outputs:flow_kgs
+            double outputs:stream_x
+            double outputs:stream_y
+            double outputs:stream_z
+        }
+        def Xform "SkirtVentEast" (
+            prepend references = @lunco://components/environment/vent_plume.usda@</VentPlume>
+        )
+        {
+            double3 xformOp:translate = (2.77048, -18.6, 3.54605)
+            double3 xformOp:rotateXYZ = (128.0, 0.0, 90.0)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
-            over "Growth"
+            over "Plume"
             {
-                custom double parameters:full_flow_kgs = 1.0
-                double inputs:flow_kgs.connect = </ShipCatch/Vehicle/Engines.outputs:throttle_out>
-            }
-            over "Looks"
-            {
-                over "Gas"
-                {
-                    over "Shader"
-                    {
-                        float inputs:bound_m = 6.0
-                        float inputs:top_m = 4.0
-                        float inputs:thickness = 0.03
-                    }
-                }
-            }
-            over "Bound"
-            {
-                uniform token axis = "Y"
-                double radius = 6.0
-                double height = 4.0
-                float3[] extent = [(-6.0, -2.0, -6.0), (6.0, 2.0, 6.0)]
-                double3 xformOp:translate = (0.0, 2.0, 0.0)
-                uniform token[] xformOpOrder = ["xformOp:translate"]
+                custom double parameters:on_hull = 1.0
+                custom double parameters:around_deg = 52.0
+                double inputs:flow_kgs.connect = </ShipCatch/Vehicle/Vents.outputs:flow_kgs>
+                double inputs:stream_x.connect = </ShipCatch/Vehicle/Vents.outputs:stream_x>
+                double inputs:stream_y.connect = </ShipCatch/Vehicle/Vents.outputs:stream_y>
+                double inputs:stream_z.connect = </ShipCatch/Vehicle/Vents.outputs:stream_z>
             }
         }
         def Xform "SkirtVentWest" (
-            prepend references = @lunco://components/environment/vent_puff.usda@</VentPuff>
+            prepend references = @lunco://components/environment/vent_plume.usda@</VentPlume>
         )
         {
-            double3 xformOp:translate = (-4.4, -20.6, -0.6)
-            double3 xformOp:rotateXYZ = (0.0, 0.0, 112.0)
+            double3 xformOp:translate = (-2.77048, -18.6, 3.54605)
+            double3 xformOp:rotateXYZ = (52.0, 0.0, 90.0)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
-            over "Growth"
+            over "Plume"
             {
-                custom double parameters:full_flow_kgs = 1.0
-                double inputs:flow_kgs.connect = </ShipCatch/Vehicle/Engines.outputs:throttle_out>
-            }
-            over "Looks"
-            {
-                over "Gas"
-                {
-                    over "Shader"
-                    {
-                        float inputs:bound_m = 6.0
-                        float inputs:top_m = 4.0
-                        float inputs:thickness = 0.03
-                    }
-                }
-            }
-            over "Bound"
-            {
-                uniform token axis = "Y"
-                double radius = 6.0
-                double height = 4.0
-                float3[] extent = [(-6.0, -2.0, -6.0), (6.0, 2.0, 6.0)]
-                double3 xformOp:translate = (0.0, 2.0, 0.0)
-                uniform token[] xformOpOrder = ["xformOp:translate"]
+                custom double parameters:on_hull = 1.0
+                custom double parameters:around_deg = 128.0
+                double inputs:flow_kgs.connect = </ShipCatch/Vehicle/Vents.outputs:flow_kgs>
+                double inputs:stream_x.connect = </ShipCatch/Vehicle/Vents.outputs:stream_x>
+                double inputs:stream_y.connect = </ShipCatch/Vehicle/Vents.outputs:stream_y>
+                double inputs:stream_z.connect = </ShipCatch/Vehicle/Vents.outputs:stream_z>
             }
         }
-        def Xform "Vent" (
-            prepend references = @lunco://components/environment/vent_puff.usda@</VentPuff>
+        def Xform "TankVent" (
+            prepend references = @lunco://components/environment/vent_plume.usda@</VentPlume>
         )
         {
-            double3 xformOp:translate = (0.0, -8.0, 4.4)
-            double3 xformOp:rotateXYZ = (90.0, 0.0, 0.0)
+            double3 xformOp:translate = (1.16469, -4.0, 4.34667)
+            double3 xformOp:rotateXYZ = (105.0, 0.0, 90.0)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
-            over "Growth"
+            over "Plume"
             {
-                custom double parameters:full_flow_kgs = 1.0
-                double inputs:flow_kgs.connect = </ShipCatch/Vehicle/Engines.outputs:throttle_out>
+                custom double parameters:on_hull = 1.0
+                custom double parameters:around_deg = 75.0
+                double inputs:flow_kgs.connect = </ShipCatch/Vehicle/Vents.outputs:flow_kgs>
+                double inputs:stream_x.connect = </ShipCatch/Vehicle/Vents.outputs:stream_x>
+                double inputs:stream_y.connect = </ShipCatch/Vehicle/Vents.outputs:stream_y>
+                double inputs:stream_z.connect = </ShipCatch/Vehicle/Vents.outputs:stream_z>
             }
-            over "Looks"
-            {
-                over "Gas"
-                {
-                    over "Shader"
-                    {
-                        float inputs:bound_m = 9.0
-                        float inputs:top_m = 14.0
-                        float inputs:thickness = 0.02
-                    }
-                }
-            }
-            over "Bound"
-            {
-                uniform token axis = "Y"
-                double radius = 9.0
-                double height = 14.0
-                float3[] extent = [(-9.0, -7.0, -9.0), (9.0, 7.0, 9.0)]
-                double3 xformOp:translate = (0.0, 7.0, 0.0)
-                uniform token[] xformOpOrder = ["xformOp:translate"]
-            }
+        }
+        def Scope "Shake" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
+        )
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/HullVibration.mo@
+            custom double parameters:length_m = 52.1
+            custom double parameters:camera_m = 35.0
+            custom double parameters:own_rough = 0.0
+            double inputs:angle_deg = 0.0
+            double inputs:engines.connect = </ShipCatch/Vehicle/Fire.outputs:engines_out>
+            double inputs:thrust_n.connect = </ShipCatch/Vehicle/Fire.outputs:thrust_out_n>
+            double inputs:mass_kg.connect = </ShipCatch/Vehicle/Engines.outputs:mass_kg>
+            double inputs:dynamic_pressure_pa.connect = </ShipCatch/Vehicle/Aero.outputs:dynamic_pressure_pa>
+            double outputs:shake_x_m
+            double outputs:shake_y_m
+            double outputs:shake_z_m
+            double outputs:turn_x_deg
+            double outputs:turn_z_deg
+            double outputs:bend_hz
+            double outputs:stretch_hz
+            double outputs:hull_g
+            double outputs:vibration_g
+            double outputs:wall_db
+            double outputs:jet_pa
+            double outputs:stream_pa
         }
         def Camera "Onboard" (
             prepend apiSchemas = ["LunCoCameraAPI"]
@@ -577,6 +711,130 @@ def Xform "ShipCatch" (
             double inputs:jet_m.connect = </ShipCatch/Vehicle/Plume.outputs:radius_m>
         }
     }
+    def Scope "TrackSound" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/RocketNoise.mo@
+        custom double parameters:length_m = 52.1
+        double inputs:listener_x_m = 215.0
+        double inputs:listener_y_m = 14.0
+        double inputs:listener_z_m = 175.0
+        double inputs:engines.connect = </ShipCatch/Vehicle/Fire.outputs:engines_out>
+        double inputs:thrust_n.connect = </ShipCatch/Vehicle/Fire.outputs:thrust_out_n>
+        double inputs:place_x_m.connect = </ShipCatch/Vehicle.outputs:position_x>
+        double inputs:place_y_m.connect = </ShipCatch/Vehicle.outputs:position_y>
+        double inputs:place_z_m.connect = </ShipCatch/Vehicle.outputs:position_z>
+        double outputs:source_db
+        double outputs:peak_hz
+        double outputs:distance_m
+        double outputs:travel_s
+        double outputs:pitch
+        double outputs:level_db
+        double outputs:level_dba
+        double outputs:pressure_pa
+        double outputs:wave_pa
+        double outputs:shaking_pa
+    }
+    def Scope "TrackGround" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/GroundShake.mo@
+        custom double parameters:shear_mps = 200.0
+        custom double parameters:soil_kgm3 = 1900.0
+        custom double parameters:quality = 20.0
+        custom double parameters:spread = 0.1
+        custom double parameters:core_m = 250.0
+        double inputs:distance_m = 277.21833
+        double inputs:thrust_n.connect = </ShipCatch/Vehicle/Fire.outputs:thrust_out_n>
+        double inputs:height_m.connect = </ShipCatch/Vehicle.outputs:position_y>
+        double outputs:patch_m
+        double outputs:ground_pressure_pa
+        double outputs:shake_hz
+        double outputs:travel_s
+        double outputs:ground_m
+        double outputs:ground_mps2
+        double outputs:gas_pa
+    }
+    def Scope "TrackLegs" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/TripodShake.mo@
+        double inputs:sound_pa.connect = </ShipCatch/TrackSound.outputs:shaking_pa>
+        double inputs:gas_pa.connect = </ShipCatch/TrackGround.outputs:gas_pa>
+        double inputs:ground_mps2.connect = </ShipCatch/TrackGround.outputs:ground_mps2>
+        double outputs:shake_x_m
+        double outputs:shake_y_m
+        double outputs:turn_x_deg
+        double outputs:turn_y_deg
+    }
+    def Scope "BeachSound" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/RocketNoise.mo@
+        custom double parameters:length_m = 52.1
+        double inputs:listener_x_m = 900.0
+        double inputs:listener_y_m = 6.0
+        double inputs:listener_z_m = 330.0
+        double inputs:engines.connect = </ShipCatch/Vehicle/Fire.outputs:engines_out>
+        double inputs:thrust_n.connect = </ShipCatch/Vehicle/Fire.outputs:thrust_out_n>
+        double inputs:place_x_m.connect = </ShipCatch/Vehicle.outputs:position_x>
+        double inputs:place_y_m.connect = </ShipCatch/Vehicle.outputs:position_y>
+        double inputs:place_z_m.connect = </ShipCatch/Vehicle.outputs:position_z>
+        double outputs:source_db
+        double outputs:peak_hz
+        double outputs:distance_m
+        double outputs:travel_s
+        double outputs:pitch
+        double outputs:level_db
+        double outputs:level_dba
+        double outputs:pressure_pa
+        double outputs:wave_pa
+        double outputs:shaking_pa
+    }
+    def Scope "BeachGround" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/GroundShake.mo@
+        custom double parameters:shear_mps = 200.0
+        custom double parameters:soil_kgm3 = 1900.0
+        custom double parameters:quality = 20.0
+        custom double parameters:spread = 0.1
+        custom double parameters:core_m = 250.0
+        double inputs:distance_m = 958.59272
+        double inputs:thrust_n.connect = </ShipCatch/Vehicle/Fire.outputs:thrust_out_n>
+        double inputs:height_m.connect = </ShipCatch/Vehicle.outputs:position_y>
+        double outputs:patch_m
+        double outputs:ground_pressure_pa
+        double outputs:shake_hz
+        double outputs:travel_s
+        double outputs:ground_m
+        double outputs:ground_mps2
+        double outputs:gas_pa
+    }
+    def Scope "BeachLegs" (
+        prepend apiSchemas = ["LunCoProgramAPI"]
+    )
+    {
+        uniform token info:implementationSource = "sourceAsset"
+        uniform asset info:sourceAsset = @lunco://models/LunCo/Acoustics/TripodShake.mo@
+        double inputs:sound_pa.connect = </ShipCatch/BeachSound.outputs:shaking_pa>
+        double inputs:gas_pa.connect = </ShipCatch/BeachGround.outputs:gas_pa>
+        double inputs:ground_mps2.connect = </ShipCatch/BeachGround.outputs:ground_mps2>
+        double outputs:shake_x_m
+        double outputs:shake_y_m
+        double outputs:turn_x_deg
+        double outputs:turn_y_deg
+    }
     def Scope "Display" (
         prepend apiSchemas = ["LunCoProgramAPI"]
     )
@@ -617,6 +875,20 @@ def Xform "ShipCatch" (
             double3 xformOp:translate = (60.0, 300.0, 60.0)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
+        def Camera "Beach" (
+            prepend apiSchemas = ["LunCoCameraAPI"]
+        )
+        {
+            float focalLength = 100.0
+            float2 clippingRange = (0.5, 200000)
+            float exposure:fStop = 11
+            float exposure:iso = 100
+            float exposure:responsivity = 1
+            float exposure:time = 0.004
+            double3 lunco:cameraLookAt = (0.0, 160.0, 0.0)
+            double3 xformOp:translate = (900.0, 6.0, 330.0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
     }
     def Camera "Below" (
         prepend apiSchemas = ["LunCoCameraAPI"]
@@ -644,20 +916,6 @@ def Xform "ShipCatch" (
         float exposure:time = 0.004
         double3 lunco:cameraLookAt = (0.0, 104.0, -4.0)
         double3 xformOp:translate = (95.0, 128.0, 95.0)
-        uniform token[] xformOpOrder = ["xformOp:translate"]
-    }
-    def Camera "Beach" (
-        prepend apiSchemas = ["LunCoCameraAPI"]
-    )
-    {
-        float focalLength = 40.0
-        float2 clippingRange = (0.5, 200000)
-        float exposure:fStop = 11
-        float exposure:iso = 100
-        float exposure:responsivity = 1
-        float exposure:time = 0.004
-        double3 lunco:cameraLookAt = (0.0, 160.0, 0.0)
-        double3 xformOp:translate = (900.0, 6.0, 330.0)
         uniform token[] xformOpOrder = ["xformOp:translate"]
     }
     def Camera "Above" (

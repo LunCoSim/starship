@@ -1,0 +1,27 @@
+#usda 1.0
+(
+    defaultPrim = "Return"
+    doc = "The deorbit burn and the turn after it at true speed: gas jets alone turn the ship."
+    metersPerUnit = 1.0
+    upAxis = "Y"
+)
+
+def Xform "Return" (
+    prepend references = @../return.usda@
+)
+{
+    def Scope "Verification"
+    {
+        def Scope "Observer" (
+            prepend apiSchemas = ["LunCoProgramAPI"]
+        )
+        {
+            uniform token info:implementationSource = "sourceAsset"
+            uniform asset info:sourceAsset = @../../scripts/tests/verify_turn.rhai@
+        }
+    }
+    over "ShipFlight"
+    {
+        double inputs:warp = 1.0
+    }
+}
