@@ -59,6 +59,7 @@ def layer(default, body, doc):
 
 # ---------------------------------------------------------------- meshes
 class Mesh:
+    cut = False         # True while a ship is drawn cut open
     def __init__(self):
         self.p, self.f = [], []
     def add(self, pts, faces):
@@ -90,7 +91,26 @@ class Mesh:
                 q = (i+1) % k
                 faces.append([j*k+i, (j+1)*k+i, (j+1)*k+q, j*k+q])
         self.add(pts, faces)
-    def usd(self, name, material, smooth=False, extra=""):
+    def half(self):
+        """What has x > 0: the faces that the plane x = 0 crosses end there."""
+        m = Mesh(); new = {}
+        def point(key, p):
+            if key not in new: new[key] = len(m.p); m.p.append(p)
+            return new[key]
+        for f in self.f:
+            out = []
+            for i, j in zip(f, f[1:] + f[:1]):
+                a, b = self.p[i], self.p[j]
+                if a[0] >= 0: out.append(point(i, a))
+                if (a[0] >= 0) != (b[0] >= 0):
+                    t = a[0]/(a[0] - b[0]); out.append(point((min(i, j), max(i, j)), tuple(u + (v - u)*t for u, v in zip(a, b))))
+            if len(out) > 2: m.f.append(out)
+        return m
+    def usd(self, name, material, smooth=False, extra="", whole=False):
+        """`whole`: a part that stays whole in a ship cut open, such as an engine."""
+        if Mesh.cut and not whole:
+            self = self.half()
+            if not self.p: return ""
         lo = [min(p[i] for p in self.p) for i in range(3)]; hi = [max(p[i] for p in self.p) for i in range(3)]
         body = (f"point3f[] points = [{', '.join(vec(p) for p in self.p)}]\n"
                 f"int[] faceVertexCounts = [{', '.join(str(len(f)) for f in self.f)}]\n"
@@ -370,19 +390,19 @@ NOZZLE = [(0.28, 0.0), (0.30, -0.3), (0.45, -0.9), (0.58, -1.5), (0.65, -2.0)]
 def nozzles(points, y, scale=1.0):
     m = Mesh()
     for x, z in points:
-        m.lathe([(r*scale, y+h*scale) for r, h in NOZZLE], 14, at=(x, z)); m.lathe([(0.4*scale, y+1.1), (0.4*scale, y)], 10, at=(x, z))
+        m.lathe([(r*scale, y+h*scale) for r, h in NOZZLE], 28, at=(x, z)); m.lathe([(0.4*scale, y+1.1), (0.4*scale, y)], 20, at=(x, z))
     return m
 def swivelling(rings, y, look):
     """The engines of `rings` that swivel, each a prim E0, E1, ... with its origin on its own pivot, 1.1 m above
     the throat at height `y`: the display program turns them."""
-    return "".join(prim("Xform", f"E{i}", xform((x, y + 1.1, z)) + nozzles([(0, 0)], -1.1).usd("Nozzle", look))
+    return "".join(prim("Xform", f"E{i}", xform((x, y + 1.1, z)) + nozzles([(0, 0)], -1.1).usd("Nozzle", look, smooth=True, whole=True))
                    for i, (x, z) in enumerate(p for r in rings for p in ring(*r)))
 def ring(n, r, phase=0.0):
     return [(r*math.cos(phase+2*math.pi*i/n), r*math.sin(phase+2*math.pi*i/n)) for i in range(n)]
 
 # Rings of engines, from the middle outwards: engines, radius (m), angle of the first (rad).
 BOOSTER_RINGS = ((3, 0.85, math.pi/2), (10, 2.45, math.pi/10), (20, 3.85, 0.0))
-DOCK_DROGUES, DOCK_COUPLINGS, DOCK_HALF, DOCK_OUT = (10.0, 20.0), (13.0, 17.0), 0.95, 0.30     # heights above the base; half the width between drogues; how far they stand off the hull (m)
+DOCK_DROGUES, DOCK_COUPLINGS, DOCK_HALF, DOCK_OUT = (10.0, 20.0), (5.2, 22.9), 0.95, 0.30     # each coupling just above the floor of its tank: heights above the base; half the width between drogues; how far they stand off the hull (m)
 SHIP_RINGS = ((3, 1.05, math.pi/2), (3, 2.75, math.pi/2 + math.pi/3))
 
 def booster():
@@ -426,7 +446,7 @@ def booster():
     body += prim("Xform", "Gimbal", 'custom token starship:part = "the 13 landing engines E0 to E12, each turned on its own pivot by the display program"\n' + xform((0, b+1.0, 0)) + swivelling(BOOSTER_RINGS[:2], 0, L + "/Nozzle"))
     return layer("SuperHeavy", prim("Xform", "SuperHeavy", body), "Super Heavy V3 shape (Booster 23). Origin at the landing centre of mass, +Y to the nose. Shape only: mass and forces are in the scene.")
 
-def ship():
+def ship(cut=False):
     P = "/Ship"; L = P + "/Looks"; b, top = -21.0, 31.1               # 52.1 m
     body = looks(P, shader(L, "Stainless", "hull_steel", frost_from_m=FROST["Ship"][0], frost_to_m=FROST["Ship"][1], frost=0.3, full_kg=FROST["Ship"][2], propellant_kg=0, air_pressure_pa=0), shader(L, "Tiles", "heat_tiles"), shader(L, "FlapTiles", "heat_tiles", flat=1), surface("Nozzle", (0.12, 0.105, 0.095), 0.7, 0.5), surface("Dark", (0.1, 0.1, 0.11), 0.4, 0.55), surface("Plain", (0.5, 0.51, 0.54), 0.95, 0.3))
     base = 17.5; n = 20; long = top - base; rho = (4.5**2 + long**2)/(2*4.5)       # a tangent ogive, closed by a ball that meets it smoothly
@@ -467,7 +487,7 @@ def ship():
         trim.lathe([(0.03, -20.6), (0.62, -19.6), (0.7, -9.0), (0.45, -6.6), (0.03, -4.6)], 14, 0.0, math.pi, at=(s*4.32, 0.0))
         trim.lathe([(0.02, -19.8), (0.2, -19.0), (0.2, 14.6), (0.02, 15.6)], 10, at=(s*2.4, 3.83))
     slot.beam((-2.6, 13.2, 3.72), (2.6, 13.2, 3.72), 0.5, 0.9)
-    body += trim.usd("Fairings", L + "/Stainless", smooth=True) + slot.usd("PayloadDoor", L + "/Dark")
+    if not cut: body += trim.usd("Fairings", L + "/Stainless", smooth=True) + slot.usd("PayloadDoor", L + "/Dark")
     # Flaps: name, side, chord at the hinge (from, to), chord at the tip, span, hinge's radius and z. A rounded body, thick at the hinge
     # and thin at the tip; tiles on the face to the air, steel behind. Shape by eye.
     flaps = (("AftEast", 1, (-19.8, -7.0), (-19.5, -13.4), 4.4, 4.45, 0), ("AftWest", -1, (-19.8, -7.0), (-19.5, -13.4), 4.4, 4.45, 0),
@@ -489,8 +509,11 @@ def ship():
             shell.add(pts, [[i*w+k, i*w+k+1, (i+1)*w+k+1, (i+1)*w+k] for i in range(stations) for k in range(round_n)])
         body += prim("Xform", name, 'custom token starship:part = "flap: hinge along +Y"\n' + xform((s*r, y0, z)) + m.usd("Flap", L + "/FlapTiles", smooth=True) + back.usd("Back", L + "/Stainless", smooth=True))
     vac = Mesh()
-    for x, z in ring(*SHIP_RINGS[1]): vac.lathe([(0.3, b+2.4), (0.7, b+1.6), (1.05, b+0.6), (1.2, b-0.2)], 18, at=(x, z))
-    body += vac.usd("VacuumEngines", L + "/Nozzle")
+    for x, z in ring(*SHIP_RINGS[1]): 
+        bell = lambda t, off=0.0: (0.14 + 1.05*(1.55*t - 0.55*t*t) + off, b + 2.4 - 2.6*t)
+        vac.lathe([bell(t/14) for t in range(15)], 40, at=(x, z)); vac.lathe([(0.01, b+3.1), (0.22, b+3.1), (0.30, b+2.9), (0.30, b+2.5), (0.14, b+2.4)], 24, at=(x, z))
+        for t in (0.3, 0.5, 0.7, 0.9): vac.lathe([bell(t-0.012, 0.0), bell(t-0.008, 0.03), bell(t+0.008, 0.03), bell(t+0.012, 0.0)], 40, at=(x, z))
+    body += vac.usd("VacuumEngines", L + "/Nozzle", smooth=True, whole=True)
     # The engine bay from below: the dark dome over the engines, a ring of stiffeners inside the skirt, and pipes
     # from the dome to each engine. Sizes by eye from photographs.
     bay = Mesh(); bay.lathe([(0.01, b+3.6), (2.2, b+3.3), (3.6, b+2.6), (4.35, b+1.6)], 36)
@@ -501,7 +524,36 @@ def ship():
     for x, z in ring(*SHIP_RINGS[1]): bay.lathe([(1.26, b-0.2), (1.26, b+0.0), (1.1, b+0.6)], 18, at=(x, z))
     body += bay.usd("EngineBay", L + "/Dark")
     body += prim("Xform", "Gimbal", 'custom token starship:part = "the three sea-level engines E0 to E2, each turned on its own pivot by the display program"\n' + xform((0, b+2.0, 0)) + swivelling(SHIP_RINGS[:1], 0, L + "/Nozzle"))
+    if cut: return layer("ShipCut", prim("Xform", "ShipCut", (body + tanks_inside(nose)).replace("/Ship/", "/ShipCut/")), "Starship V3 upper stage, cut open along its length: the half of ship.usda with x > 0, and its tanks. Shape only.")
     return layer("Ship", prim("Xform", "Ship", body), "Starship V3 upper stage shape (Ship 43). Origin at the landing centre of mass, +Y to the nose, heat shield on -Z. Shape only: mass and forces are in the scene.")
+
+# The ship's two tanks, as lowest point and height on the hull's axis (m). Together they hold the published 1600 t at 3.6 to 1:
+# 1252 t of oxygen at 1140 kg/m3 and 348 t of methane at 424. Where they stand in the hull is assumed; the real ends are domes.
+TANK_R, LOX_TANK, CH4_TANK = 4.38, (-17.6, 18.25), (0.95, 13.65)
+def tanks_inside(nose):
+    """What the cut shows: the inside of the hull, the walls of the tanks with their rings, and the bright cut edge."""
+    L = "/Ship/Looks"; wall = Mesh(); rings = Mesh(); edge = Mesh(); b = -21.0
+    outline = [(4.5, b), (4.5, 17.5)] + nose[1:]
+    wall.lathe([(4.41, b+2.0), (4.41, 17.5)] + [(max(0.01, r-0.09), y) for r, y in nose[1:]], 64)
+    def rim(points, w):
+        for s in (-1, 1):
+            for (r0, y0), (r1, y1) in zip(points, points[1:]): edge.add([(0.0, y0, s*r0), (0.0, y1, s*r1), (0.0, y1, s*max(0, r1-w)), (0.0, y0, s*max(0, r0-w))], [[0, 1, 2, 3]])
+    rim(outline, 0.10)
+    for y0, h in (LOX_TANK, CH4_TANK):
+        for y in (y0 - 0.05, y0 + h + 0.05):
+            wall.lathe([(TANK_R, y), (0.01, y)], 64); edge.add([(0.0, y-0.05, -TANK_R), (0.0, y+0.05, -TANK_R), (0.0, y+0.05, TANK_R), (0.0, y-0.05, TANK_R)], [[0, 1, 2, 3]])
+        for q in range(1, int(h/2.2) + 1): y = y0 + 2.2*q; rings.lathe([(4.40, y-0.045), (4.25, y-0.045), (4.25, y+0.045), (4.40, y+0.045)], 64)
+    for y in (16.8, 19.2, 21.6, 24.0, 26.4):
+        r = 4.40 if y < 17.5 else next(a[0] + (c[0]-a[0])*(y-a[1])/(c[1]-a[1]) for a, c in zip(nose, nose[1:]) if y <= c[1]) - 0.1
+        rings.lathe([(r, y-0.06), (r-0.16, y-0.06), (r-0.16, y+0.06), (r, y+0.06)], 64)
+    half = wall.half(); cut, Mesh.cut = Mesh.cut, False
+    text = looks("/Ship", surface("Lining", (0.30, 0.31, 0.33), 0.5, 0.45), surface("Edge", (0.62, 0.63, 0.65), 0.6, 0.35)).replace('"Looks"', '"Inside"').replace("/Looks/", "/Inside/")
+    text += half.usd("TankWalls", "/Ship/Inside/Lining", smooth=False) + rings.half().usd("TankRings", "/Ship/Inside/Edge") + edge.usd("CutEdge", "/Ship/Inside/Edge")
+    Mesh.cut = cut; return text
+def ship_cut():
+    Mesh.cut = True
+    try: return ship(True)
+    finally: Mesh.cut = False
 
 # ---------------------------------------------------------------- scenes
 def program(name, asset, parameters=None, inputs=None, outputs=(), wires=None):
@@ -918,7 +970,7 @@ def verify(root, base, script, changes, doc):
     return layer(root, prim("Xform", root, body, refs=f"@../{base}.usda@"), doc)
 
 LAYERS = {
-    "sim/components/starbase_pad2.usda": starbase, "sim/components/super_heavy.usda": booster, "sim/components/ship.usda": ship,
+    "sim/components/starbase_pad2.usda": starbase, "sim/components/super_heavy.usda": booster, "sim/components/ship.usda": ship, "sim/components/ship_cut.usda": ship_cut,
     "sim/scenes/booster_catch.usda": lambda: scene("BoosterCatch", BOOSTER, "Flight 16: Booster 23 returns to the Pad 2 arms with one centre engine out."),
     "sim/scenes/ship_catch.usda": lambda: scene("ShipCatch", SHIP, "Flight 16: Ship 43 flips and lands in the Pad 2 arms."),
     "sim/scenes/launch.usda": lambda: far_scene("Launch", [booster_flight(), ship_flight(RIDING, RIDE)], (-27, -44, 0), LIFTOFF_JD, "Flight 16 from liftoff to the start of the booster's landing."),
